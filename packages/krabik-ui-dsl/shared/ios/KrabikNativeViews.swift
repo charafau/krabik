@@ -1,5 +1,4 @@
 import UIKit
-import WebKit
 
 /// A view of the application's own inside a Rust-described screen.
 ///
@@ -39,12 +38,7 @@ final class KrabikNativeViews: NSObject {
     /// method per event.
     typealias PluginFactory = (_ events: @escaping (_ event: String, _ value: AnyObject?) -> Void) -> KrabikNativeView
 
-    /// The name the framework's own web view is registered under.
-    static let webView = "krabik.webview"
-
-    private static var factories: [String: PluginFactory] = [
-        webView: { events in KrabikWebView(emit: { events("", $0 as NSString) }) },
-    ]
+    private static var factories: [String: PluginFactory] = [:]
     private static var missing: Set<String> = []
 
     /// Makes `factory` the source of the views named `name`.
@@ -112,42 +106,6 @@ final class KrabikNativeViews: NSObject {
                 }
             }
             return content
-        }
-    }
-}
-
-/// The framework's own native view: the platform's web view.
-private final class KrabikWebView: NSObject, KrabikNativeView, WKNavigationDelegate {
-    private let web = WKWebView(frame: .zero)
-    private let emit: (String) -> Void
-    private var shown: String?
-
-    var view: UIView { web }
-
-    init(emit: @escaping (String) -> Void) {
-        self.emit = emit
-        super.init()
-        web.navigationDelegate = self
-    }
-
-    func update(_ props: [String: String]) {
-        web.configuration.defaultWebpagePreferences.allowsContentJavaScript =
-            props["javascript"] != "false"
-        let address = props["url"] ?? ""
-        // Only an address the application newly asks for is loaded, so the
-        // pages the user reached by following links are left alone.
-        guard address != shown else { return }
-        shown = address
-        if let url = URL(string: address), !address.isEmpty {
-            web.load(URLRequest(url: url))
-        } else {
-            web.loadHTMLString("", baseURL: nil)
-        }
-    }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if let address = webView.url?.absoluteString {
-            emit(address)
         }
     }
 }

@@ -11,8 +11,10 @@ use krabik_ui_dsl::ui::{
     Align, Autocomplete, Avatar, Badge, Button, Card, Chip, Color, Column, Container, Divider,
     Dropdown, ExpansionTile, Grid, Icon, IconButton, Image, Inset, Justify, List, ListTile, Menu,
     MenuButton, NativeView, NumberStepper, RangeSlider, Row, SearchBar, SegmentedControl, Stack,
-    Stepper, Switch, Text, TextAlign, WebView, Widget, Wrap,
+    Stepper, Switch, Text, TextAlign, Widget, Wrap,
 };
+use krabik_video::VideoPlayer;
+use krabik_webview::WebView;
 
 use crate::pages::{COLOR_ACCENT, COLOR_SURFACE, COLOR_TEXT, caption};
 
@@ -56,7 +58,8 @@ pub enum WidgetsMsg {
     OpenSettings,
     SettingsOpened,
     Loaded(String),
-    Video(String),
+    VideoPlaying,
+    VideoFailed,
     ShowVideo,
     DismissRow(u32),
     MoveRow(usize, usize),
@@ -203,13 +206,8 @@ impl WidgetsDemo {
             }
             WidgetsMsg::SettingsOpened => {}
             WidgetsMsg::Loaded(_) => self.pages_loaded += 1,
-            WidgetsMsg::Video(state) => {
-                self.video = Some(if state == "playing" {
-                    "playing"
-                } else {
-                    "failed"
-                });
-            }
+            WidgetsMsg::VideoPlaying => self.video = Some("playing"),
+            WidgetsMsg::VideoFailed => self.video = Some("failed"),
             WidgetsMsg::ShowVideo => self.video = Some("loading"),
             // A header stays: the list shows it again.
             WidgetsMsg::DismissRow(id) => {
@@ -616,8 +614,8 @@ impl WidgetsDemo {
             Button::outlined("One star")
                 .on_click(WidgetsMsg::Stars(1))
                 .into(),
-            caption("The platform's web view, showing a page the app wrote:").into(),
-            WebView::new(WEB_PAGE)
+            caption("A web view from a plugin, showing a page the app wrote:").into(),
+            WebView::new(WEB_PAGE.into())
                 .on_navigate(WidgetsMsg::Loaded)
                 .width_percent(1.0)
                 .height(160)
@@ -666,9 +664,10 @@ impl WidgetsDemo {
             ),
             Some(state) => {
                 body.push(
-                    NativeView::new("video")
-                        .prop("url", VIDEO_URL)
-                        .on_event(WidgetsMsg::Video)
+                    VideoPlayer::new(VIDEO_URL.into())
+                        .muted(Some(true))
+                        .on_playing(WidgetsMsg::VideoPlaying)
+                        .on_failed(WidgetsMsg::VideoFailed)
                         .width_percent(1.0)
                         .height(190)
                         .corner_radius(12)

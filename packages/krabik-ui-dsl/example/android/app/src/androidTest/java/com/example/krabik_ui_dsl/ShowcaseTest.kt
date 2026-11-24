@@ -548,7 +548,7 @@ class ShowcaseTest {
         }
     }
 
-    /** A view the application registers, and the framework's web view. */
+    /** Plugin views: a star rating and a web view. */
     @Test
     fun nativeViewsAreLaidOutAndReportBack() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -580,7 +580,7 @@ class ShowcaseTest {
                 .perform(click())
             awaitText("Stars: 3")
 
-            // The web view loaded its page and said so.
+            // The web view plugin loaded its page and said so.
             awaitText("Pages loaded: 1", 15000)
             onView(withContentDescription("Missing view")).check(matches(isDisplayed()))
             tapBack()

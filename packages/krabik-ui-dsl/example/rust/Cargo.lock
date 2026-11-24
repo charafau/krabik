@@ -253,6 +253,8 @@ dependencies = [
  "krabik-permissions",
  "krabik-rating",
  "krabik-ui-dsl",
+ "krabik-video",
+ "krabik-webview",
 ]
 
 [[package]]
@@ -263,6 +265,20 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "krabik-video"
+version = "0.1.0"
+dependencies = [
+ "krabik-ui-dsl",
+]
+
+[[package]]
+name = "krabik-webview"
+version = "0.1.0"
+dependencies = [
+ "krabik-ui-dsl",
 ]
 
 [[package]]

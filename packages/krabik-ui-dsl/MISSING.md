@@ -81,7 +81,7 @@ how soon an application wants them. A row leaves the table when it is built.
 | Group | Flutter | Note |
 |---|---|---|
 | Buttons | an icon inside the native `Button` | `IconButton` with `.text(..)` is the way for now. |
-| Embedded platform views | map, camera preview | Not built in. An application embeds its own with `NativeView`; `WebView` is built in. |
+| Embedded platform views | map, camera preview | Not built in. An application embeds its own with `NativeView` or a plugin; the `krabik-webview` and `krabik-video` plugins bring a web view and a video player. |
 | Sliver effects | `SliverAppBar` (collapsing header) | Not built: both shells pin the content below the bar. "A collapsing app bar" in [TODO.md](TODO.md) says what it needs. Sticky section headers exist (`List::sticky_header`). |
 
 Built so far, in section 11 of [TODO.md](TODO.md): `Wrap`, `Grid`, an icon in
@@ -89,7 +89,7 @@ content (`Image::icon`), `Divider`, `Card`, `ListTile`, `Avatar`, `Badge`,
 `Chip`, `IconButton`, filled and outlined buttons, `ExpansionTile`, `Stepper`,
 `NumberStepper`, `SearchBar`, `Autocomplete`, `Menu` with `MenuButton`, context
 menus and the app bar's menu, `Dropdown`, `SegmentedControl`, tooltips, `RangeSlider`, copyable text
-(`Text::selectable`), `NativeView`, `WebView`, and on a recycled list swipe to
+(`Text::selectable`), `NativeView` (and the `krabik-webview` and `krabik-video` plugins), and on a recycled list swipe to
 dismiss, drag to reorder and sticky headers.
 
 Not planned: `CustomPaint`, `Hero` and `AnimatedBuilder`. A canvas, a

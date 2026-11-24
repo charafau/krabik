@@ -429,7 +429,7 @@ final class ShowcaseUITests: XCTestCase {
         backToCatalog()
     }
 
-    /// A view the application registers, and the framework's web view.
+    /// Plugin views: a star rating and a web view.
     func testNativeViewsAreLaidOutAndReportBack() throws {
         func shown(_ text: String, timeout: TimeInterval = 5) {
             XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: timeout), "\(text) is shown")
@@ -449,7 +449,7 @@ final class ShowcaseUITests: XCTestCase {
         tapButton("One star")
         shown("Stars: 1")
 
-        // The web view loaded its page and said so.
+        // The web view plugin loaded its page and said so.
         shown("Pages loaded: 1", timeout: 15)
         XCTAssertTrue(app.webViews.staticTexts["Hello from a web view"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.otherElements["Missing view"].exists)

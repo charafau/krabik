@@ -10,5 +10,7 @@ object GeneratedPluginRegistrant {
     fun register(binding: KrabikPluginBinding) {
         dev.krabik.permissions.PermissionsPlugin().onAttach(binding)
         dev.krabik.rating.RatingPlugin().onAttach(binding)
+        dev.krabik.video.VideoPlugin().onAttach(binding)
+        dev.krabik.webview.WebViewPlugin().onAttach(binding)
     }
 }

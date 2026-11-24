@@ -436,7 +436,6 @@ field, such as `Draft(String)`, *is* such a function, which is why you rarely wr
 | `Slider` | `Slider::new(value)` | `on_change(\|f32\| msg)` | `slider.rs` |
 | `RangeSlider` | `RangeSlider::new(low, high)` | `on_change(\|(f32, f32)\| msg)` | `range_slider.rs` |
 | `NativeView` | `NativeView::new("name")` plus `prop(key, value)` | `on_event(\|String\| msg)` | `native_view.rs` |
-| `WebView` | `WebView::new(url)` | `on_navigate(\|String\| msg)` | `native_view.rs` |
 | `ProgressIndicator` | `::new(fraction)`, `::indeterminate()` | none | `progress.rs` |
 | `Image` | `Image::new(ImageSource::asset("x.webp"))`, `Image::icon(icon)` | none | `image.rs` |
 | `DatePicker` | `::new(date)`, `::time(time)`, `::date_time(date, time)` | `on_change(\|DatePickerValue\| msg)` | `date_picker.rs` |
@@ -554,8 +553,8 @@ A few notes that save a trip to the source:
   their section scrolls. The list is your state: a row comes back, or returns to its place,
   unless `update` removes or moves the item.
 - `NativeView` shows a view the application's own Kotlin and Swift code makes, such as a map;
-  [the recipe](../recipes/embed-a-native-view.md) has the three steps. `WebView` is the one the
-  framework brings.
+  [the recipe](../recipes/embed-a-native-view.md) has the three steps. A web view and a video player
+  come as plugins, `krabik-webview` and `krabik-video`.
 - `RadioGroup`, `TabBar`, `Pager` take `.selected(index)`.
 - `Tabs` (a tab bar above one child) and `TabsView` (a tab bar above a swipeable pager) are
   compositions of the widgets above, in `tab_bar.rs` and `pager.rs`.

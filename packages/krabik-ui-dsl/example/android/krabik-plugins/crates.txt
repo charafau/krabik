@@ -1,2 +1,4 @@
 ../../plugins/krabik-permissions
 ../../plugins/krabik-rating
+../../plugins/krabik-video
+../../plugins/krabik-webview

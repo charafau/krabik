@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0D0229B178236F80FCE79CB9 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 52F1D33A2B31B00C8002689C /* WebKit.framework */; };
 		18C7F3DE0016F15317AB675D /* KrabikRangeSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 529639A114BEB5FD42760F67 /* KrabikRangeSlider.swift */; };
 		1F30E11CE4A9D036A74881E4 /* KrabikUiDslExampleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCB437AC072D4AC6273F32AC /* KrabikUiDslExampleApp.swift */; };
 		206C6DD222479F882C5BA9F3 /* KrabikPermissionsGenerated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17A2CE05C39A63E9DCE96A91 /* KrabikPermissionsGenerated.swift */; };
@@ -15,14 +16,17 @@
 		2F8F679F00C0AB4304D8EE92 /* ShowcaseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB41693963248DB8717533B7 /* ShowcaseUITests.swift */; };
 		361B3C63B8575E205F1DB4B0 /* KrabikPermissionsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF4D52075E018AFAB073EE1E /* KrabikPermissionsPlugin.swift */; };
 		3DA629B5361CC5936768DB88 /* KrabikNativeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A333B580FC628AE451E5832C /* KrabikNativeViews.swift */; };
-		41E6FBE0ABFF2DD8D4AA78AB /* NativeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95C2964EE940113C4CA6B1B6 /* NativeViews.swift */; };
 		443A5071DD9091565671F87F /* krabik.webp in Resources */ = {isa = PBXBuildFile; fileRef = 230A28D8837E7D4C4CAA5B09 /* krabik.webp */; };
+		4A301D3ADCDE748C654D8F64 /* KrabikWebViewPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 775F7F9A224A850ACB810744 /* KrabikWebViewPlugin.swift */; };
 		4D9FE04908BBD4D7C77C7A91 /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81FDCA47BDC743F3ADE59B5 /* GeneratedPluginRegistrant.swift */; };
 		4DA089D7C3A69A4B7A02A6DE /* KrabikHostController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F43B1CE5B765D850DC80771C /* KrabikHostController.swift */; };
+		5DE5161DB2C4C2C80C49CBFC /* KrabikVideoPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DB1850A80252966CDC33413 /* KrabikVideoPlugin.swift */; };
 		5F47FC8CEFCFA3F5EBB16845 /* CoreLocation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FAD88DE3CE2740100D0F4D59 /* CoreLocation.framework */; };
 		63F51A445E8B7CCA989D4000 /* ChecklistUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F36B8BF2DAD5BBF7E5A37E0A /* ChecklistUITests.swift */; };
 		83C83B273A811C493A95922F /* Photos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 85EDDEFC8F7EF52CD32B1F20 /* Photos.framework */; };
+		87483B6101AF30C31B94A7FE /* KrabikVideoGenerated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CB5C3F9D1257290CC327D53 /* KrabikVideoGenerated.swift */; };
 		9315C5307CBD8AB72ED35078 /* RustRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7B3313EC88FE48C53F06030 /* RustRootView.swift */; };
+		B0AF71EF27E9255119EFA4EB /* KrabikWebviewGenerated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F269615EDB527401A42809B /* KrabikWebviewGenerated.swift */; };
 		B5435D99E2BE4A0C656AFD74 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A4BD54426A0A2E0C23D26D7 /* ContentView.swift */; };
 		BD1EA273EC7B1FE77FD19EDA /* KrabikRatingGenerated.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF983AE6134463A28EF85472 /* KrabikRatingGenerated.swift */; };
 		E1177CB97D517608B8356815 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2782A4555F3B6F1120DF3B70 /* AVFoundation.framework */; };
@@ -44,18 +48,22 @@
 
 /* Begin PBXFileReference section */
 		17A2CE05C39A63E9DCE96A91 /* KrabikPermissionsGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikPermissionsGenerated.swift; sourceTree = "<group>"; };
+		1DB1850A80252966CDC33413 /* KrabikVideoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikVideoPlugin.swift; sourceTree = "<group>"; };
+		1F269615EDB527401A42809B /* KrabikWebviewGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikWebviewGenerated.swift; sourceTree = "<group>"; };
 		230A28D8837E7D4C4CAA5B09 /* krabik.webp */ = {isa = PBXFileReference; path = krabik.webp; sourceTree = "<group>"; };
 		2782A4555F3B6F1120DF3B70 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		3A4BD54426A0A2E0C23D26D7 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		3B5A398A264B7E7C00246F7D /* KrabikRatingPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikRatingPlugin.swift; sourceTree = "<group>"; };
 		529639A114BEB5FD42760F67 /* KrabikRangeSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikRangeSlider.swift; sourceTree = "<group>"; };
+		52F1D33A2B31B00C8002689C /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 		5ACEE167865A40442AC18772 /* Bridging.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bridging.h; sourceTree = "<group>"; };
 		6717A619614AF8C3AEFC1D96 /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
+		775F7F9A224A850ACB810744 /* KrabikWebViewPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikWebViewPlugin.swift; sourceTree = "<group>"; };
 		77BDAF0F3BFD87C766B8242D /* KrabikUiDslExampleUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KrabikUiDslExampleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		85EDDEFC8F7EF52CD32B1F20 /* Photos.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Photos.framework; path = System/Library/Frameworks/Photos.framework; sourceTree = SDKROOT; };
 		89BE31C1066D76849A653327 /* sunrise.svg */ = {isa = PBXFileReference; path = sunrise.svg; sourceTree = "<group>"; };
-		95C2964EE940113C4CA6B1B6 /* NativeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeViews.swift; sourceTree = "<group>"; };
 		977D0395AA01774D1B660F5A /* KrabikIOS.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KrabikIOS.h; sourceTree = "<group>"; };
+		9CB5C3F9D1257290CC327D53 /* KrabikVideoGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikVideoGenerated.swift; sourceTree = "<group>"; };
 		A333B580FC628AE451E5832C /* KrabikNativeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikNativeViews.swift; sourceTree = "<group>"; };
 		A9627ED92064B8FBCCFDA4C3 /* KrabikUiDslExample.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KrabikUiDslExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB41693963248DB8717533B7 /* ShowcaseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowcaseUITests.swift; sourceTree = "<group>"; };
@@ -70,7 +78,7 @@
 		F43B1CE5B765D850DC80771C /* KrabikHostController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikHostController.swift; sourceTree = "<group>"; };
 		F7B3313EC88FE48C53F06030 /* RustRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustRootView.swift; sourceTree = "<group>"; };
 		FAD88DE3CE2740100D0F4D59 /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = System/Library/Frameworks/CoreLocation.framework; sourceTree = SDKROOT; };
-		"TEMP_D5C6F4FB-6A88-4E00-ADE8-5DA18529C67A" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		"TEMP_38D1175E-7400-4187-8DB1-0677BD50FD18" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,6 +90,7 @@
 				5F47FC8CEFCFA3F5EBB16845 /* CoreLocation.framework in Frameworks */,
 				83C83B273A811C493A95922F /* Photos.framework in Frameworks */,
 				2DE3C1901B4E6752CA00EF1B /* UserNotifications.framework in Frameworks */,
+				0D0229B178236F80FCE79CB9 /* WebKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -106,6 +115,14 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		16E624D6F478C7B39F75170F /* krabik-video */ = {
+			isa = PBXGroup;
+			children = (
+				39FEE6827BA10E32ECFC07C8 /* ios */,
+			);
+			path = "krabik-video";
+			sourceTree = "<group>";
+		};
 		19075348B340FE41947B7ACA /* ios */ = {
 			isa = PBXGroup;
 			children = (
@@ -119,9 +136,16 @@
 			children = (
 				5ACEE167865A40442AC18772 /* Bridging.h */,
 				DCB437AC072D4AC6273F32AC /* KrabikUiDslExampleApp.swift */,
-				95C2964EE940113C4CA6B1B6 /* NativeViews.swift */,
 			);
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		39FEE6827BA10E32ECFC07C8 /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				E6F4850F46A37225ABB81F7A /* Sources */,
+			);
+			path = ios;
 			sourceTree = "<group>";
 		};
 		4CF9C507ABFEEE15A7F378C6 /* krabik-rating */ = {
@@ -143,6 +167,15 @@
 				9ED548C8C46133B5B73C8F24 /* Frameworks */,
 				73A865946F9C2E8234BA0B0E /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		5EA33B696FD01FC000540592 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				1F269615EDB527401A42809B /* KrabikWebviewGenerated.swift */,
+				775F7F9A224A850ACB810744 /* KrabikWebViewPlugin.swift */,
+			);
+			path = Sources;
 			sourceTree = "<group>";
 		};
 		73A865946F9C2E8234BA0B0E /* Products */ = {
@@ -178,6 +211,7 @@
 				FAD88DE3CE2740100D0F4D59 /* CoreLocation.framework */,
 				85EDDEFC8F7EF52CD32B1F20 /* Photos.framework */,
 				6717A619614AF8C3AEFC1D96 /* UserNotifications.framework */,
+				52F1D33A2B31B00C8002689C /* WebKit.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -214,6 +248,14 @@
 			path = "krabik-permissions";
 			sourceTree = "<group>";
 		};
+		CB6C65326359547851AF2F54 /* krabik-webview */ = {
+			isa = PBXGroup;
+			children = (
+				EA8C4D66A0EE30E06E281D50 /* ios */,
+			);
+			path = "krabik-webview";
+			sourceTree = "<group>";
+		};
 		DEAA5B24349795B935BD72E2 /* UITests */ = {
 			isa = PBXGroup;
 			children = (
@@ -231,6 +273,23 @@
 			path = KrabikPlugins;
 			sourceTree = "<group>";
 		};
+		E6F4850F46A37225ABB81F7A /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				9CB5C3F9D1257290CC327D53 /* KrabikVideoGenerated.swift */,
+				1DB1850A80252966CDC33413 /* KrabikVideoPlugin.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		EA8C4D66A0EE30E06E281D50 /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				5EA33B696FD01FC000540592 /* Sources */,
+			);
+			path = ios;
+			sourceTree = "<group>";
+		};
 		F70C87387DB0FD54824787D4 /* krabik-ui-dsl */ = {
 			isa = PBXGroup;
 			children = (
@@ -246,14 +305,16 @@
 			children = (
 				CB4302E22E2D02DDD427DDD9 /* krabik-permissions */,
 				4CF9C507ABFEEE15A7F378C6 /* krabik-rating */,
+				16E624D6F478C7B39F75170F /* krabik-video */,
+				CB6C65326359547851AF2F54 /* krabik-webview */,
 			);
 			path = plugins;
 			sourceTree = "<group>";
 		};
-		"TEMP_7A64EF22-714A-43C3-8F79-513FF3D78808" /* ios */ = {
+		"TEMP_8F947B3C-A9BB-4EEE-A1CA-9C3FA692F3A2" /* ios */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_D5C6F4FB-6A88-4E00-ADE8-5DA18529C67A" /* Signing.xcconfig */,
+				"TEMP_38D1175E-7400-4187-8DB1-0677BD50FD18" /* Signing.xcconfig */,
 			);
 			path = ios;
 			sourceTree = "<group>";
@@ -398,7 +459,10 @@
 				BD1EA273EC7B1FE77FD19EDA /* KrabikRatingGenerated.swift in Sources */,
 				FD081F6023193C6F502379BA /* KrabikRatingPlugin.swift in Sources */,
 				1F30E11CE4A9D036A74881E4 /* KrabikUiDslExampleApp.swift in Sources */,
-				41E6FBE0ABFF2DD8D4AA78AB /* NativeViews.swift in Sources */,
+				87483B6101AF30C31B94A7FE /* KrabikVideoGenerated.swift in Sources */,
+				5DE5161DB2C4C2C80C49CBFC /* KrabikVideoPlugin.swift in Sources */,
+				4A301D3ADCDE748C654D8F64 /* KrabikWebViewPlugin.swift in Sources */,
+				B0AF71EF27E9255119EFA4EB /* KrabikWebviewGenerated.swift in Sources */,
 				9315C5307CBD8AB72ED35078 /* RustRootView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -466,7 +530,7 @@
 		};
 		E8B8C590BFEE60488A68D21E /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_D5C6F4FB-6A88-4E00-ADE8-5DA18529C67A" /* Signing.xcconfig */;
+			baseConfigurationReference = "TEMP_38D1175E-7400-4187-8DB1-0677BD50FD18" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -551,7 +615,7 @@
 		};
 		F1493BC7579C62791628E535 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_D5C6F4FB-6A88-4E00-ADE8-5DA18529C67A" /* Signing.xcconfig */;
+			baseConfigurationReference = "TEMP_38D1175E-7400-4187-8DB1-0677BD50FD18" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

@@ -29,4 +29,6 @@ dependencies {
   implementation(project(":krabik-ui"))
   api(project(":krabik-plugin-krabik-permissions"))
   api(project(":krabik-plugin-krabik-rating"))
+  api(project(":krabik-plugin-krabik-video"))
+  api(project(":krabik-plugin-krabik-webview"))
 }

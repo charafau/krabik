@@ -31,9 +31,10 @@ krabik-permissions/
 ```
 
 An app uses it by adding one line to `rust/Cargo.toml`. `krabik run` (or `krabik plugin sync`)
-links the native sides into the app's Android and iOS projects. Two plugins live in
-`plugins/`: `krabik-permissions` (calls, no view) and `krabik-rating` (a view). The showcase app
-uses both on its "Native views" page.
+links the native sides into the app's Android and iOS projects. Four plugins live in
+`plugins/`: `krabik-permissions` (calls, no view), and the views `krabik-rating` (a star
+rating), `krabik-webview` (the platform's web view) and `krabik-video` (a video player). The
+showcase app uses all four on its "Native views" page.
 
 ## The API module
 

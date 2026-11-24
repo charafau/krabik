@@ -480,7 +480,7 @@ is a `HashMap<NodeId, Rect>` of frames in logical points (dp on Android, points 
 | `GridView` | slivers | `Grid`, a `List` whose rows are lines of equal cells |
 | `Card`, `ListTile`, `Chip`, `Badge`, `CircleAvatar`, `Divider`, `IconButton`, `ExpansionTile`, `Stepper`, `SearchBar`, `Autocomplete` | Material widgets | builders of the same names (`Avatar` for the circle) that return containers, texts and icons; their state is the application's |
 | `PopupMenuButton`, `DropdownButton`, `SegmentedButton`, `Tooltip` | Material widgets drawn by Flutter | `MenuButton`, `Dropdown` and context menus open the platform's own menu; `SegmentedControl` is assembled from containers; `.tooltip(..)` |
-| Platform views (`AndroidView`, `UiKitView`), `webview_flutter` | a native view composited into Flutter's own surface | `NativeView::new("name")`: the application's Kotlin and Swift view is an ordinary child of the native hierarchy; `WebView` is built in |
+| Platform views (`AndroidView`, `UiKitView`), `webview_flutter` | a native view composited into Flutter's own surface | `NativeView::new("name")`: the application's Kotlin and Swift view is an ordinary child of the native hierarchy; `WebView` comes from the `krabik-webview` plugin |
 | `Icon(Icons.add)` | a glyph of an icon font | `Image::icon(Icon::add())`: a drawable resource on Android, an SF Symbol on iOS |
 | Custom layout | `CustomMultiChildLayout`, your own `RenderBox` | none |
 | Incremental layout | yes, relayout boundaries | no; all or nothing, per host |

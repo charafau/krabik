@@ -8,5 +8,7 @@ final class GeneratedPluginRegistrant: NSObject, KrabikPluginRegistrant {
     static func register(_ binding: KrabikPluginBinding) {
         KrabikPermissionsPlugin().onAttach(binding)
         KrabikRatingPlugin().onAttach(binding)
+        KrabikVideoPlugin().onAttach(binding)
+        KrabikWebViewPlugin().onAttach(binding)
     }
 }

@@ -9,3 +9,9 @@ project(":krabik-plugin-krabik-permissions").projectDir = file("../../plugins/kr
 
 include(":krabik-plugin-krabik-rating")
 project(":krabik-plugin-krabik-rating").projectDir = file("../../plugins/krabik-rating/android")
+
+include(":krabik-plugin-krabik-video")
+project(":krabik-plugin-krabik-video").projectDir = file("../../plugins/krabik-video/android")
+
+include(":krabik-plugin-krabik-webview")
+project(":krabik-plugin-krabik-webview").projectDir = file("../../plugins/krabik-webview/android")

@@ -1,12 +1,9 @@
 package dev.krabik.ui
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.FrameLayout
 
 /**
@@ -61,15 +58,8 @@ object KrabikNativeViews {
         fun create(context: Context, events: KrabikViewEvents): KrabikNativeView
     }
 
-    /** The name the framework's own web view is registered under. */
-    const val WEB_VIEW = "krabik.webview"
-
     private val factories = HashMap<String, PluginFactory>()
     private val missing = HashSet<String>()
-
-    init {
-        register(WEB_VIEW) { context, emit -> KrabikWebView(context, emit) }
-    }
 
     /** Makes `factory` the source of the views named `name`. */
     @JvmStatic
@@ -142,29 +132,4 @@ object KrabikNativeViews {
  */
 fun interface KrabikViewEvents {
     fun emit(event: String, value: Any?)
-}
-
-/** The framework's own native view: the platform's web view. */
-private class KrabikWebView(context: Context, emit: (String) -> Unit) : KrabikNativeView {
-    private var shown: String? = null
-
-    override val view = WebView(context).apply {
-        webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView, url: String) {
-                emit(url)
-            }
-        }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun update(props: Map<String, String>) {
-        view.settings.javaScriptEnabled = props["javascript"] != "false"
-        val url = props["url"].orEmpty()
-        // Only an address the application newly asks for is loaded, so the
-        // pages the user reached by following links are left alone.
-        if (url != shown) {
-            shown = url
-            if (url.isEmpty()) view.loadUrl("about:blank") else view.loadUrl(url)
-        }
-    }
 }

@@ -135,19 +135,27 @@ final class MapView: NSObject, KrabikNativeView, MKMapViewDelegate {
 - **Lifecycle is yours.** The framework adds and removes the view. A view that needs to hear
   about `onPause` or about the scene going to the background observes that itself.
 
-## The one the framework brings
+## Ready-made views
 
-`WebView::new(url)` is a `NativeView` whose factory the framework registers on both platforms
-(`android.webkit.WebView`, `WKWebView`), under the name `krabik.webview`. `on_navigate` reports
-the address of every page that finished loading. An Android application needs the `INTERNET`
-permission to load anything from the network.
+The framework registers no view of its own. A web view and a video player come as plugins,
+with typed properties and events instead of strings; add the crate to `rust/Cargo.toml` and run
+`krabik plugin sync`:
+
+- `krabik-webview`: `WebView::new(url).on_navigate(Msg::Visited)`, the platform's web view
+  (`android.webkit.WebView`, `WKWebView`). `on_navigate` reports the address of every page that
+  finished loading.
+- `krabik-video`: `VideoPlayer::new(url).on_playing(Msg::Playing).on_failed(Msg::Failed)`, a
+  `VideoView` on Android and an `AVPlayerLayer` on iOS.
+
+An Android application needs the `INTERNET` permission to load either from the network.
+[Write a plugin](write-a-plugin.md) shows how to package a view of your own the same way.
 
 ## Where the code is
 
 | What | File |
 | ---- | ---- |
-| `NativeView`, `WebView` | `rust/src/widgets/native_view.rs` |
-| The Android registry, host and web view | `shared/android/src/main/java/dev/krabik/ui/KrabikNativeViews.kt` |
-| The iOS registry, host and web view | `shared/ios/KrabikNativeViews.swift` |
+| `NativeView` | `rust/src/widgets/native_view.rs` |
+| The Android registry and host | `shared/android/src/main/java/dev/krabik/ui/KrabikNativeViews.kt` |
+| The iOS registry and host | `shared/ios/KrabikNativeViews.swift` |
 | The renderers | `rust/src/android/widgets/native_view.rs`, `rust/src/ios/widgets/native_view.rs` |
-| A star rating and a video, registered by an app | `example/android/.../NativeViews.kt`, `example/ios/Sources/NativeViews.swift` |
+| A star rating, a web view and a video, as plugins | `plugins/krabik-rating`, `plugins/krabik-webview`, `plugins/krabik-video` |

@@ -703,8 +703,9 @@ simulator, by hand and with a UI test per page of the showcase, before the next 
 10. **Copyable text.** `Text::selectable()`: `setTextIsSelectable` on Android; on iOS the label
     stays a label, so it is measured as every other text, and a long press offers "Copy".
 11. **Native views from the application.** `NativeView::new(name)` with string properties and
-    string events; `KrabikNativeViews.register` on each platform. `WebView` is one the framework
-    registers itself. Decisions 1 and 4 say what this changes.
+    string events; `KrabikNativeViews.register` on each platform. The web view and the video
+    player are plugins (`plugins/krabik-webview`, `plugins/krabik-video`), not part of the
+    framework. Decisions 1 and 4 say what this changes.
 
 12. **List gestures**, for recycled lists. `List::on_dismiss` (swipe a row away),
     `List::on_reorder` (hold and drag) and `List::sticky_header` (section headers that stay at
