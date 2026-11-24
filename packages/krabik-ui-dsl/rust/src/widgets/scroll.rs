@@ -45,10 +45,37 @@ pub struct ScrollProps {
     pub refresh: Refresh,
 }
 
-/// A native scroll container.
+/// A native scroll container, for content that may be larger than the
+/// space it is given: a long form, a settings page, a strip of chips.
 ///
-/// Give it a bounded size (`.grow(1)`, a fixed height, or a parent-provided
-/// constraint) so its content can actually overflow.
+/// On Android it is a `ScrollView`, or a `HorizontalScrollView` for
+/// [`horizontal`](Self::horizontal), with a fading edge where the content
+/// continues; with [`on_refresh`](Self::on_refresh) it sits in a
+/// `SwipeRefreshLayout`. On iOS it is a `UIScrollView` that bounces along
+/// its axis, with a `UIRefreshControl` for pull-to-refresh. Both clip their
+/// content.
+///
+/// Its children are laid out like those of a [`Column`](crate::ui::Column),
+/// or of a [`Row`](crate::ui::Row) when it is horizontal, and keep their
+/// whole length along the scroll axis; across it they stretch to the scroll
+/// view unless `align_items` says otherwise. Without a size the scroll view
+/// is as large as its content and nothing scrolls, so give it a bounded
+/// size: `.grow(1)` in a column, a fixed height, or a percentage of a parent
+/// whose size is known. For many similar rows a [`List`](crate::ui::List)
+/// is cheaper: it only builds the rows that are on screen.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let mut rows = Column::new().spacing(8);
+/// for index in 1..=20 {
+///     rows = rows.child(Text::new(format!("Row {index}")));
+/// }
+/// let scroll: Widget = ScrollView::new()
+///     .width_percent(1.0)
+///     .height(220)
+///     .child(rows)
+///     .into();
+/// ```
 pub struct ScrollView<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> ScrollView<M> {

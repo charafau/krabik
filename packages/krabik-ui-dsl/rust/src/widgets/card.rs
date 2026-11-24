@@ -7,17 +7,29 @@ use crate::style::{Color, EdgeInsets};
 use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 use crate::widgets::ContainerProps;
 
-/// A rounded, slightly raised surface around related content.
+/// A rounded, slightly raised surface around related content: one note in
+/// a list, one setting group, one result.
 ///
 /// It is a [`Container`](crate::ui::Container) with a look: the surface
-/// color, a corner radius of 12, a padding of 16 and a small shadow. Every
-/// one of them can be replaced with the usual style methods.
+/// color, a corner radius of 12, a padding of 16 and an elevation of 1. Every
+/// one of them can be replaced with the usual style methods. On Android it is
+/// a `FrameLayout` with a native elevation shadow; on iOS a `UIView` with a
+/// layer shadow.
 ///
-/// ```ignore
-/// Card::new()
+/// Its children are laid out as in a column, and it is as large as they need
+/// plus the padding. In a column it is stretched to the column's width.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Open(u32) }
+/// # struct Note { id: u32, title: String, summary: String }
+/// # let note = Note { id: 1, title: "Groceries".into(), summary: "Milk, eggs".into() };
+/// let card: Widget<Msg> = Card::new()
+///     .spacing(4)
 ///     .on_tap(Msg::Open(note.id))
 ///     .child(Text::new(&note.title).bold())
 ///     .child(Text::new(&note.summary).color(Color::SECONDARY_TEXT))
+///     .into();
 /// ```
 pub struct Card<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 

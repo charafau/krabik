@@ -641,11 +641,28 @@ impl Default for Transition {
     }
 }
 
-/// A platform icon reference.
+/// A platform icon reference: the name of an icon on each platform.
 ///
-/// Android names resolve to drawable resources; iOS names resolve to an SF
-/// Symbol or an asset-catalog image. A shared name is used when the
-/// platform-specific name is absent.
+/// An icon is not a widget of its own. [`Image::icon`](crate::ui::Image::icon)
+/// shows one, and buttons, chips, menu items and the bottom navigation take
+/// one. Android names resolve to drawable resources of the application; iOS
+/// names resolve to an SF Symbol, or else to an image of the asset catalog
+/// drawn in one color as a symbol is. A shared name is used when the
+/// platform-specific name is absent. A name the platform does not have
+/// shows nothing and is logged once.
+///
+/// A few icons come with the framework on both platforms:
+/// [`add`](Self::add), [`remove`](Self::remove), [`close`](Self::close),
+/// [`check`](Self::check), [`search`](Self::search),
+/// [`chevron_down`](Self::chevron_down), [`chevron_up`](Self::chevron_up),
+/// [`chevron_right`](Self::chevron_right) and [`more`](Self::more).
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let home = Icon::new().drawable("ic_home").sf("house.fill");
+/// let icon: Widget = Image::icon(home).tint(Color::ACCENT).into();
+/// let close: Widget = Image::icon(Icon::close()).size(16).into();
+/// ```
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Icon {
     /// Fallback name used on both platforms.

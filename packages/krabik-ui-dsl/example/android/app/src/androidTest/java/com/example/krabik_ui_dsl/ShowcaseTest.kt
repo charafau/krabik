@@ -899,6 +899,80 @@ class ShowcaseTest {
         }
     }
 
+    /**
+     * Every `ImageScale`: on an SVG, Rust places the drawing in the pixels it
+     * renders; on a bitmap, the image view gets the matching `ScaleType`.
+     */
+    @Test
+    fun everyImageScalePlacesThePicture() {
+        fun image(scenario: ActivityScenario<MainActivity>, label: String): android.widget.ImageView {
+            var found: android.widget.ImageView? = null
+            scenario.onActivity { activity ->
+                found = findRustRoot(activity.window.decorView)
+                    ?.findFirst<android.widget.ImageView> { it.contentDescription == label }
+            }
+            return found ?: throw AssertionError("no image labelled $label")
+        }
+        fun rendering(view: android.widget.ImageView): android.graphics.Bitmap {
+            repeat(50) {
+                (view.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { return it }
+                Thread.sleep(100)
+            }
+            throw AssertionError("the SVG was not rendered")
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            openPage("Image")
+            swipeTo("A picture smaller than the frame")
+            // The 64x40 ticket in a 140x84 frame. A tenth of the way in from
+            // the left, halfway down, is covered unless the ticket keeps its
+            // natural size.
+            for ((mode, covered) in listOf(
+                "Fit" to true, "Fill" to true, "Stretch" to true,
+                "Center" to false, "ScaleDown" to false,
+            )) {
+                val bitmap = rendering(image(scenario, "Small $mode"))
+                val alpha = Color.alpha(bitmap.getPixel(bitmap.width / 10, bitmap.height / 2))
+                assertTrue("$mode covers the left of the frame: $covered", (alpha > 200) == covered)
+            }
+
+            swipeTo("A bitmap")
+            val types = mapOf(
+                "Fit" to android.widget.ImageView.ScaleType.FIT_CENTER,
+                "Fill" to android.widget.ImageView.ScaleType.CENTER_CROP,
+                "Stretch" to android.widget.ImageView.ScaleType.FIT_XY,
+                "Center" to android.widget.ImageView.ScaleType.CENTER,
+                "ScaleDown" to android.widget.ImageView.ScaleType.CENTER_INSIDE,
+            )
+            for ((mode, type) in types) {
+                assertTrue("Bitmap $mode is $type", image(scenario, "Bitmap $mode").scaleType == type)
+            }
+
+            // A remote image is placed by the image view too.
+            swipeTo("A remote image")
+            for ((mode, type) in types) {
+                assertTrue("Remote $mode is $type", image(scenario, "Remote $mode").scaleType == type)
+            }
+
+            // With one side set, the other follows the 320x180 sunrise.
+            swipeTo("Square frame: Fit letterboxes")
+            fun size(label: String): Pair<Float, Float> {
+                val view = image(scenario, label)
+                val density = view.resources.displayMetrics.density
+                return view.width / density to view.height / density
+            }
+            fun near(actual: Float, expected: Float) = kotlin.math.abs(actual - expected) < 1f
+            val (widthW, widthH) = size("Sized width")
+            assertTrue("width only: ${widthW}x$widthH", near(widthW, 120f) && near(widthH, 67.5f))
+            val (heightW, heightH) = size("Sized height")
+            assertTrue("height only: ${heightW}x$heightH", near(heightW, 85.3f) && near(heightH, 48f))
+            val (squareW, squareH) = size("Sized square")
+            assertTrue("square: ${squareW}x$squareH", near(squareW, 84f) && near(squareH, 84f))
+            val (naturalW, naturalH) = size("Sized natural")
+            assertTrue("natural: ${naturalW}x$naturalH", near(naturalW, 64f) && near(naturalH, 40f))
+        }
+    }
+
     @Test
     fun aContainerReactsToTaps() {
         ActivityScenario.launch(MainActivity::class.java).use {

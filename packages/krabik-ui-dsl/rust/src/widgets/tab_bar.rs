@@ -47,10 +47,28 @@ impl TabBarProps {
     }
 }
 
-/// A native tab bar that reports the tapped tab through [`TabBar::on_select`].
+/// A native row of tabs that reports the tapped one. For switching between a
+/// few views of the same content: day, week and month.
 ///
-/// The application owns the selection: it stores the index and passes it back
-/// with [`TabBar::selected`]. Use [`Tabs`] to pair the bar with a content view.
+/// On Android it is a `KrabikTabBar`, a horizontal `LinearLayout` of equally
+/// wide `TextView`s in which the selected tab is bold and the others faded.
+/// On iOS it is a `UISegmentedControl`. It fills the width it is given (200
+/// points when nothing bounds it) and is 48 points tall.
+///
+/// The application owns the selection: it stores the index it gets through
+/// [`TabBar::on_select`] and passes it back with [`TabBar::selected`]. Use
+/// [`Tabs`] to put the bar above content, and
+/// [`TabsView`](crate::ui::TabsView) for pages that can also be swiped.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Period(usize) }
+/// # let period = 0;
+/// let bar: Widget<Msg> = TabBar::new(["Day", "Week", "Month"])
+///     .selected(period)
+///     .on_select(Msg::Period)
+///     .into();
+/// ```
 pub struct TabBar<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> TabBar<M> {
@@ -89,11 +107,25 @@ impl<M> From<TabBar<M>> for Widget<M> {
     }
 }
 
-/// A tab bar stacked above application-owned content.
+/// A [`TabBar`] stacked above application-owned content.
 ///
-/// This is a plain composition of [`TabBar`] and one child; it does not create
-/// a native tab controller. The application chooses which content to build for
-/// the current index and updates it from [`Tabs::on_select`].
+/// It is a [`Column`](crate::ui::Column) of a [`TabBar`] and the children
+/// given with [`Tabs::child`]; it has no native tab controller. The
+/// application chooses which content to build for the current index and
+/// updates it from [`Tabs::on_select`]. Its size is the column's: as wide as
+/// its parent allows and as tall as the bar and the content.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Tab(usize) }
+/// # let tab = 1;
+/// let content = ["Overview", "Details", "Settings"][tab];
+/// let tabs: Widget<Msg> = Tabs::new(["Overview", "Details", "Settings"])
+///     .selected(tab)
+///     .on_select(Msg::Tab)
+///     .child(Text::new(content).padding(16))
+///     .into();
+/// ```
 pub struct Tabs<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Tabs<M> {

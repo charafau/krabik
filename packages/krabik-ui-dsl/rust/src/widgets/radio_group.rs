@@ -15,7 +15,7 @@ use crate::widgets::{CHECK_GAP, CHECK_HEIGHT, CHECK_INDICATOR, TextProps};
 #[widget(
     name = RadioGroup,
     text,
-    about = "A native group of mutually exclusive radio buttons.\n\nUnlike individual `RadioButton`s, the group owns the selection: tapping an option reports the chosen index through `on_select`.",
+    about = "A native group of mutually exclusive radio buttons, for picking one of a short list of options.\n\nOn Android it is `KrabikRadioGroup`, a `RadioGroup` of `RadioButton`s; on iOS a vertical `UIStackView` of `UIButton`s drawn like [`RadioButton`](crate::ui::RadioButton). The options are stacked: the group is as wide as the widest option and each option is at least 48 points tall, with `spacing` between them.\n\nUnlike individual `RadioButton`s, the group keeps the buttons exclusive: tapping an option reports the chosen index through `on_select`, and the group shows whatever `selected` says.\n\n```rust\n# use krabik_ui_dsl::ui::*;\n# #[derive(Clone, Debug, PartialEq)] enum Msg { Size(usize) }\n# let size = 1;\nlet group: Widget<Msg> = RadioGroup::new([\"Small\", \"Medium\", \"Large\"])\n    .selected(size)\n    .on_select(Msg::Size)\n    .into();\n```\n\nAndroid draws the labels in regular or bold only; iOS uses the exact weight.",
     new = "Creates a radio group with the given option labels."
 )]
 pub struct RadioGroupProps {

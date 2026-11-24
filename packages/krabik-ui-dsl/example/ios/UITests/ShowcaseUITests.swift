@@ -663,6 +663,59 @@ final class ShowcaseUITests: XCTestCase {
         backToCatalog()
     }
 
+    /// Every `ImageScale`: the small ticket covers most of its frame when it
+    /// is scaled to it, and leaves most of it empty at its natural size.
+    func testEveryImageScalePlacesThePicture() throws {
+        open("Image")
+        let fit = app.images["Small Fit"]
+        XCTAssertTrue(fit.waitForExistence(timeout: 10))
+        for _ in 0..<12 where !(fit.isHittable && app.images["Small ScaleDown"].isHittable) {
+            app.swipeUp(velocity: .slow)
+        }
+        var light: [String: Double] = [:]
+        for mode in ["Fit", "Fill", "Stretch", "Center", "ScaleDown"] {
+            let image = app.images["Small \(mode)"]
+            XCTAssertEqual(image.frame.width, 140, accuracy: 1)
+            XCTAssertEqual(image.frame.height, 84, accuracy: 1)
+            light[mode] = brightness(of: image.screenshot())
+        }
+        for covered in ["Fit", "Fill", "Stretch"] {
+            for natural in ["Center", "ScaleDown"] {
+                XCTAssertGreaterThan(light[natural]!, light[covered]! + 0.15, "\(natural) is emptier than \(covered)")
+            }
+        }
+        capture("image-scales")
+
+        // With one side set, the other follows the 320x180 sunrise.
+        let square = app.images["Sized square"]
+        for _ in 0..<12 where !(square.exists && square.isHittable) {
+            app.swipeUp(velocity: .slow)
+        }
+        let sizes: [(String, CGFloat, CGFloat)] = [
+            ("Sized width", 120, 67.5),
+            ("Sized height", 85.3, 48),
+            ("Sized square", 84, 84),
+            ("Sized natural", 64, 40),
+        ]
+        for (label, width, height) in sizes {
+            let image = app.images[label]
+            XCTAssertTrue(image.exists, "\(label) is shown")
+            XCTAssertEqual(image.frame.width, width, accuracy: 1, label)
+            XCTAssertEqual(image.frame.height, height, accuracy: 1, label)
+        }
+        for mode in ["Fit", "Fill", "Stretch", "Center", "ScaleDown"] {
+            XCTAssertTrue(app.images["Remote \(mode)"].exists, "Remote \(mode) is shown")
+        }
+        let home = app.images["Icon home"]
+        for _ in 0..<8 where !(home.exists && home.isHittable) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(home.exists)
+        XCTAssertEqual(home.frame.width, 24, accuracy: 1)
+        capture("image-sizing-icons")
+        backToCatalog()
+    }
+
     /// A text's frame is the size its style needs: a line height applies to a
     /// single line and to every line of a paragraph.
     func testTextStylesAreMeasuredForWhatIsDrawn() throws {

@@ -11,6 +11,7 @@ use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg::{Options, Tree};
 
 use crate::geometry::Size;
+use crate::ui::ImageScale;
 
 /// The largest side a rendering may have, in pixels. A request beyond it is
 /// almost certainly a layout that has not settled.
@@ -32,23 +33,37 @@ pub(crate) fn natural_size(data: &[u8]) -> Option<Size> {
 /// Renders the document into `width` by `height` pixels and encodes the
 /// result as a PNG.
 ///
-/// The drawing keeps its aspect ratio and is centred: it fits inside the
-/// pixels, or with `fill` covers them and is cropped.
-pub(crate) fn render_png(data: &[u8], width: u32, height: u32, fill: bool) -> Option<Vec<u8>> {
+/// The drawing is placed as `scale` says, centred: fitted, filled and
+/// cropped, stretched, at its natural size, or fitted but never enlarged.
+/// `density` is how many pixels one point is, which gives the natural size
+/// in pixels.
+pub(crate) fn render_png(
+    data: &[u8],
+    width: u32,
+    height: u32,
+    scale: ImageScale,
+    density: f32,
+) -> Option<Vec<u8>> {
     if width == 0 || height == 0 || width > MAX_SIDE || height > MAX_SIDE {
         return None;
     }
     let tree = Tree::from_data(data, &Options::default()).ok()?;
     let size = tree.size();
     let (across, down) = (width as f32 / size.width(), height as f32 / size.height());
-    let scale = if fill {
-        across.max(down)
-    } else {
-        across.min(down)
+    let natural = density.max(f32::MIN_POSITIVE);
+    let (x, y) = match scale {
+        ImageScale::Fit => (across.min(down), across.min(down)),
+        ImageScale::Fill => (across.max(down), across.max(down)),
+        ImageScale::Stretch => (across, down),
+        ImageScale::Center => (natural, natural),
+        ImageScale::ScaleDown => {
+            let factor = across.min(down).min(natural);
+            (factor, factor)
+        }
     };
-    let transform = Transform::from_scale(scale, scale).post_translate(
-        (width as f32 - size.width() * scale) / 2.0,
-        (height as f32 - size.height() * scale) / 2.0,
+    let transform = Transform::from_scale(x, y).post_translate(
+        (width as f32 - size.width() * x) / 2.0,
+        (height as f32 - size.height() * y) / 2.0,
     );
 
     let mut pixmap = Pixmap::new(width, height)?;
@@ -92,7 +107,7 @@ mod tests {
     #[test]
     fn a_drawing_fits_inside_the_pixels_it_is_given() {
         // Twice as large, in a square: letterboxed above and below.
-        let png = render_png(HALF_RED.as_bytes(), 80, 80, false).expect("rendered");
+        let png = render_png(HALF_RED.as_bytes(), 80, 80, ImageScale::Fit, 1.0).expect("rendered");
         let pixmap = pixels(&png);
         assert_eq!((pixmap.width(), pixmap.height()), (80, 80));
         assert_eq!(alpha(&pixmap, 10, 5), 0, "above the drawing");
@@ -103,10 +118,48 @@ mod tests {
     #[test]
     fn a_filling_drawing_covers_the_pixels_and_is_cropped() {
         // Scaled to the height of the square, so only the middle shows.
-        let png = render_png(HALF_RED.as_bytes(), 80, 80, true).expect("rendered");
+        let png = render_png(HALF_RED.as_bytes(), 80, 80, ImageScale::Fill, 1.0).expect("rendered");
         let pixmap = pixels(&png);
         assert_eq!(alpha(&pixmap, 10, 5), 255, "red reaches the top");
         assert_eq!(alpha(&pixmap, 70, 75), 0, "the empty half is on the right");
+    }
+
+    #[test]
+    fn a_stretched_drawing_loses_its_aspect_ratio() {
+        // 40 by 20 into a square: the red half becomes the whole left half.
+        let png =
+            render_png(HALF_RED.as_bytes(), 80, 80, ImageScale::Stretch, 1.0).expect("rendered");
+        let pixmap = pixels(&png);
+        assert_eq!(alpha(&pixmap, 10, 2), 255, "red reaches the top");
+        assert_eq!(alpha(&pixmap, 10, 77), 255, "and the bottom");
+        assert_eq!(alpha(&pixmap, 70, 40), 0, "the right half is empty");
+    }
+
+    #[test]
+    fn a_centred_drawing_keeps_its_natural_size() {
+        // 40 by 20 points at two pixels a point is 80 by 40, centred in 120 by 120.
+        let png =
+            render_png(HALF_RED.as_bytes(), 120, 120, ImageScale::Center, 2.0).expect("rendered");
+        let pixmap = pixels(&png);
+        assert_eq!(alpha(&pixmap, 21, 60), 255, "the red half starts at 20");
+        assert_eq!(alpha(&pixmap, 18, 60), 0, "nothing left of it");
+        assert_eq!(alpha(&pixmap, 30, 38), 0, "nothing above 40");
+        assert_eq!(alpha(&pixmap, 30, 42), 255, "red from 40 down");
+    }
+
+    #[test]
+    fn scaling_down_never_enlarges() {
+        // Room for four times the drawing: it stays at its natural size.
+        let small = render_png(HALF_RED.as_bytes(), 160, 160, ImageScale::ScaleDown, 1.0)
+            .expect("rendered");
+        let natural =
+            render_png(HALF_RED.as_bytes(), 160, 160, ImageScale::Center, 1.0).expect("rendered");
+        assert_eq!(small, natural);
+        // Less room than the drawing: it fits, like `Fit`.
+        let tight =
+            render_png(HALF_RED.as_bytes(), 20, 20, ImageScale::ScaleDown, 1.0).expect("rendered");
+        let fit = render_png(HALF_RED.as_bytes(), 20, 20, ImageScale::Fit, 1.0).expect("rendered");
+        assert_eq!(tight, fit);
     }
 
     #[test]
@@ -117,7 +170,9 @@ mod tests {
             </filter>
             <rect x="10" y="10" width="20" height="20" fill="#0000ff" filter="url(#b)"/>
         </svg>"##;
-        let pixmap = pixels(&render_png(blurred.as_bytes(), 40, 40, false).expect("rendered"));
+        let pixmap = pixels(
+            &render_png(blurred.as_bytes(), 40, 40, ImageScale::Fit, 1.0).expect("rendered"),
+        );
         // Just outside the square there is colour that the blur spread.
         let edge = alpha(&pixmap, 7, 20);
         assert!(edge > 0 && edge < 255, "alpha {edge}");
@@ -125,8 +180,8 @@ mod tests {
 
     #[test]
     fn nothing_is_rendered_for_an_empty_or_absurd_size() {
-        assert!(render_png(HALF_RED.as_bytes(), 0, 10, false).is_none());
-        assert!(render_png(HALF_RED.as_bytes(), MAX_SIDE + 1, 10, false).is_none());
-        assert!(render_png(b"not an svg", 10, 10, false).is_none());
+        assert!(render_png(HALF_RED.as_bytes(), 0, 10, ImageScale::Fit, 1.0).is_none());
+        assert!(render_png(HALF_RED.as_bytes(), MAX_SIDE + 1, 10, ImageScale::Fit, 1.0).is_none());
+        assert!(render_png(b"not an svg", 10, 10, ImageScale::Fit, 1.0).is_none());
     }
 }

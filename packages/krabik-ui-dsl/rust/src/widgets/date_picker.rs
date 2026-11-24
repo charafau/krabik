@@ -210,6 +210,33 @@ impl DatePickerProps {
 /// The value kind is chosen by the constructor: [`DatePicker::new`] for a
 /// date, [`DatePicker::time`] for a time, and [`DatePicker::date_time`] for
 /// both. The reported event matches the kind.
+///
+/// On Android it is `KrabikDatePicker`, a `FrameLayout`: in
+/// [`DatePickerMode::Compact`] a text field that opens a
+/// `DatePickerDialog`, a `TimePickerDialog`, or for both an `AlertDialog`
+/// holding the two pickers; in [`DatePickerMode::Inline`] an Android
+/// `DatePicker`, `TimePicker`, or both stacked. Android's time pickers use
+/// the 24-hour clock. On iOS it is a `UIDatePicker` in the compact or
+/// inline style.
+///
+/// A compact picker is 48 points tall and 200 points wide for a date, 120
+/// for a time and 240 for both. An inline picker is as wide as it may be up
+/// to 320, 240 or 360 points, and 320, 240 or 480 points tall.
+///
+/// The value is the application's state. A reported value is clamped to the
+/// ranges first.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Date(DatePickerValue) }
+/// let picker: Widget<Msg> = DatePicker::new(DateValue::new(2026, 5, 14))
+///     .range(DateValue::new(2026, 1, 1), DateValue::new(2026, 12, 31))
+///     .on_change(Msg::Date)
+///     .into();
+/// ```
+///
+/// The text styling methods change the compact field on Android only (and
+/// only regular or bold); iOS draws the system's own field.
 pub struct DatePicker<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> DatePicker<M> {

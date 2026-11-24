@@ -7,19 +7,30 @@ use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Stack, Text};
 
 /// A small mark on the top right corner of another widget: a count, a
-/// short label, or a dot.
+/// short label, or a dot. For unread counts on an icon or an avatar.
 ///
-/// ```ignore
-/// Badge::new(Image::icon(Icon::new().drawable("ic_inbox").sf("tray")))
-///     .count(self.unread)
+/// It has no native view of its own: it is a [`Stack`](crate::ui::Stack) of
+/// the child and, when there is a mark, a rounded
+/// [`Container`](crate::ui::Container) positioned over its corner. On Android
+/// those are `FrameLayout`s and a `TextView`; on iOS `UIView`s and a
+/// `UILabel`.
+///
+/// A count of zero shows no mark, and one above 99 shows "99+". The last of
+/// [`count`](Self::count), [`label`](Self::label) and [`dot`](Self::dot)
+/// wins. A label mark is 16 points tall, a dot 8 points across.
+///
+/// The badge is as large as its child; the mark sits a little outside it, so
+/// leave it a few points of room. A column stretches its children to its
+/// width, which would put the mark at the far edge; in a column, wrap the
+/// badge in a [`Row`](crate::ui::Row).
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # let unread = 3;
+/// let inbox: Widget = Badge::new(Image::icon(Icon::new().drawable("ic_inbox").sf("tray")))
+///     .count(unread)
+///     .into();
 /// ```
-///
-/// A count of zero shows no mark, and one above 99 shows "99+". The mark
-/// sits a little outside the widget, so leave it a few points of room.
-///
-/// The badge is as large as its child. A column stretches its children to
-/// its width, which would put the mark at the far edge; in a column, wrap
-/// the badge in a [`Row`](crate::ui::Row).
 pub struct Badge<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

@@ -5,7 +5,7 @@ use crate::android::handles::{
 };
 use crate::android::widgets::{Ctor, Site};
 use crate::android::{IMAGE_VIEW_CLASS, KRABIK_IMAGES_CLASS};
-use crate::ui::{ImageProps, ImageScale, ImageSource};
+use crate::ui::{ImageProps, ImageSource};
 use jni::errors::Result as JniResult;
 use jni::objects::{JClass, JObject};
 use jni::refs::Global;
@@ -47,7 +47,7 @@ pub(crate) fn update_image(
             JValue::Object(view),
             JValue::Object(source.as_ref()),
             JValue::Bool(is_asset),
-            JValue::Bool(matches!(props.scale, ImageScale::Fill)),
+            JValue::Int(props.scale.code()),
         ],
     )
 }
@@ -81,7 +81,7 @@ impl Handles {
                 env,
                 &krabik_images,
                 "load",
-                "(Landroid/widget/ImageView;Ljava/lang/String;ZZ)V",
+                "(Landroid/widget/ImageView;Ljava/lang/String;ZI)V",
                 VOID
             ),
             load_icon: static_method!(

@@ -12,7 +12,7 @@ use crate::widgets::{CONTROL_WIDTH, IntrinsicSize, snap_slider_value};
 #[derive(Clone, Debug, PartialEq, Widget)]
 #[widget(
     name = RangeSlider,
-    about = "A slider with two thumbs, for choosing a range.\n\n```ignore\nRangeSlider::new(self.low, self.high)\n    .max(500)\n    .step(10)\n    .on_change(|(low, high)| Msg::Price(low, high))\n```\n\nThe two values are the application's state. A thumb cannot pass the other.",
+    about = "A slider with two thumbs, for choosing a range, such as a price from and to.\n\nOn Android it is `KrabikRangeSlider`, a Material Components `RangeSlider`; on iOS `KrabikRangeSlider`, a `UIControl` from `shared/ios/KrabikRangeSlider.swift` that the app must include (without it an empty control is shown and an error logged). It fills the width it is given (200 points when nothing limits it) and is 48 points tall.\n\n```rust\n# use krabik_ui_dsl::ui::*;\n# #[derive(Clone, Debug, PartialEq)] enum Msg { Price(f32, f32) }\n# let (low, high) = (100.0, 300.0);\nlet range: Widget<Msg> = RangeSlider::new(low, high)\n    .max(500)\n    .step(10.0)\n    .on_change(|(low, high)| Msg::Price(low, high))\n    .width_percent(1.0)\n    .into();\n```\n\nThe two values are the application's state. A thumb cannot pass the other. The reported values are snapped to the range and to `step`, lower first; the native thumbs move freely and settle on the snapped values when the next view passes them back.",
     new = "Creates a range slider from 0 to 1 with its thumbs at `low` and `high`."
 )]
 pub struct RangeSliderProps {
@@ -33,7 +33,8 @@ pub struct RangeSliderProps {
     pub step: Option<f32>,
     /// Reports both values, lower first, whenever a thumb moves.
     pub on_change: Handler<(f32, f32)>,
-    /// The color of the track between the thumbs.
+    /// The color of the track between the thumbs. Android also tints the
+    /// thumbs; iOS keeps them white.
     #[widget(default = Color::ACCENT, set(into))]
     pub color: Color,
 }

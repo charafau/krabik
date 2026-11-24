@@ -28,7 +28,7 @@
 //! # How a result travels
 //!
 //! A message produced on a worker thread is put into the application's
-//! [`Mailbox`] and the platform is asked to wake the UI thread. There the
+//! mailbox and the platform is asked to wake the UI thread. There the
 //! session takes every waiting message, applies each with `update`, and
 //! renders once.
 

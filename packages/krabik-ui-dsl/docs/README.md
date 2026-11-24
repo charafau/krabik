@@ -12,6 +12,7 @@ part that matches what you want to do.
 | Know why a decision was made, or what changed and when | [Part 3: Design](#part-3-design) |
 | Change the framework: add a widget, add chrome, test, debug | [Part 4: Recipes](recipes/README.md) |
 | Map it onto Flutter or React Native: which tree is which, what replaces `setState` | [Part 5: Comparisons](comparisons/README.md) |
+| Look up a widget: its options, events, native views and an example | [Part 6: Widget reference](reference/README.md) |
 
 ## Suggested reading order
 
@@ -81,11 +82,19 @@ step by step, identity and keys, state, layout, painting, threads, input and too
 [Compared to React Native](comparisons/02-compared-to-react-native.md) does the same against
 Fiber, the shadow tree, Yoga, JSI and the mounting layer.
 
+## Part 6: Widget reference
+
+Every widget on one of eight pages: layout, text and images, buttons, inputs, menus, display,
+navigation and native views (including the plugin views), plus the modifiers every widget has.
+Each section gives the native view on Android and on iOS, the constructor, every option and
+event, an example and the platform differences. [The index](reference/README.md).
+
 ## How to trust what you read
 
 Code excerpts are quoted from the source with their file path. The complete Rust listings in the
-tutorial are compiled as part of `cargo test`, so they cannot silently go stale; shorter
-excerpts are not compiled and may lag behind the code. Where the documentation describes
+tutorial are compiled as part of `cargo test`, so they cannot silently go stale, and so is the
+example in each widget's API docs, which the reference pages copy; shorter excerpts are not
+compiled and may lag behind the code. Where the documentation describes
 something that was not verified (the CI workflow has never run; device builds were compiled but
 not run on a phone), it says so. Known gaps and rough edges are listed in
 [`TODO.md`](../TODO.md).

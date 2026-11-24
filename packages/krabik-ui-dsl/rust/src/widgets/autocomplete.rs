@@ -8,12 +8,25 @@ use crate::style::{Color, EdgeInsets};
 use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Column, Container, Divider, Text, TextField};
 
-/// A text field that offers the options matching what was typed.
+/// A text field that offers the options matching what was typed. Use it
+/// when the answer is usually one of a known list but any text is allowed.
 ///
-/// ```ignore
-/// Autocomplete::new(&self.city, CITIES.iter().copied())
+/// It is composed, not native: a [`Column`] of a [`TextField`] and, while
+/// something matches, a bordered list of tappable [`Text`] rows. The field
+/// becomes `EditText` on Android and `UITextField` on iOS. It is as wide as
+/// its content and grows by one row per suggestion; give it a width,
+/// usually `.width_percent(1.0)`.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { City(String) }
+/// # let city = String::from("Ky");
+/// const CITIES: [&str; 3] = ["Kraków", "Kyoto", "Oslo"];
+/// let field: Widget<Msg> = Autocomplete::new(city, CITIES)
 ///     .placeholder("City")
 ///     .on_change(Msg::City)
+///     .width_percent(1.0)
+///     .into();
 /// ```
 ///
 /// An option is offered while it contains the text, ignoring case, and is

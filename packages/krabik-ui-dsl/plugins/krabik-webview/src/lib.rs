@@ -1,12 +1,15 @@
 //! A web page inside the application: Android's `android.webkit.WebView`
 //! and `WKWebView` on iOS.
 //!
-//! ```ignore
+//! ```rust
+//! use krabik_ui_dsl::ui::Widget;
 //! use krabik_webview::WebView;
+//! # #[derive(Clone, Debug, PartialEq)] enum Msg { Visited(String) }
 //!
-//! WebView::new("https://example.com/help".into())
+//! let help: Widget<Msg> = WebView::new("https://example.com/help".into())
 //!     .height(400)
 //!     .on_navigate(Msg::Visited)
+//!     .into();
 //! ```
 //!
 //! An Android application needs the `INTERNET` permission in its manifest

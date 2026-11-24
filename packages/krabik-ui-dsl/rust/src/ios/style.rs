@@ -3,7 +3,7 @@
 use crate::ios::{as_any, cg_color, color};
 use crate::render::RenderNode;
 use crate::tree::NodeKind;
-use crate::ui::{Border, CornerRadii, Gradient, GradientDirection, ImageScale, dim_color};
+use crate::ui::{Border, CornerRadii, Gradient, GradientDirection, dim_color};
 use crate::widgets::LeafWidget;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
@@ -195,7 +195,8 @@ pub(crate) fn apply_style(
     layer.setCornerRadius(radius);
     layer.setMaskedCorners(corners);
 
-    let fills_frame = matches!(&node.kind, NodeKind::Leaf(LeafWidget::Image(props)) if props.scale == ImageScale::Fill);
+    let fills_frame =
+        matches!(&node.kind, NodeKind::Leaf(LeafWidget::Image(props)) if props.scale.overflows());
     let clips = matches!(&node.kind, NodeKind::Scroll(_) | NodeKind::Recycler(_))
         || fills_frame
         || (radius > 0.0 && elevation <= 0.0);

@@ -20,7 +20,34 @@ pub struct PagerProps {
     pub on_select: Handler<usize>,
 }
 
-/// A native horizontally paged container.
+/// A native container that shows one page at a time and lets the user
+/// swipe sideways to the next. For onboarding screens, a gallery, or the
+/// pages behind tabs.
+///
+/// On Android it is a `KrabikPager`, a `FrameLayout` that scrolls its pages
+/// and snaps to them; on iOS a paging `UIScrollView`. Each child is one page,
+/// laid out by Rust as large as the pager.
+///
+/// The pager fills the width of its parent. Its pages fill its height, so
+/// give it one, with [`height`](Self::height) or [`grow`](Self::grow).
+///
+/// The application owns the selection: [`on_select`](Self::on_select)
+/// reports the page a swipe settled on, and [`selected`](Self::selected)
+/// scrolls there. Changing `selected` does not report back.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Page(usize) }
+/// # let page = 0;
+/// let pager: Widget<Msg> = Pager::new()
+///     .selected(page)
+///     .on_select(Msg::Page)
+///     .height(320)
+///     .child(Text::new("One"))
+///     .child(Text::new("Two"))
+///     .child(Text::new("Three"))
+///     .into();
+/// ```
 pub struct Pager<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Pager<M> {
@@ -70,7 +97,26 @@ impl<M> From<Pager<M>> for Widget<M> {
     }
 }
 
-/// A tab strip above a swipeable pager.
+/// A [`TabBar`] above a [`Pager`] that share one selection: tapping a tab
+/// scrolls to its page, and swiping a page selects its tab.
+///
+/// It is a [`Column`](crate::ui::Column) of the two, so on each platform it
+/// is the native views of [`TabBar`] and [`Pager`]. It fills the width of its
+/// parent; the pager takes the height left under the 48 point bar, so give
+/// the tabs view a height.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Tab(usize) }
+/// # let tab = 0;
+/// let view: Widget<Msg> = TabsView::new(["Overview", "Details"])
+///     .selected(tab)
+///     .on_select(Msg::Tab)
+///     .height(360)
+///     .child(Text::new("Overview page"))
+///     .child(Text::new("Details page"))
+///     .into();
+/// ```
 pub struct TabsView<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> TabsView<M> {

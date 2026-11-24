@@ -31,6 +31,7 @@ pub mod presentation;
 pub mod scaffold;
 pub mod style;
 pub mod ui;
+#[warn(missing_docs)]
 pub mod widgets;
 
 // Only the iOS renderer evaluates curves from Rust; the module stays compiled

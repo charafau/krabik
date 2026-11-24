@@ -7,17 +7,33 @@ use crate::style::{Align, Color, EdgeInsets, Icon};
 use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Column, Container, Image, Row, Text};
 
-/// A header row that shows or hides the content under it.
+/// A header row that shows or hides the content under it. For optional
+/// settings and details that most users do not need to see.
 ///
-/// ```ignore
-/// ExpansionTile::new("Advanced")
-///     .expanded(self.advanced_open)
-///     .on_toggle(Msg::ToggleAdvanced)
-///     .child(Switch::new(self.verbose).on_toggle(Msg::Verbose))
-/// ```
+/// It has no native view of its own: it is a [`Column`](crate::ui::Column)
+/// of a tappable header [`Container`](crate::ui::Container), with the title,
+/// the optional subtitle and a chevron, and, while open, a column of the
+/// content. On Android those are `FrameLayout`s; on iOS `UIView`s, the header
+/// with a tap gesture.
+///
+/// The header is at least 56 points tall, with 16 points of padding at each
+/// side and 12 above and below. The content is spaced by 8 points, with 16 at
+/// each side and 12 below.
 ///
 /// Whether it is open is the application's state: `on_toggle` only reports
-/// the tap on the header. The content fades in when it opens.
+/// the tap on the header. The content fades in when it opens and is removed
+/// at once when it closes.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { ToggleAdvanced, Verbose(bool) }
+/// # let (advanced_open, verbose) = (true, false);
+/// let advanced: Widget<Msg> = ExpansionTile::new("Advanced")
+///     .expanded(advanced_open)
+///     .on_toggle(Msg::ToggleAdvanced)
+///     .child(Switch::new(verbose).on_toggle(Msg::Verbose))
+///     .into();
+/// ```
 pub struct ExpansionTile<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

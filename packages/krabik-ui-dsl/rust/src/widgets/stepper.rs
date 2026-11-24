@@ -9,20 +9,34 @@ use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Column, Container, Divider, Image, Row, Text};
 
 /// The numbered steps of a task, top to bottom, with the content of the
-/// current one shown.
+/// current one shown. For a checkout, a setup or any form split into parts.
 ///
-/// ```ignore
-/// Stepper::new()
-///     .current(self.step)
+/// It has no native view of its own: it is a [`Column`](crate::ui::Column)
+/// with, for each step, a tappable title row (a numbered circle and a
+/// [`Text`](crate::ui::Text)) and under it a vertical
+/// [`Divider`](crate::ui::Divider) to the next step. On Android those are
+/// `FrameLayout`s and `TextView`s; on iOS `UIView`s and `UILabel`s.
+///
+/// It is as wide as its parent allows and as tall as the titles and the one
+/// open content need. The content fades in when its step opens.
+///
+/// Steps before the current one show a check mark; the current title is
+/// bold. Which step is current is the application's state; put the buttons
+/// that move on into each step's content. Every step's content is built on
+/// every render, though only the current one is shown.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { GoTo(usize) }
+/// # let step = 1;
+/// let checkout: Widget<Msg> = Stepper::new()
+///     .current(step)
 ///     .on_step(Msg::GoTo)
-///     .step("Address", address_form(self))
-///     .step("Payment", payment_form(self))
-///     .step("Confirm", summary(self))
+///     .step("Address", Text::new("Where should it go?"))
+///     .step("Payment", Button::filled("Pay").on_click(Msg::GoTo(2)))
+///     .step("Confirm", Text::new("All done."))
+///     .into();
 /// ```
-///
-/// Steps before the current one show a check mark. Which step is current is
-/// the application's state; put the buttons that move on into each step's
-/// content.
 pub struct Stepper<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

@@ -46,7 +46,24 @@ impl CheckProps {
     }
 }
 
-/// A native checkbox with a text label.
+/// A native checkbox with a text label, for an option that is on or off
+/// independently of the others.
+///
+/// On Android it is `KrabikCheckBox`, a `CheckBox`; on iOS a `UIButton`
+/// showing the SF Symbols `square` and `checkmark.square.fill` before the
+/// label. It is as wide as the 20 point box, a 28 point gap and the label,
+/// and at least 48 points tall. The label is shown on one line; Android
+/// ends it with an ellipsis when it does not fit.
+///
+/// The state is the application's: `on_toggle` reports the new state and
+/// the box shows whatever `checked` says.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Wifi(bool) }
+/// # let wifi = false;
+/// let check: Widget<Msg> = Checkbox::new("Wi-Fi", wifi).on_toggle(Msg::Wifi).into();
+/// ```
 pub struct Checkbox<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Checkbox<M> {
@@ -87,10 +104,28 @@ impl<M> From<Checkbox<M>> for Widget<M> {
     }
 }
 
-/// A native radio button with a text label.
+/// A native radio button with a text label, for one choice among a few
+/// that are laid out by hand.
+///
+/// On Android it is `KrabikRadioButton`, a `RadioButton`; on iOS a
+/// `UIButton` showing the SF Symbols `circle` and
+/// `smallcircle.filled.circle` before the label. It sizes itself like a
+/// [`Checkbox`]: indicator, gap and label, at least 48 points tall.
 ///
 /// Radio buttons are independent controls; mutual exclusion is application
-/// state, usually a selected index rendered as one checked button.
+/// state, usually a selected index rendered as one checked button. When the
+/// options are a plain list, [`RadioGroup`](crate::ui::RadioGroup) does
+/// this for you.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Size(usize) }
+/// # let choice = 0;
+/// let sizes: Widget<Msg> = Column::new()
+///     .child(RadioButton::new("Small", choice == 0).on_toggle(|_| Msg::Size(0)))
+///     .child(RadioButton::new("Large", choice == 1).on_toggle(|_| Msg::Size(1)))
+///     .into();
+/// ```
 pub struct RadioButton<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> RadioButton<M> {

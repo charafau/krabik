@@ -13,15 +13,32 @@ const SELECTED: Color = Color::adaptive(0x3321_96F3, 0x4064_B5F6);
 /// A compact, rounded label: a filter that can be switched on, a tag that
 /// can be removed, a suggestion that can be tapped.
 ///
-/// ```ignore
-/// Wrap::new().spacing(8).run_spacing(8)
-///     .child(Chip::new("Rust").selected(self.rust).on_tap(Msg::ToggleRust))
-///     .child(Chip::new("draft").on_delete(Msg::RemoveTag(3)))
-/// ```
+/// It has no native view of its own: it is a tappable
+/// [`Container`](crate::ui::Container) around a [`Row`](crate::ui::Row) of an
+/// optional icon, a [`Text`](crate::ui::Text) and an optional remove button.
+/// On Android that is a `FrameLayout` with an `ImageView` and a `TextView`; on
+/// iOS a `UIView` with a tap gesture, a `UIImageView` and a `UILabel`.
 ///
-/// A selected chip is filled and shows a check mark. The state is the
+/// It is 32 points tall, with 12 points of padding at each side, and as wide
+/// as its content.
+///
+/// A selected chip is filled with a light accent and shows a check mark in
+/// place of its icon; an unselected one has an outline. Setting a
+/// `background` or a `border` replaces both looks. The state is the
 /// application's: `on_tap` only reports the tap. Several chips in a
 /// [`Wrap`](crate::ui::Wrap) are how a choice of many is offered.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { ToggleRust, RemoveTag(usize) }
+/// # let rust = true;
+/// let chips: Widget<Msg> = Wrap::new()
+///     .spacing(8)
+///     .run_spacing(8)
+///     .child(Chip::new("Rust").selected(rust).on_tap(Msg::ToggleRust))
+///     .child(Chip::new("draft").on_delete(Msg::RemoveTag(3)))
+///     .into();
+/// ```
 pub struct Chip<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

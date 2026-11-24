@@ -8,16 +8,29 @@ use crate::style::{Align, Color, EdgeInsets, FontWeight, Justify};
 use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Row, Text};
 
-/// Two to five options side by side, of which one is picked.
+/// Two to five options side by side, of which one is picked; for a setting
+/// such as the period a chart shows.
 ///
-/// ```ignore
-/// SegmentedControl::new(["Day", "Week", "Month"])
-///     .selected(self.range)
+/// It is composed, not native: a [`Row`] of tappable [`Container`]s with a
+/// [`Text`] label each, on the surface color, the picked one raised on the
+/// background color with a semibold label. It is 36 points tall and the
+/// segments share its width equally, so give it a width, usually
+/// `.width_percent(1.0)`.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Range(usize) }
+/// # let range = 0;
+/// let control: Widget<Msg> = SegmentedControl::new(["Day", "Week", "Month"])
+///     .selected(range)
 ///     .on_select(Msg::Range)
+///     .width_percent(1.0)
+///     .into();
 /// ```
 ///
-/// The segments share the width equally. For views that are swiped between,
-/// use [`TabsView`](crate::ui::TabsView); this is for a setting.
+/// The choice is the application's state. Tapping the picked segment
+/// reports nothing. For views that are swiped between, use
+/// [`TabsView`](crate::ui::TabsView); this is for a setting.
 pub struct SegmentedControl<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

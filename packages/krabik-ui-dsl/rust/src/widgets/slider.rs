@@ -13,7 +13,7 @@ use crate::widgets::IntrinsicSize;
 #[derive(Clone, Debug, PartialEq, Widget)]
 #[widget(
     name = Slider,
-    about = "A native slider.",
+    about = "A native slider, for a value in a range where the exact number matters less than its place, such as a volume.\n\nOn Android it is `KrabikSeekBar`, a `SeekBar`; on iOS a `UISlider`. It fills the width it is given (200 points when nothing limits it) and is 40 points tall.\n\nThe value is the application's state. The reported value is snapped to the range and to `step` before it reaches `on_change`.\n\n```rust\n# use krabik_ui_dsl::ui::*;\n# #[derive(Clone, Debug, PartialEq)] enum Msg { Volume(f32) }\n# let volume = 40.0;\nlet slider: Widget<Msg> = Slider::new(volume)\n    .min(0.0)\n    .max(100.0)\n    .step(10.0)\n    .on_change(Msg::Volume)\n    .width_percent(1.0)\n    .into();\n```\n\n`min`, `max` and `step` take an `f32`, so write `100.0`, not `100`.",
     new = "Creates a slider with the given value and the default range `0..=1`."
 )]
 pub struct SliderProps {
@@ -32,7 +32,7 @@ pub struct SliderProps {
     pub step: Option<f32>,
     /// Reports the new value whenever it changes.
     pub on_change: Handler<f32>,
-    /// Color of the active track and thumb.
+    /// Color of the active track and thumb. iOS tints the active track only.
     #[widget(default = Color::ACCENT, set(into))]
     pub color: Color,
 }

@@ -106,15 +106,51 @@ type ItemHandler<T> = Box<dyn FnOnce(Arc<Vec<T>>) -> Handler<usize> + Send + Syn
 /// Says whether an item is a header that stays at the top.
 type StickyTest<T> = Box<dyn Fn(&T) -> bool + Send + Sync>;
 
-/// A virtualized vertical list.
+/// A virtualized vertical list, for any number of similar rows: messages,
+/// contacts, search results.
 ///
 /// Only the rows around the viewport are turned into widgets and native
 /// views; the rest of the content is empty space, so the scroll extent and the
-/// scrollbar still reflect every item. Give the list a bounded area, normally
-/// by placing it in a sized or growing container.
+/// scrollbar still reflect every item. By default the list is windowed: on
+/// Android a `ScrollView`, on iOS a `UIScrollView`, holding the visible rows
+/// as ordinary views. A [`recycled`](Self::recycled) list is the platform's
+/// recycler instead: a `RecyclerView` on Android, a `UICollectionView` on
+/// iOS. With [`on_refresh`](Self::on_refresh) it offers pull-to-refresh
+/// (`SwipeRefreshLayout`, `UIRefreshControl`).
+///
+/// The list is as wide as its parent and grows into the height its parent
+/// leaves. It has no size or style methods of its own, so give it a bounded
+/// area by placing it in a sized or growing container. Rows are 56 points
+/// high until they are measured, unless [`item_height`](Self::item_height)
+/// fixes them.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use std::sync::Arc;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Open(u32) }
+/// # struct Contact { id: u32, name: String }
+/// # let contacts: Arc<Vec<Contact>> = Arc::new(Vec::new());
+/// let list: Widget<Msg> = Column::new()
+///     .height(400)
+///     .child(
+///         List::new(contacts.clone())
+///             .item_height(48)
+///             .key(|contact| contact.id.to_string())
+///             .row(|contact| {
+///                 Container::new()
+///                     .padding(12)
+///                     .on_tap(Msg::Open(contact.id))
+///                     .child(Text::new(&contact.name))
+///                     .into()
+///             }),
+///     )
+///     .into();
+/// ```
 ///
 /// Keys must be unique among the items; they keep a row's native view alive
-/// while it scrolls through the window.
+/// while it scrolls through the window. [`key`](Self::key) and
+/// [`row`](Self::row) must be set; converting the list into a [`Widget`]
+/// panics otherwise.
 pub struct List<T, M = ()> {
     message: PhantomData<fn() -> M>,
     items: Arc<Vec<T>>,
@@ -259,10 +295,16 @@ impl<T: Send + Sync + 'static, M: 'static> List<T, M> {
     /// Lets the user swipe a row off the list, and reports which item it
     /// was.
     ///
-    /// ```ignore
-    /// List::new(self.notes.clone())
+    /// ```rust
+    /// # use krabik_ui_dsl::ui::*;
+    /// # #[derive(Clone, Debug, PartialEq)] enum Msg { Delete(u32) }
+    /// # struct Note { id: u32, title: String }
+    /// # let notes: std::sync::Arc<Vec<Note>> = std::sync::Arc::new(Vec::new());
+    /// let list: List<Note, Msg> = List::new(notes.clone())
     ///     .recycled()
-    ///     .on_dismiss(|note| Msg::Delete(note.id))
+    ///     .key(|note| note.id.to_string())
+    ///     .row(|note| Text::new(&note.title).padding(12).into())
+    ///     .on_dismiss(|note| Msg::Delete(note.id));
     /// ```
     ///
     /// The list is the application's state: the row comes back unless
@@ -278,8 +320,16 @@ impl<T: Send + Sync + 'static, M: 'static> List<T, M> {
     /// Lets the user drag a row to another place after a long press, and
     /// reports the index it came from and the index it was dropped at.
     ///
-    /// ```ignore
-    /// .on_reorder(|from, to| Msg::Move { from, to })
+    /// ```rust
+    /// # use krabik_ui_dsl::ui::*;
+    /// # #[derive(Clone, Debug, PartialEq)] enum Msg { Move { from: usize, to: usize } }
+    /// # let items: Vec<String> = vec!["a".into(), "b".into()];
+    /// let list: List<String, Msg> = List::new(items)
+    ///     .recycled()
+    ///     .item_height(48)
+    ///     .key(|item| item.clone())
+    ///     .row(|item| Text::new(item).into())
+    ///     .on_reorder(|from, to| Msg::Move { from, to });
     /// ```
     ///
     /// In `update`, `let item = items.remove(from); items.insert(to, item);`

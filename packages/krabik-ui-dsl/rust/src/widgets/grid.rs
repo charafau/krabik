@@ -14,21 +14,41 @@ type KeyBuilder<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;
 type CellBuilder<T> = Arc<dyn Fn(&T) -> RawWidget + Send + Sync>;
 
 /// A scrolling grid: a [`List`] with a fixed number of equally wide items
-/// on every line.
+/// on every line, for photos, products or tiles.
 ///
-/// ```ignore
-/// Grid::new(self.photos.clone())
+/// It is built from other widgets: each line of the grid is one row of a
+/// [`List`], a [`Row`] of [`Column`]s that each hold one cell. So it becomes
+/// what a list becomes: a vertical scroll container with only the visible
+/// lines on Android (`ScrollView`) and iOS (`UIScrollView`), or with
+/// [`recycled`](Self::recycled) the platform's recycler (`RecyclerView`,
+/// `UICollectionView`).
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use std::sync::Arc;
+/// # struct Photo { id: u32, thumb: String }
+/// # let photos: Arc<Vec<Photo>> = Arc::new(Vec::new());
+/// let grid: Widget = Grid::new(photos.clone())
 ///     .columns(3)
 ///     .spacing(4)
 ///     .key(|photo| photo.id.to_string())
-///     .cell(|photo| Image::new(ImageSource::url(&photo.thumb)).aspect_ratio(1.0).into())
+///     .cell(|photo| {
+///         Image::new(ImageSource::url(&photo.thumb))
+///             .aspect_ratio(1.0)
+///             .scale(ImageScale::Fill)
+///             .into()
+///     })
+///     .into();
 /// ```
 ///
-/// Each line of the grid is one row of the list, so everything a list does
-/// holds: only the lines near the viewport exist, [`recycled`](Self::recycled)
-/// uses the platform's recycler, and a line is as tall as its tallest cell
-/// unless [`cell_height`](Self::cell_height) fixes it. Like a list it needs
-/// a bounded area.
+/// Everything a list does holds: only the lines near the viewport exist,
+/// and a line is as tall as its tallest cell unless
+/// [`cell_height`](Self::cell_height) fixes it. The grid is as wide as its
+/// parent and grows into the height its parent leaves, so like a list it
+/// needs a bounded area. A last line that is not full keeps its cells at
+/// the same width as the others. [`key`](Self::key) and
+/// [`cell`](Self::cell) must be set; converting the grid into a
+/// [`Widget`] panics otherwise.
 pub struct Grid<T, M = ()> {
     shell: RawWidget,
     message: PhantomData<fn() -> M>,

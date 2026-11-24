@@ -5,16 +5,25 @@ use std::marker::PhantomData;
 use crate::style::{Color, IntoPoints, Length};
 use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 
-/// A thin line that separates content.
+/// A thin line that separates content: between the rows of a list, between
+/// groups of settings.
 ///
-/// In a column it is horizontal and as wide as the column. In a row use
-/// [`vertical`](Self::vertical).
+/// It has no native view of its own: it is an empty node with a background
+/// color, a `FrameLayout` on Android and a `UIView` on iOS.
 ///
-/// ```ignore
-/// Column::new()
+/// It is one point thick in [`Color::OUTLINE`](crate::ui::Color::OUTLINE). In
+/// a column it is horizontal and as wide as the column. In a row use
+/// [`vertical`](Self::vertical), and call it before
+/// [`thickness`](Self::thickness) and [`indent`](Self::indent): they look at
+/// the direction the line has when they are called.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let list: Widget = Column::new()
 ///     .child(Text::new("Inbox"))
 ///     .child(Divider::new().indent(16))
 ///     .child(Text::new("Archive"))
+///     .into();
 /// ```
 pub struct Divider<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 

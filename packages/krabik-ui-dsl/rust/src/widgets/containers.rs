@@ -6,7 +6,29 @@ use crate::message::Handler;
 use crate::style::IntoPoints;
 use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 
-/// A vertical container.
+/// A container that lays its children out top to bottom: the usual way to
+/// stack a screen's parts.
+///
+/// A column is a layout node, not a native view. The Rust layout places its
+/// children and they are added to the nearest native parent. It gets a view
+/// of its own only when it paints something or carries something only a
+/// view can (a background, a gradient, corners, a border, an opacity below
+/// one, an elevation, an `accessibility_label`, a `tooltip` or an
+/// animation): a `FrameLayout` on Android, a `UIView` on iOS.
+///
+/// It is as tall as its children and the [`spacing`](Self::spacing) between
+/// them, and as wide as its widest child. Its children stretch to its width
+/// unless [`align_items`](Self::align_items) says otherwise.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let form: Widget = Column::new()
+///     .spacing(12)
+///     .padding(16)
+///     .child(Text::new("Sign in").size(22).bold())
+///     .child(Text::new("Use the account you made on the website."))
+///     .into();
+/// ```
 pub struct Column<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Column<M> {
@@ -40,7 +62,29 @@ impl<M> From<Column<M>> for Widget<M> {
     }
 }
 
-/// A horizontal container.
+/// A container that lays its children out left to right: a label beside a
+/// control, a few buttons side by side.
+///
+/// Like a [`Column`] it is a layout node with no native view of its own,
+/// unless it paints something: then it is a `FrameLayout` on Android and a
+/// `UIView` on iOS.
+///
+/// It is as wide as its children and the [`spacing`](Self::spacing) between
+/// them, and as tall as its tallest child. Its children stretch to its
+/// height unless [`align_items`](Self::align_items) says otherwise. A
+/// [`Spacer`] or `.grow(1)` on a child takes the width that is left. The
+/// children stay on one line; [`Wrap`] continues on the next.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let row: Widget = Row::new()
+///     .spacing(8)
+///     .align_items(Align::Center)
+///     .child(Text::new("Total"))
+///     .child(Spacer::new())
+///     .child(Text::new("12.50").bold())
+///     .into();
+/// ```
 pub struct Row<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Row<M> {
@@ -74,19 +118,27 @@ impl<M> From<Row<M>> for Widget<M> {
     }
 }
 
-/// A row that continues on a new line when its children do not fit.
+/// A row that continues on a new line when its children do not fit: tags,
+/// chips, filters.
 ///
-/// ```ignore
-/// Wrap::new()
+/// It is a [`Row`] that wraps, so it is a layout node with no native view
+/// unless it paints something (then a `FrameLayout` on Android, a `UIView`
+/// on iOS).
+///
+/// It needs a width to wrap at, which it has wherever a column would stretch
+/// it. Each line is as tall as its tallest child, and the children keep
+/// their own height and sit at the top of their line.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let tags: Widget = Wrap::new()
 ///     .spacing(8)
 ///     .run_spacing(8)
 ///     .child(Chip::new("Rust"))
 ///     .child(Chip::new("Kotlin"))
 ///     .child(Chip::new("Swift"))
+///     .into();
 /// ```
-///
-/// It needs a width to wrap at, which it has wherever a column would stretch
-/// it. Each line is as tall as its tallest child.
 pub struct Wrap<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Wrap<M> {
@@ -132,7 +184,11 @@ impl<M> From<Wrap<M>> for Widget<M> {
 }
 
 /// A container whose children lie on top of each other, the first at the
-/// back.
+/// back: a caption over a picture, a badge on a corner.
+///
+/// It is a layout node with no native view unless it paints something
+/// (then a `FrameLayout` on Android, a `UIView` on iOS); its children's views
+/// are added in order, so a later child is drawn above an earlier one.
 ///
 /// The stack is as large as its largest child, unless it is given a size.
 /// Every child fills it by default; `.align_items(Align::Center)` (or
@@ -143,8 +199,9 @@ impl<M> From<Wrap<M>> for Widget<M> {
 /// way to put a child in a corner is to let it fill the stack and arrange
 /// its content with rows, columns and spacers:
 ///
-/// ```ignore
-/// Stack::new()
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let cover: Widget = Stack::new()
 ///     .child(Image::new(ImageSource::asset("cover.webp")))
 ///     .child(
 ///         Column::new()
@@ -152,6 +209,24 @@ impl<M> From<Wrap<M>> for Widget<M> {
 ///             .child(Spacer::new())
 ///             .child(Text::new("Caption").color(Color::fixed(0xFFFF_FFFF))),
 ///     )
+///     .into();
+/// ```
+///
+/// A dot held at the top right corner of an avatar:
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let avatar: Widget = Stack::new()
+///     .child(Avatar::initials("RW"))
+///     .child(
+///         Container::new()
+///             .width(10)
+///             .height(10)
+///             .corner_radius(5)
+///             .background(0xFF2E_7D32)
+///             .positioned(Inset::new().top(0).right(0)),
+///     )
+///     .into();
 /// ```
 pub struct Stack<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
@@ -180,7 +255,27 @@ impl<M> From<Stack<M>> for Widget<M> {
     }
 }
 
-/// Empty space that grows to fill the available room.
+/// Empty space that grows to fill the available room: it pushes the
+/// children after it to the end of a [`Row`] or a [`Column`].
+///
+/// It is a node with `.grow(1)` and no content. It has no native view
+/// unless it paints something; then it is a plain `View` on Android and a
+/// `UIView` on iOS.
+///
+/// It takes its share of the space left on its parent's main axis, and is
+/// zero long when nothing is left, for example in a column that is as tall
+/// as its children or inside a [`ScrollView`](crate::ui::ScrollView). Given
+/// a `height` (in a column) or a `width` (in a row) and `.grow(0)` it is a
+/// fixed gap.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let toolbar: Widget = Row::new()
+///     .child(Text::new("Inbox").bold())
+///     .child(Spacer::new())
+///     .child(Text::new("3 unread"))
+///     .into();
+/// ```
 pub struct Spacer<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Spacer<M> {
@@ -228,20 +323,29 @@ impl ContainerProps {
 /// A box around its content that can be tapped.
 ///
 /// A container always has a native view, so it is the widget to reach for
-/// when a whole card or a whole row of a list should react to a tap:
+/// when a whole card or a whole row of a list should react to a tap, a long
+/// press or open a menu. On Android it is a `FrameLayout` with a click and
+/// a long-click listener; on iOS a `UIView` with a tap and a long-press
+/// gesture recognizer. Either only reacts while a handler or a menu is set.
 ///
-/// ```ignore
-/// Container::new()
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Open(u32) }
+/// # struct Note { id: u32, title: String }
+/// # let note = Note { id: 1, title: "Shopping".into() };
+/// let card: Widget<Msg> = Container::new()
 ///     .padding(16)
 ///     .background(Color::SURFACE)
 ///     .corner_radius(12)
 ///     .on_tap(Msg::Open(note.id))
 ///     .child(Row::new().child(Text::new(&note.title)).child(Spacer::new()))
+///     .into();
 /// ```
 ///
 /// It usually has one child. More than one are laid out as in a
-/// [`Column`]. A control inside it, such as a [`Button`](crate::ui::Button),
-/// keeps its own taps; the container receives the ones that land elsewhere.
+/// [`Column`], and the container is as large as they need. A control inside
+/// it, such as a [`Button`](crate::ui::Button), keeps its own taps; the
+/// container receives the ones that land elsewhere.
 pub struct Container<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Container<M> {

@@ -44,7 +44,12 @@ pub enum ImeAction {
 
 /// Platform-independent properties of a text input node.
 #[derive(Clone, Debug, PartialEq, Widget)]
-#[widget(name = TextField, text, about = "A native text input.", new = "Creates an input showing the given text.")]
+#[widget(
+    name = TextField,
+    text,
+    about = "A native text input, for a line of text the user types: a name, a message, a password.\n\nOn Android it is `KrabikTextInput`, an `EditText`; on iOS a borderless `UITextField` inside a `UIView`. It is as large as its text, or as its placeholder while it is empty, on one line unless it is [`multiline`](Self::multiline). Give it a width, usually `.width_percent(1.0)`, so it does not shrink to a short text.\n\nThe text is the application's state: `on_change` reports every edit and the field shows whatever value the next view passes.\n\n```rust\n# use krabik_ui_dsl::ui::*;\n# #[derive(Clone, Debug, PartialEq)] enum Msg { Name(String), Save }\n# let name = String::new();\nlet field: Widget<Msg> = TextField::new(name)\n    .placeholder(\"Your name\")\n    .ime_action(ImeAction::Done)\n    .on_change(Msg::Name)\n    .on_submit(Msg::Save)\n    .width_percent(1.0)\n    .into();\n```\n\n`multiline` is only applied on Android; on iOS the field stays one line.",
+    new = "Creates an input showing the given text."
+)]
 pub struct TextFieldProps {
     /// The current text of the input.
     #[widget(arg)]
@@ -55,14 +60,16 @@ pub struct TextFieldProps {
     /// Reports the new text whenever it changes, for example
     /// `.on_change(Msg::NameChanged)`.
     pub on_change: Handler<String>,
-    /// Sends `message` when the user submits the input from the keyboard.
+    /// Sends `message` when the user presses the keyboard's action key.
     pub on_submit: Handler<()>,
     /// Reports `true` when the input gains focus and `false` when it loses it.
     pub on_focus: Handler<bool>,
-    /// Whether the input accepts multiple lines of text.
+    /// Whether the input accepts multiple lines of text. Android only: an iOS
+    /// field stays one line.
     #[widget(set)]
     pub multiline: bool,
-    /// Whether the text is obscured while typing.
+    /// Whether the text is obscured while typing, for a password. On Android
+    /// it also replaces the [`keyboard`](Self::keyboard) with a text one.
     #[widget(set)]
     pub secure: bool,
     /// The keyboard layout the input requests.

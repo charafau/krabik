@@ -1,13 +1,17 @@
 //! A row of stars the user can tap, drawn by each platform: Android's
 //! `RatingBar`, and star buttons on iOS.
 //!
-//! ```ignore
+//! ```rust
 //! use krabik_rating::Rating;
+//! use krabik_ui_dsl::ui::Widget;
+//! # #[derive(Clone, Debug, PartialEq)] enum Msg { Rated(i32) }
+//! # let stars = 3;
 //!
-//! Rating::new(self.stars)
+//! let rating: Widget<Msg> = Rating::new(stars)
 //!     .on_changed(Msg::Rated)
 //!     .width(240)
 //!     .height(56)
+//!     .into();
 //! ```
 //!
 //! The module below is the plugin's whole API; `krabik plugin generate`

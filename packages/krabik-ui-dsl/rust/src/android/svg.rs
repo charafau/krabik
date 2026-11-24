@@ -7,9 +7,10 @@
 
 use crate::android::run;
 use crate::svg;
+use crate::ui::ImageScale;
 use jni::EnvUnowned;
 use jni::objects::{JByteArray, JClass};
-use jni::sys::{jboolean, jint, jlong};
+use jni::sys::{jfloat, jint, jlong};
 
 /// The natural size of an SVG in logical points, packed as
 /// `(width << 32) | height`, or zero when the bytes are not an SVG.
@@ -38,12 +39,13 @@ pub extern "system" fn native_render_svg<'caller>(
     bytes: JByteArray<'caller>,
     width: jint,
     height: jint,
-    fill: jboolean,
+    scale: jint,
+    density: jfloat,
 ) -> JByteArray<'caller> {
     run(&mut unenv, "nativeRenderSvg", |env| {
         let data = env.convert_byte_array(&bytes)?;
         let (width, height) = (width.max(0) as u32, height.max(0) as u32);
-        match svg::render_png(&data, width, height, fill) {
+        match svg::render_png(&data, width, height, ImageScale::from_code(scale), density) {
             Some(png) => env.byte_array_from_slice(&png),
             None => Ok(JByteArray::default()),
         }

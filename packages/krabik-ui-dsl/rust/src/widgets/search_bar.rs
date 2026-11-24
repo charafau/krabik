@@ -9,17 +9,30 @@ use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, IconButton, Image, ImeAction, Row, TextField};
 
 /// A rounded text field for searching: a magnifying glass, the text, and a
-/// button that clears it while there is any.
+/// button that clears it while there is any. Use it at the top of a list or
+/// screen whose content the text filters.
 ///
-/// ```ignore
-/// SearchBar::new(&self.query)
+/// It is composed, not native: a [`Row`] of an [`Image`] icon, a
+/// [`TextField`] and an [`IconButton`], in a 48 point tall rounded shell on
+/// the surface color. The field becomes `EditText` on Android and
+/// `UITextField` on iOS. The bar is as wide as its content; give it a width,
+/// usually `.width_percent(1.0)`.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Query(String), Search }
+/// # let query = String::new();
+/// let bar: Widget<Msg> = SearchBar::new(query)
 ///     .placeholder("Search notes")
 ///     .on_change(Msg::Query)
 ///     .on_submit(Msg::Search)
+///     .width_percent(1.0)
+///     .into();
 /// ```
 ///
-/// The clear button reports an empty text through `on_change`. The
-/// keyboard's action key is "Search".
+/// The clear button reports an empty text through `on_change`, and is
+/// only shown when `on_change` is set. The keyboard's action key is
+/// "Search".
 pub struct SearchBar<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

@@ -53,7 +53,26 @@ impl Default for SpinnerProps {
     }
 }
 
-/// A native determinate progress indicator.
+/// A native progress indicator: a bar that shows how much of a task is done,
+/// or a spinner while the amount is not known.
+///
+/// [`new`](Self::new) makes a bar. On Android it is a horizontal
+/// `android.widget.ProgressBar`; on iOS a `UIProgressView`. It fills the width
+/// it is given (200 points when nothing bounds it) and is 6 points tall.
+///
+/// [`indeterminate`](Self::indeterminate) makes a spinner. On Android it is a
+/// circular `android.widget.ProgressBar`; on iOS a medium
+/// `UIActivityIndicatorView`. It is a 24 point square.
+///
+/// Both are drawn in the accent color unless [`color`](Self::color) says
+/// otherwise. Neither reports events.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # let downloaded = 0.4_f32;
+/// let bar: Widget = ProgressIndicator::new(downloaded).into();
+/// let spinner: Widget = ProgressIndicator::indeterminate().into();
+/// ```
 pub struct ProgressIndicator<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> ProgressIndicator<M> {

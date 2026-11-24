@@ -17,6 +17,7 @@
 		361B3C63B8575E205F1DB4B0 /* KrabikPermissionsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF4D52075E018AFAB073EE1E /* KrabikPermissionsPlugin.swift */; };
 		3DA629B5361CC5936768DB88 /* KrabikNativeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A333B580FC628AE451E5832C /* KrabikNativeViews.swift */; };
 		443A5071DD9091565671F87F /* krabik.webp in Resources */ = {isa = PBXBuildFile; fileRef = 230A28D8837E7D4C4CAA5B09 /* krabik.webp */; };
+		49D6B4123FC42393CD30F669 /* ticket.svg in Resources */ = {isa = PBXBuildFile; fileRef = 1C04AA80B62C2FC185398D0F /* ticket.svg */; };
 		4A301D3ADCDE748C654D8F64 /* KrabikWebViewPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 775F7F9A224A850ACB810744 /* KrabikWebViewPlugin.swift */; };
 		4D9FE04908BBD4D7C77C7A91 /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81FDCA47BDC743F3ADE59B5 /* GeneratedPluginRegistrant.swift */; };
 		4DA089D7C3A69A4B7A02A6DE /* KrabikHostController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F43B1CE5B765D850DC80771C /* KrabikHostController.swift */; };
@@ -48,6 +49,7 @@
 
 /* Begin PBXFileReference section */
 		17A2CE05C39A63E9DCE96A91 /* KrabikPermissionsGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikPermissionsGenerated.swift; sourceTree = "<group>"; };
+		1C04AA80B62C2FC185398D0F /* ticket.svg */ = {isa = PBXFileReference; path = ticket.svg; sourceTree = "<group>"; };
 		1DB1850A80252966CDC33413 /* KrabikVideoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikVideoPlugin.swift; sourceTree = "<group>"; };
 		1F269615EDB527401A42809B /* KrabikWebviewGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikWebviewGenerated.swift; sourceTree = "<group>"; };
 		230A28D8837E7D4C4CAA5B09 /* krabik.webp */ = {isa = PBXFileReference; path = krabik.webp; sourceTree = "<group>"; };
@@ -78,7 +80,7 @@
 		F43B1CE5B765D850DC80771C /* KrabikHostController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikHostController.swift; sourceTree = "<group>"; };
 		F7B3313EC88FE48C53F06030 /* RustRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustRootView.swift; sourceTree = "<group>"; };
 		FAD88DE3CE2740100D0F4D59 /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = System/Library/Frameworks/CoreLocation.framework; sourceTree = SDKROOT; };
-		"TEMP_38D1175E-7400-4187-8DB1-0677BD50FD18" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		"TEMP_CA363A58-ECCA-4C01-9783-D72BC01AE216" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -111,6 +113,7 @@
 				230A28D8837E7D4C4CAA5B09 /* krabik.webp */,
 				AFA889ED16CA8AA794C2E7C4 /* Pacifico-Regular.ttf */,
 				89BE31C1066D76849A653327 /* sunrise.svg */,
+				1C04AA80B62C2FC185398D0F /* ticket.svg */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -311,10 +314,10 @@
 			path = plugins;
 			sourceTree = "<group>";
 		};
-		"TEMP_8F947B3C-A9BB-4EEE-A1CA-9C3FA692F3A2" /* ios */ = {
+		"TEMP_91E51736-714A-4002-9376-18ABFCFB1650" /* ios */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_38D1175E-7400-4187-8DB1-0677BD50FD18" /* Signing.xcconfig */,
+				"TEMP_CA363A58-ECCA-4C01-9783-D72BC01AE216" /* Signing.xcconfig */,
 			);
 			path = ios;
 			sourceTree = "<group>";
@@ -406,6 +409,7 @@
 				F5BF14CEE25A97617688773F /* Pacifico-Regular.ttf in Resources */,
 				443A5071DD9091565671F87F /* krabik.webp in Resources */,
 				26A4C1D95C69D5CCE1AFF58D /* sunrise.svg in Resources */,
+				49D6B4123FC42393CD30F669 /* ticket.svg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -530,7 +534,7 @@
 		};
 		E8B8C590BFEE60488A68D21E /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_38D1175E-7400-4187-8DB1-0677BD50FD18" /* Signing.xcconfig */;
+			baseConfigurationReference = "TEMP_CA363A58-ECCA-4C01-9783-D72BC01AE216" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -615,7 +619,7 @@
 		};
 		F1493BC7579C62791628E535 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_38D1175E-7400-4187-8DB1-0677BD50FD18" /* Signing.xcconfig */;
+			baseConfigurationReference = "TEMP_CA363A58-ECCA-4C01-9783-D72BC01AE216" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

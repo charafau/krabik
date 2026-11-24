@@ -367,6 +367,7 @@ impl IosState {
             }
             Op::Remove { id, exit } => {
                 self.images.expected.remove(&id);
+                self.images.scale_down.remove(&id);
                 #[cfg(feature = "svg")]
                 self.forget_svg(id);
                 if let Some(handle) = views.remove(&id) {
@@ -426,6 +427,11 @@ impl IosState {
                 animation,
             } => {
                 IosState::apply_layout(views, id, frame, content_size, animation, mtm);
+                if let Some(handle) = views.get(&id)
+                    && let Content::Image(view) = &handle.content
+                {
+                    self.fit_scale_down(id, view);
+                }
                 // An SVG is drawn for the size its view was just given.
                 #[cfg(feature = "svg")]
                 if let Some(handle) = views.get(&id)

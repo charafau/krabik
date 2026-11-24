@@ -8,17 +8,27 @@ use crate::style::{Align, Icon, TextAlign};
 use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{IconButton, Row, Text};
 
-/// A number between a minus and a plus button.
+/// A number between a minus and a plus button, for a small count such as a
+/// quantity.
 ///
-/// ```ignore
-/// NumberStepper::new(self.quantity as f32)
+/// It is composed, not native: a [`Row`] of two [`IconButton`]s and a
+/// centred [`Text`] at least 32 points wide, 4 points apart. It is as large
+/// as that row.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Quantity(u32) }
+/// # let quantity: u32 = 2;
+/// let stepper: Widget<Msg> = NumberStepper::new(quantity as f32)
 ///     .min(1)
 ///     .max(10)
 ///     .on_change(|value| Msg::Quantity(value as u32))
+///     .into();
 /// ```
 ///
 /// The value is the application's state. A button that would leave the
-/// range is dimmed and does nothing.
+/// range is dimmed and does nothing. A value outside the range is shown as
+/// it is; the next press reports a value inside it.
 pub struct NumberStepper<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

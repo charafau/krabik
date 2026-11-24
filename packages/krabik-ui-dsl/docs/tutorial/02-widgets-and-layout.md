@@ -423,25 +423,27 @@ An event with no payload takes a **message**: `.on_click(Msg::Add)`. An event wi
 a **function from the payload to a message**: `.on_change(Msg::Draft)`. An enum variant with one
 field, such as `Draft(String)`, *is* such a function, which is why you rarely write a closure.
 
+The [widget reference](../reference/README.md) has every option of each one; the names link there.
+
 | Widget | Constructor | Events | File |
 | ------ | ----------- | ------ | ---- |
-| `Text` | `Text::new("...")` | none | `text.rs` |
-| `Button` | `Button::new("label")` | `on_click(msg)` | `button.rs` |
-| `Container` | `Container::new()` plus `child` | `on_tap(msg)`, `on_long_press(msg)` | `containers.rs` |
-| `TextField` | `TextField::new(value)` | `on_change(\|String\| msg)`, `on_submit(msg)`, `on_focus(\|bool\| msg)` | `text_field.rs` |
-| `Switch` | `Switch::new(checked)` | `on_toggle(\|bool\| msg)` | `switch.rs` |
-| `Checkbox` | `Checkbox::new("label", checked)` | `on_toggle(\|bool\| msg)` | `check.rs` |
-| `RadioButton` | `RadioButton::new("label", checked)` | `on_toggle(\|bool\| msg)` | `check.rs` |
-| `RadioGroup` | `RadioGroup::new(["A", "B"])` | `on_select(\|usize\| msg)` | `radio_group.rs` |
-| `Slider` | `Slider::new(value)` | `on_change(\|f32\| msg)` | `slider.rs` |
-| `RangeSlider` | `RangeSlider::new(low, high)` | `on_change(\|(f32, f32)\| msg)` | `range_slider.rs` |
-| `NativeView` | `NativeView::new("name")` plus `prop(key, value)` | `on_event(\|String\| msg)` | `native_view.rs` |
-| `ProgressIndicator` | `::new(fraction)`, `::indeterminate()` | none | `progress.rs` |
-| `Image` | `Image::new(ImageSource::asset("x.webp"))`, `Image::icon(icon)` | none | `image.rs` |
-| `DatePicker` | `::new(date)`, `::time(time)`, `::date_time(date, time)` | `on_change(\|DatePickerValue\| msg)` | `date_picker.rs` |
-| `TabBar` | `TabBar::new(["Day", "Week"])` | `on_select(\|usize\| msg)` | `tab_bar.rs` |
-| `Pager` | `Pager::new()` plus one `child` per page | `on_select(\|usize\| msg)` | `pager.rs` |
-| `List` | `List::new(items)` | rows carry theirs; a recycled list has `on_dismiss(\|&T\| msg)` and `on_reorder(\|usize, usize\| msg)` | `list.rs` |
+| [`Text`](../reference/text-and-images.md#text) | `Text::new("...")` | none | `text.rs` |
+| [`Button`](../reference/buttons.md#button) | `Button::new("label")` | `on_click(msg)` | `button.rs` |
+| [`Container`](../reference/layout.md#container) | `Container::new()` plus `child` | `on_tap(msg)`, `on_long_press(msg)` | `containers.rs` |
+| [`TextField`](../reference/inputs.md#textfield) | `TextField::new(value)` | `on_change(\|String\| msg)`, `on_submit(msg)`, `on_focus(\|bool\| msg)` | `text_field.rs` |
+| [`Switch`](../reference/inputs.md#switch) | `Switch::new(checked)` | `on_toggle(\|bool\| msg)` | `switch.rs` |
+| [`Checkbox`](../reference/inputs.md#checkbox) | `Checkbox::new("label", checked)` | `on_toggle(\|bool\| msg)` | `check.rs` |
+| [`RadioButton`](../reference/inputs.md#radiobutton) | `RadioButton::new("label", checked)` | `on_toggle(\|bool\| msg)` | `check.rs` |
+| [`RadioGroup`](../reference/inputs.md#radiogroup) | `RadioGroup::new(["A", "B"])` | `on_select(\|usize\| msg)` | `radio_group.rs` |
+| [`Slider`](../reference/inputs.md#slider) | `Slider::new(value)` | `on_change(\|f32\| msg)` | `slider.rs` |
+| [`RangeSlider`](../reference/inputs.md#rangeslider) | `RangeSlider::new(low, high)` | `on_change(\|(f32, f32)\| msg)` | `range_slider.rs` |
+| [`NativeView`](../reference/native-views.md#nativeview) | `NativeView::new("name")` plus `prop(key, value)` | `on_event(\|String\| msg)` | `native_view.rs` |
+| [`ProgressIndicator`](../reference/display.md#progressindicator) | `::new(fraction)`, `::indeterminate()` | none | `progress.rs` |
+| [`Image`](../reference/text-and-images.md#image) | `Image::new(ImageSource::asset("x.webp"))`, `Image::icon(icon)` | none | `image.rs` |
+| [`DatePicker`](../reference/inputs.md#datepicker) | `::new(date)`, `::time(time)`, `::date_time(date, time)` | `on_change(\|DatePickerValue\| msg)` | `date_picker.rs` |
+| [`TabBar`](../reference/navigation.md#tabbar) | `TabBar::new(["Day", "Week"])` | `on_select(\|usize\| msg)` | `tab_bar.rs` |
+| [`Pager`](../reference/navigation.md#pager) | `Pager::new()` plus one `child` per page | `on_select(\|usize\| msg)` | `pager.rs` |
+| [`List`](../reference/layout.md#list) | `List::new(items)` | rows carry theirs; a recycled list has `on_dismiss(\|&T\| msg)` and `on_reorder(\|usize, usize\| msg)` | `list.rs` |
 
 ### Menus
 
@@ -504,24 +506,23 @@ methods, which replace the look it comes with.
 
 | Widget | What it is | Events | File |
 | ------ | ---------- | ------ | ---- |
-| `Divider` | a thin line; `.vertical()`, `.indent(16)` | none | `divider.rs` |
-| `Card` | a rounded, raised surface; `child`, `spacing` | `on_tap(msg)` | `card.rs` |
-| `ListTile` | a row: `leading`, title, `subtitle`, `trailing` | `on_tap(msg)` | `list_tile.rs` |
-| `Avatar` | a circle: `Avatar::image(source)` or `Avatar::initials("RW")` | none | `avatar.rs` |
-| `Badge` | `Badge::new(child).count(n)`, `.label("new")`, `.dot(true)` | none | `badge.rs` |
-| `Chip` | a rounded label; `.selected(bool)`, `.icon(..)` | `on_tap(msg)`, `on_delete(msg)` | `chip.rs` |
-| `IconButton` | `IconButton::new(icon, "what it does")`; `.text("Find")` | `on_tap(msg)` | `icon_button.rs` |
-| `Button::filled`, `Button::outlined` | looks of the native `Button` | `on_click(msg)` | `button.rs` |
-| `ExpansionTile` | a header that shows its children while `.expanded(bool)` | `on_toggle(msg)` | `expansion_tile.rs` |
-| `Stepper` | numbered steps, the `.current(i)` one open | `on_step(\|usize\| msg)` | `stepper.rs` |
-| `NumberStepper` | a number between minus and plus; `min`, `max`, `step` | `on_change(\|f32\| msg)` | `number_stepper.rs` |
-| `SearchBar` | a rounded field with a search icon and a clear button | `on_change(\|String\| msg)`, `on_submit(msg)` | `search_bar.rs` |
-| `Autocomplete` | a field with the matching options under it | `on_change(\|String\| msg)`, `on_select(\|String\| msg)` | `autocomplete.rs` |
-| `Grid` | a `List` with `.columns(n)` equal cells on a line | none of its own | `grid.rs` |
-
-| `MenuButton` | a button that opens a `Menu`; `MenuButton::icon(icon, "what it is for", menu)` | the menu's lines | `menu.rs` |
-| `Dropdown` | a field that shows one option and opens a menu of all; `.selected(Some(i))`, `.placeholder(..)` | `on_select(\|usize\| msg)` | `menu.rs` |
-| `SegmentedControl` | a few options side by side; `.selected(i)` | `on_select(\|usize\| msg)` | `segmented_control.rs` |
+| [`Divider`](../reference/display.md#divider) | a thin line; `.vertical()`, `.indent(16)` | none | `divider.rs` |
+| [`Card`](../reference/display.md#card) | a rounded, raised surface; `child`, `spacing` | `on_tap(msg)` | `card.rs` |
+| [`ListTile`](../reference/display.md#listtile) | a row: `leading`, title, `subtitle`, `trailing` | `on_tap(msg)` | `list_tile.rs` |
+| [`Avatar`](../reference/display.md#avatar) | a circle: `Avatar::image(source)` or `Avatar::initials("RW")` | none | `avatar.rs` |
+| [`Badge`](../reference/display.md#badge) | `Badge::new(child).count(n)`, `.label("new")`, `.dot(true)` | none | `badge.rs` |
+| [`Chip`](../reference/buttons.md#chip) | a rounded label; `.selected(bool)`, `.icon(..)` | `on_tap(msg)`, `on_delete(msg)` | `chip.rs` |
+| [`IconButton`](../reference/buttons.md#iconbutton) | `IconButton::new(icon, "what it does")`; `.text("Find")` | `on_tap(msg)` | `icon_button.rs` |
+| [`Button::filled`](../reference/buttons.md#button), `Button::outlined` | looks of the native `Button` | `on_click(msg)` | `button.rs` |
+| [`ExpansionTile`](../reference/display.md#expansiontile) | a header that shows its children while `.expanded(bool)` | `on_toggle(msg)` | `expansion_tile.rs` |
+| [`Stepper`](../reference/display.md#stepper) | numbered steps, the `.current(i)` one open | `on_step(\|usize\| msg)` | `stepper.rs` |
+| [`NumberStepper`](../reference/inputs.md#numberstepper) | a number between minus and plus; `min`, `max`, `step` | `on_change(\|f32\| msg)` | `number_stepper.rs` |
+| [`SearchBar`](../reference/inputs.md#searchbar) | a rounded field with a search icon and a clear button | `on_change(\|String\| msg)`, `on_submit(msg)` | `search_bar.rs` |
+| [`Autocomplete`](../reference/inputs.md#autocomplete) | a field with the matching options under it | `on_change(\|String\| msg)`, `on_select(\|String\| msg)` | `autocomplete.rs` |
+| [`Grid`](../reference/layout.md#grid) | a `List` with `.columns(n)` equal cells on a line | none of its own | `grid.rs` |
+| [`MenuButton`](../reference/menus.md#menubutton) | a button that opens a `Menu`; `MenuButton::icon(icon, "what it is for", menu)` | the menu's lines | `menu.rs` |
+| [`Dropdown`](../reference/inputs.md#dropdown) | a field that shows one option and opens a menu of all; `.selected(Some(i))`, `.placeholder(..)` | `on_select(\|usize\| msg)` | `menu.rs` |
+| [`SegmentedControl`](../reference/inputs.md#segmentedcontrol) | a few options side by side; `.selected(i)` | `on_select(\|usize\| msg)` | `segmented_control.rs` |
 
 What to know before using them:
 

@@ -27,6 +27,10 @@ pub(crate) struct ImageLoader {
     /// The image nodes that show an SVG asset.
     #[cfg(feature = "svg")]
     pub(crate) svgs: HashMap<NodeId, SvgImage>,
+    /// The image nodes shown with `ImageScale::ScaleDown`, which UIKit has no
+    /// mode for: [`fit_scale_down`] picks `center` or `scaleAspectFit` from
+    /// the sizes of the image and of the view.
+    pub(crate) scale_down: HashSet<NodeId>,
 }
 
 /// An SVG asset an image view shows. Rust draws it at the size of the view,
@@ -34,7 +38,7 @@ pub(crate) struct ImageLoader {
 #[cfg(feature = "svg")]
 pub(crate) struct SvgImage {
     path: String,
-    fill: bool,
+    scale: ImageScale,
     data: Vec<u8>,
     /// The size, in pixels, of the rendering the view shows.
     rendered: (u32, u32),
@@ -47,20 +51,32 @@ impl IosState {
     /// `NSURLSession`, updating the view when the download finishes.
     pub(crate) fn load_image(&mut self, id: NodeId, view: &UIImageView, props: &ImageProps) {
         view.setContentMode(match props.scale {
-            ImageScale::Fit => UIViewContentMode::ScaleAspectFit,
+            ImageScale::Fit | ImageScale::ScaleDown => UIViewContentMode::ScaleAspectFit,
             ImageScale::Fill => UIViewContentMode::ScaleAspectFill,
+            ImageScale::Stretch => UIViewContentMode::ScaleToFill,
+            ImageScale::Center => UIViewContentMode::Center,
         });
+        if props.scale == ImageScale::ScaleDown && !matches!(props.source, ImageSource::Icon(_)) {
+            self.images.scale_down.insert(id);
+        } else {
+            self.images.scale_down.remove(&id);
+        }
         match &props.source {
             ImageSource::Asset(path) => {
                 self.images.expected.remove(&id);
                 #[cfg(feature = "svg")]
                 if crate::svg::is_svg(path) {
-                    self.load_svg(id, view, path, props.scale == ImageScale::Fill);
+                    // Rust draws the SVG at the view's size, placed as
+                    // `scale` says; the view shows that rendering as it is.
+                    self.images.scale_down.remove(&id);
+                    view.setContentMode(UIViewContentMode::ScaleToFill);
+                    self.load_svg(id, view, path, props.scale);
                     return;
                 }
                 #[cfg(feature = "svg")]
                 self.images.svgs.remove(&id);
                 view.setImage(load_asset(path).as_deref());
+                self.fit_scale_down(id, view);
             }
             ImageSource::Url(url) => self.load_remote_image(id, view, url),
             ImageSource::Icon(icon) => {
@@ -86,6 +102,7 @@ impl IosState {
         self.images.expected.insert(id, url.to_string());
         if let Some(image) = self.images.cache.get(url).map(|image| &**image) {
             view.setImage(Some(image));
+            self.fit_scale_down(id, view);
             return;
         }
         if self.images.in_flight.insert(url.to_string()) {
@@ -94,16 +111,40 @@ impl IosState {
     }
 }
 
+impl IosState {
+    /// Gives an image shown with `ImageScale::ScaleDown` the content mode
+    /// that keeps it from growing: `center` while the image fits inside the
+    /// view, `scaleAspectFit` once it does not. Called when the image or the
+    /// view's size changes.
+    pub(crate) fn fit_scale_down(&self, id: NodeId, view: &UIImageView) {
+        if !self.images.scale_down.contains(&id) {
+            return;
+        }
+        let Some(image) = view.image() else {
+            return;
+        };
+        // SAFETY: the image is the view's own, read on the main thread.
+        let (image, bounds) = (unsafe { image.size() }, view.bounds().size);
+        view.setContentMode(
+            if image.width <= bounds.width && image.height <= bounds.height {
+                UIViewContentMode::Center
+            } else {
+                UIViewContentMode::ScaleAspectFit
+            },
+        );
+    }
+}
+
 #[cfg(feature = "svg")]
 impl IosState {
     /// Shows an SVG asset. It is drawn now if the view already has a size,
     /// and by [`IosState::fit_svg`] whenever a layout gives it one.
-    fn load_svg(&mut self, id: NodeId, view: &UIImageView, path: &str, fill: bool) {
+    fn load_svg(&mut self, id: NodeId, view: &UIImageView, path: &str, scale: ImageScale) {
         let same = self
             .images
             .svgs
             .get(&id)
-            .is_some_and(|svg| svg.path == path && svg.fill == fill);
+            .is_some_and(|svg| svg.path == path && svg.scale == scale);
         if !same {
             view.setImage(None);
             let Some(data) = asset_bytes(path) else {
@@ -114,7 +155,7 @@ impl IosState {
                 id,
                 SvgImage {
                     path: path.to_owned(),
-                    fill,
+                    scale,
                     data,
                     rendered: (0, 0),
                 },
@@ -139,7 +180,7 @@ impl IosState {
             return;
         }
         svg.rendered = pixels;
-        let image = crate::svg::render_png(&svg.data, pixels.0, pixels.1, svg.fill)
+        let image = crate::svg::render_png(&svg.data, pixels.0, pixels.1, svg.scale, scale as f32)
             .and_then(|png| UIImage::imageWithData_scale(&NSData::with_bytes(&png), scale));
         view.setImage(image.as_deref());
     }
@@ -264,6 +305,7 @@ pub(crate) fn finish_download(
                 }
                 for image_view in targets {
                     image_view.setImage(Some(&*image));
+                    state.fit_scale_down(node_id, &image_view);
                 }
             }
             state.images.expected.retain(|_, expected| expected != &url);

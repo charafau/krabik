@@ -7,14 +7,26 @@ use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Image, ImageScale, ImageSource, Text};
 
 /// A circle that shows a person: their picture, or their initials on a
-/// color.
+/// color. For the leading side of a [`ListTile`](crate::ui::ListTile), a
+/// profile header, a list of participants.
 ///
-/// ```ignore
-/// Avatar::image(ImageSource::url(&user.photo))
-/// Avatar::initials("RW").radius(16)
-/// ```
+/// It has no native view of its own. A picture avatar is an
+/// [`Image`](crate::ui::Image) clipped to the circle: an `ImageView` on
+/// Android, a `UIImageView` on iOS. An initials avatar is a
+/// [`Container`](crate::ui::Container) holding a bold
+/// [`Text`](crate::ui::Text) at 0.4 times the diameter: a `FrameLayout` with a
+/// `TextView`, a `UIView` with a `UILabel`.
 ///
 /// It is 40 points across unless [`radius`](Self::radius) says otherwise.
+/// The circle's background is [`Color::OUTLINE`](crate::ui::Color::OUTLINE).
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # struct User { photo: String }
+/// # let user = User { photo: "https://example.com/me.png".into() };
+/// let photo: Widget = Avatar::image(ImageSource::url(&user.photo)).into();
+/// let small: Widget = Avatar::initials("RW").radius(16).into();
+/// ```
 pub struct Avatar<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

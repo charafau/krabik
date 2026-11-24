@@ -81,8 +81,9 @@ fits, reuse it and its entry points: a second on/off control would reuse `NodeEv
 | 17 | `rust/src/ui.rs`, `rust/src/engine/runtime.rs` | unit tests |
 | 18 | `example/rust/src/lib.rs`, `example/rust/src/pages.rs` | a showcase page |
 | 19 | `example/android/.../ShowcaseTest.kt`, `example/ios/UITests/ShowcaseUITests.swift` | UI assertions |
+| 20 | `rust/src/widgets/stepper.rs`, `docs/reference/<family>.md` | the `about` text with an example, and a reference section |
 
-Sixteen framework files (four new, twelve edited) and five test and showcase files.
+Sixteen framework files (four new, twelve edited), five test and showcase files, and the reference.
 
 The three compile commands used below. The Android and iOS renderers are behind
 `#[cfg(target_os = ...)]` in `rust/src/lib.rs`, so a plain `cargo check` on your Mac compiles
@@ -994,6 +995,19 @@ iOS, in `testNewWidgets` in `example/ios/UITests/ShowcaseUITests.swift`:
 `"Increment"` is the label I expect UIKit to give the plus half in English; check it in the
 accessibility inspector before relying on it. This assertion is also what tells you step 16 was
 needed: without it the query finds no button.
+
+## Step 20: documentation
+
+The `about` string of `#[widget(...)]` is the builder's rustdoc. Say what the widget is, which
+view it becomes on each platform, how large it is without a size, and give an example as a
+compiled doctest (```` ```rust ```` with hidden `# use krabik_ui_dsl::ui::*;` lines, not
+```` ```ignore ````), so `cargo test` keeps it working. Every public field needs a `///` comment:
+it becomes the setter's documentation, and `#[warn(missing_docs)]` on the widgets module, an
+error under CI's `-D warnings`, insists on it.
+
+Then add a `## Stepper` section to the right page of the [widget reference](../reference/README.md)
+(here `display.md`), in the shape the other sections have, and a line to the reference index.
+`rust/tests/reference_docs.rs` fails until the section exists.
 
 ## Verify
 

@@ -8,18 +8,30 @@ use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Column, Container, Row, Text};
 
 /// A row with a title, an optional second line, and room for something
-/// before and after: an icon, an avatar, a switch.
+/// before and after: an icon, an avatar, a switch. For the rows of a list or
+/// a settings screen.
 ///
-/// ```ignore
-/// ListTile::new("Wi-Fi")
+/// It has no native view of its own: it is a tappable
+/// [`Container`](crate::ui::Container) around a [`Row`](crate::ui::Row) of the
+/// leading widget, a [`Column`](crate::ui::Column) of one or two
+/// [`Text`](crate::ui::Text)s, and the trailing widget. On Android that is a
+/// `FrameLayout`; on iOS a `UIView` with a tap gesture.
+///
+/// It is at least 56 points tall, with 16 points of padding at each side and
+/// 8 above and below. The texts take the width the leading and trailing
+/// widgets leave. A control in `leading` or `trailing` keeps its own taps.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Wifi(bool), OpenWifi }
+/// # let wifi = true;
+/// let tile: Widget<Msg> = ListTile::new("Wi-Fi")
 ///     .subtitle("Home network")
 ///     .leading(Image::icon(Icon::new().drawable("ic_wifi").sf("wifi")))
-///     .trailing(Switch::new(self.wifi).on_toggle(Msg::Wifi))
+///     .trailing(Switch::new(wifi).on_toggle(Msg::Wifi))
 ///     .on_tap(Msg::OpenWifi)
+///     .into();
 /// ```
-///
-/// It is at least 56 points tall. A control in `leading` or `trailing`
-/// keeps its own taps.
 pub struct ListTile<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

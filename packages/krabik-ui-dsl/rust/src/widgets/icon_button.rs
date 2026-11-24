@@ -7,17 +7,32 @@ use crate::style::{Align, Color, EdgeInsets, Icon, IntoPoints, Justify};
 use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Image, Row, Text};
 
-/// A button that shows an icon, alone or before a short text.
+/// A button that shows an icon, alone or before a short text. For actions
+/// in toolbars, rows and cards, where a text button would take too much room.
 ///
-/// ```ignore
-/// IconButton::new(Icon::new().drawable("ic_share").sf("square.and.arrow.up"), "Share")
-///     .on_tap(Msg::Share)
+/// It has no native view of its own: it is a tappable
+/// [`Container`](crate::ui::Container) around an [`Image`](crate::ui::Image)
+/// icon, and a [`Text`](crate::ui::Text) when [`text`](Self::text) is set. On
+/// Android that is a `FrameLayout` holding an `ImageView`; on iOS a `UIView`
+/// with a tap gesture holding a `UIImageView`.
+///
+/// The second argument of [`new`](Self::new) says what the button does. A
+/// screen reader announces it, and UI tests find the button by it; it is not
+/// shown unless [`text`](Self::text) asks for a visible label. The button is
+/// at least 44 points in each direction, whatever the size of the icon, with
+/// the icon centred; with a text it also gets 12 points of padding at each
+/// side.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Share }
+/// let share: Widget<Msg> = IconButton::new(
+///     Icon::new().drawable("ic_share").sf("square.and.arrow.up"),
+///     "Share",
+/// )
+/// .on_tap(Msg::Share)
+/// .into();
 /// ```
-///
-/// The second argument says what the button does. A screen reader announces
-/// it, and UI tests find the button by it; it is not shown unless
-/// [`text`](Self::text) asks for a visible label. The button is at least 44
-/// points in each direction, whatever the size of the icon.
 pub struct IconButton<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

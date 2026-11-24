@@ -8,6 +8,7 @@ import android.widget.ImageView
 import coil3.dispose
 import coil3.load
 import coil3.request.crossfade
+import coil3.size.Size
 import java.util.WeakHashMap
 import java.util.concurrent.Executors
 
@@ -23,13 +24,9 @@ object KrabikImages {
         view: ImageView,
         source: String,
         isAsset: Boolean,
-        fill: Boolean,
+        scale: Int,
     ) {
-        view.scaleType = if (fill) {
-            ImageView.ScaleType.CENTER_CROP
-        } else {
-            ImageView.ScaleType.FIT_CENTER
-        }
+        view.scaleType = scaleType(scale)
 
         view.imageTintList = null
         if (source.isEmpty()) {
@@ -38,7 +35,10 @@ object KrabikImages {
             return
         }
         if (isAsset && isSvg(source)) {
-            loadSvg(view, source, fill)
+            // Rust draws the SVG at the view's size, placed as `scale` says,
+            // so the view shows that rendering as it is.
+            view.scaleType = ImageView.ScaleType.FIT_XY
+            loadSvg(view, source, scale)
             return
         }
         svgs.remove(view)
@@ -46,6 +46,9 @@ object KrabikImages {
         val data = if (isAsset) "file:///android_asset/$source" else source
         view.load(data) {
             crossfade(true)
+            // Coil decodes at the view's size unless told otherwise; `Center`
+            // shows the image at its own size, cropped by the view.
+            if (scale == 3) size(Size.ORIGINAL)
         }
     }
 
@@ -77,6 +80,15 @@ object KrabikImages {
     }
 
     private val missingIcons = HashSet<String>()
+
+    /** The `ScaleType` of each `ImageScale`, by the code Rust sends. */
+    private fun scaleType(scale: Int): ImageView.ScaleType = when (scale) {
+        1 -> ImageView.ScaleType.CENTER_CROP
+        2 -> ImageView.ScaleType.FIT_XY
+        3 -> ImageView.ScaleType.CENTER
+        4 -> ImageView.ScaleType.CENTER_INSIDE
+        else -> ImageView.ScaleType.FIT_CENTER
+    }
 
     /**
      * Returns the pixel dimensions of a bundled asset, packed as
@@ -111,7 +123,7 @@ object KrabikImages {
     // region SVG
 
     /** What an image view shows when its source is an SVG asset. */
-    private class Svg(val source: String, val fill: Boolean, val bytes: ByteArray) {
+    private class Svg(val source: String, val scale: Int, val bytes: ByteArray) {
         /** The size, in pixels, of the rendering shown or on its way. */
         var width = 0
         var height = 0
@@ -133,9 +145,9 @@ object KrabikImages {
      * An SVG is drawn by Rust at the size of the view, so it stays sharp at
      * any size, and again whenever that size changes.
      */
-    private fun loadSvg(view: ImageView, source: String, fill: Boolean) {
+    private fun loadSvg(view: ImageView, source: String, scale: Int) {
         val current = svgs[view]
-        if (current != null && current.source == source && current.fill == fill) {
+        if (current != null && current.source == source && current.scale == scale) {
             return
         }
         val bytes = assetBytes(view.context, source)
@@ -149,7 +161,7 @@ object KrabikImages {
                 renderSvg(changed as ImageView)
             }
         }
-        svgs[view] = Svg(source, fill, bytes)
+        svgs[view] = Svg(source, scale, bytes)
         view.setImageDrawable(null)
         renderSvg(view)
     }
@@ -165,7 +177,7 @@ object KrabikImages {
         svg.height = height
         renderer.execute {
             val png = try {
-                nativeRenderSvg(svg.bytes, width, height, svg.fill)
+                nativeRenderSvg(svg.bytes, width, height, svg.scale, view.resources.displayMetrics.density)
             } catch (_: UnsatisfiedLinkError) {
                 reportMissingRenderer()
                 null
@@ -211,7 +223,8 @@ object KrabikImages {
         bytes: ByteArray,
         width: Int,
         height: Int,
-        fill: Boolean,
+        scale: Int,
+        density: Float,
     ): ByteArray?
 
     // endregion

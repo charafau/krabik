@@ -41,17 +41,33 @@ impl MenuProps {
 
 /// The lines of a popup menu and the message each one sends.
 ///
-/// ```ignore
-/// Menu::new()
+/// A menu is not a widget by itself: give it to a [`MenuButton`], or to any
+/// container with [`Container::menu`] (a tap opens it) or
+/// [`Container::context_menu`] (a long press does). It is shown by the
+/// platform, anchored to that container: a `PopupMenu` on Android, a
+/// `UIMenu` on iOS. A menu with no lines opens nothing.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Rename(u32), Share(u32), Delete(u32) }
+/// # let id = 7;
+/// let menu = Menu::new()
 ///     .item("Rename", Msg::Rename(id))
-///     .item_with_icon("Share", Icon::new().drawable("ic_share").sf("square.and.arrow.up"), Msg::Share(id))
-///     .destructive("Delete", Msg::Delete(id))
+///     .item_with_icon(
+///         "Share",
+///         Icon::new().drawable("ic_share").sf("square.and.arrow.up"),
+///         Msg::Share(id),
+///     )
+///     .destructive("Delete", Msg::Delete(id));
+/// let row: Widget<Msg> = Container::new()
+///     .padding(16)
+///     .context_menu(menu)
+///     .child(Text::new("Hold for actions"))
+///     .into();
 /// ```
 ///
-/// A menu is shown by the platform: a `PopupMenu` on Android, a `UIMenu` on
-/// iOS. Give it to a [`MenuButton`], or to any container with
-/// [`Container::menu`] (a tap opens it) or [`Container::context_menu`] (a
-/// long press does).
+/// An icon is an Android drawable name or an SF Symbol name; Android
+/// shows icons only from Android 10. A destructive line is drawn in red.
 pub struct Menu<M = ()> {
     items: Vec<MenuItem>,
     messages: Vec<M>,
@@ -159,11 +175,27 @@ impl<M> Container<M> {
     }
 }
 
-/// A button that opens a menu.
+/// A button that opens a menu, for a few actions or choices that do not
+/// need their own buttons.
 ///
-/// ```ignore
-/// MenuButton::new("Sort", Menu::new().item("By name", Msg::ByName).item("By date", Msg::ByDate))
-/// MenuButton::icon(Icon::more(), "More actions", menu)
+/// It is composed, not native: a [`Container`] with [`Container::menu`],
+/// holding a [`Text`] and a down arrow, or only an icon. The menu is the
+/// platform's: a `PopupMenu` on Android, and on iOS a `UIMenu` opened by a
+/// clear `UIButton` over the container. The text form is as wide as its
+/// content plus 12 points on each side and at least 44 points tall; the
+/// icon form is at least 44 points square.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { ByName, ByDate, Archive }
+/// let sort: Widget<Msg> = MenuButton::new(
+///     "Sort",
+///     Menu::new().item("By name", Msg::ByName).item("By date", Msg::ByDate),
+/// )
+/// .into();
+/// let more: Widget<Msg> =
+///     MenuButton::icon(Icon::more(), "More actions", Menu::new().item("Archive", Msg::Archive))
+///         .into();
 /// ```
 ///
 /// The first form shows the text and a small arrow. The second shows only
@@ -254,18 +286,29 @@ impl<M: 'static> From<MenuButton<M>> for Widget<M> {
 style_builder!(MenuButton);
 
 /// A field that shows one of several options and opens a menu to pick
-/// another.
+/// another; for a choice among more options than fit side by side.
 ///
-/// ```ignore
-/// Dropdown::new(["Poland", "Japan", "Norway"])
-///     .selected(self.country)
+/// It is composed, not native: a bordered [`Container`] with
+/// [`Container::menu`], holding the shown [`Text`] and a down arrow. The
+/// menu is the platform's: a `PopupMenu` with the current option checked on
+/// Android, a `UIMenu` with it marked on iOS. The field is at least 120
+/// points wide and 48 points tall, and grows with the shown text.
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Country(usize) }
+/// # let country: Option<usize> = None;
+/// let field: Widget<Msg> = Dropdown::new(["Poland", "Japan", "Norway"])
+///     .selected(country)
 ///     .placeholder("Country")
 ///     .on_select(Msg::Country)
+///     .width(220)
+///     .into();
 /// ```
 ///
 /// The choice is the application's state: `on_select` reports the index
-/// that was picked and the field shows whatever `selected` says. The menu
-/// marks the current option.
+/// that was picked and the field shows whatever `selected` says. An index
+/// past the end shows the placeholder.
 pub struct Dropdown<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

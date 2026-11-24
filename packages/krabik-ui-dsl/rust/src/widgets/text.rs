@@ -12,7 +12,12 @@ use crate::widgets::LeafWidget;
 
 /// Platform-independent properties of a text node.
 #[derive(Clone, Debug, PartialEq, Widget)]
-#[widget(name = Text, text, about = "A run of text.", new = "Creates text with the default size and color.")]
+#[widget(
+    name = Text,
+    text,
+    about = "A run of text: a label, a heading, a paragraph.\n\nOn Android it is a `TextView`; on iOS a `UILabel` inside a `UIView`. A [`selectable`](Self::selectable) text can be copied: Android lets the user select any part of it, iOS offers \"Copy\" for the whole text on a long press. Parts in their own style are made with [`Text::rich`].\n\nIt is as large as the platform measures it at the width it is given. A long text wraps onto more lines, and a text may shrink to the width its siblings leave and wrap there. It is 16 points in [`Color::TEXT`](crate::ui::Color::TEXT) in the system font unless [`size`](Self::size), [`color`](Self::color) and [`font`](Self::font) say otherwise.\n\n```rust\n# use krabik_ui_dsl::ui::*;\nlet title: Widget = Text::new(\"Settings\").size(22).bold().into();\nlet hint: Widget = Text::new(\"Changes are saved as you make them.\")\n    .size(14)\n    .color(Color::SECONDARY_TEXT)\n    .max_lines(2)\n    .ellipsis()\n    .into();\n```",
+    new = "Creates text with the default size and color."
+)]
 pub struct TextProps {
     /// The text to display.
     #[widget(arg)]
@@ -70,12 +75,14 @@ pub struct TextProps {
 /// A span only says what differs from the text it is in: anything that is
 /// not set here comes from the [`Text`].
 ///
-/// ```ignore
-/// Text::rich([
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// let terms: Widget = Text::rich([
 ///     Span::new("By continuing you accept the "),
 ///     Span::new("terms").bold().underline(),
 ///     Span::new("."),
 /// ])
+/// .into();
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct Span {
@@ -179,8 +186,9 @@ impl<M> Text<M> {
     /// The style set on the text itself applies to every span that does not
     /// say otherwise. A plain string is a span too:
     ///
-    /// ```ignore
-    /// Text::rich(["Total: ".into(), Span::new("12.50").bold()])
+    /// ```rust
+    /// # use krabik_ui_dsl::ui::*;
+    /// let total: Widget = Text::rich(["Total: ".into(), Span::new("12.50").bold()]).into();
     /// ```
     pub fn rich(spans: impl IntoIterator<Item = Span>) -> Self {
         let spans: Vec<Span> = spans

@@ -9,7 +9,11 @@ use crate::widgets::IntrinsicSize;
 
 /// Platform-independent properties of a switch node.
 #[derive(Clone, Debug, PartialEq, Eq, Widget)]
-#[widget(name = Switch, about = "A native on/off switch.", new = "Creates a switch in the given state.")]
+#[widget(
+    name = Switch,
+    about = "A native on/off switch, for a setting that takes effect at once.\n\nOn Android it is `KrabikSwitch`, an `android.widget.Switch`; on iOS a `UISwitch`. It has no label: put a [`Text`](crate::ui::Text) beside it, and an `accessibility_label` on it. It keeps the native control's own size, measured from the platform, unless a width or height is set.\n\nThe state is the application's: `on_toggle` reports the new state and the switch shows whatever `Switch::new` is given.\n\n```rust\n# use krabik_ui_dsl::ui::*;\n# #[derive(Clone, Debug, PartialEq)] enum Msg { Notifications(bool) }\n# let notifications = true;\nlet row: Widget<Msg> = Row::new()\n    .align_items(Align::Center)\n    .child(Text::new(\"Notifications\"))\n    .child(Spacer::new())\n    .child(\n        Switch::new(notifications)\n            .on_toggle(Msg::Notifications)\n            .accessibility_label(\"Notifications\"),\n    )\n    .into();\n```",
+    new = "Creates a switch in the given state."
+)]
 pub struct SwitchProps {
     /// Whether the switch is on.
     #[widget(arg, set)]

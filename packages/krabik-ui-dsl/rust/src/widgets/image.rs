@@ -31,21 +31,75 @@ impl ImageSource {
     }
 }
 
-/// How an image fills its frame.
+/// How an image fills its frame. Every mode centres the image.
+///
+/// | Mode | Android `ScaleType` | iOS `contentMode` |
+/// |---|---|---|
+/// | `Fit` | `FIT_CENTER` | `scaleAspectFit` |
+/// | `Fill` | `CENTER_CROP` | `scaleAspectFill` |
+/// | `Stretch` | `FIT_XY` | `scaleToFill` |
+/// | `Center` | `CENTER` | `center` |
+/// | `ScaleDown` | `CENTER_INSIDE` | `center` or `scaleAspectFit`, whichever applies |
+///
+/// An SVG asset is drawn by Rust in the same way, on both platforms.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ImageScale {
     /// Scale the image to fit inside the frame, preserving its aspect ratio.
+    /// A small image is enlarged; empty bands may show on two sides.
     #[default]
     Fit,
-    /// Scale the image to fill the frame, cropping the excess.
+    /// Scale the image to fill the frame, preserving its aspect ratio and
+    /// cropping the excess.
     Fill,
+    /// Scale each side to the frame's, so the image fills it exactly and
+    /// loses its aspect ratio.
+    Stretch,
+    /// Show the image at its natural size, cropped if it is larger than the
+    /// frame.
+    Center,
+    /// Like `Fit`, but never enlarge: an image smaller than the frame stays at
+    /// its natural size.
+    ScaleDown,
+}
+
+impl ImageScale {
+    /// The number this mode crosses to Kotlin as; `KrabikImages` reads it.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) const fn code(self) -> i32 {
+        match self {
+            Self::Fit => 0,
+            Self::Fill => 1,
+            Self::Stretch => 2,
+            Self::Center => 3,
+            Self::ScaleDown => 4,
+        }
+    }
+
+    /// The mode a number from [`ImageScale::code`] stands for; `Fit` for any
+    /// other number.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) const fn from_code(code: i32) -> Self {
+        match code {
+            1 => Self::Fill,
+            2 => Self::Stretch,
+            3 => Self::Center,
+            4 => Self::ScaleDown,
+            _ => Self::Fit,
+        }
+    }
+
+    /// Whether the image can reach past its frame, so the frame must clip it.
+    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    pub(crate) const fn overflows(self) -> bool {
+        matches!(self, Self::Fill | Self::Center)
+    }
 }
 
 /// Platform-independent properties of an image node.
 #[derive(Clone, Debug, PartialEq, Widget)]
 #[widget(
     name = Image,
-    about = "A native image.",
+    about = "A picture: a file bundled with the app, an image from a URL, or an icon.\n\nOn Android it is an `ImageView`; bundled files come from the app's `assets` folder and URLs are loaded with Coil. On iOS it is a `UIImageView`; bundled files are files at the root of the app bundle and URLs are loaded with `NSURLSession`. An `.svg` asset is drawn in Rust at the size it is shown, on both platforms, when the crate's `svg` feature is on. [`Image::icon`] shows an icon the platform has by name.\n\nA bundled image is as large as its natural size, scaled down to the width it is given; with only a width or only a height set, the other side follows the image's aspect ratio. An icon is 24 points square. A remote image has no size until it is given one, so give it a width and a height, or a width and an [`aspect_ratio`](Self::aspect_ratio).\n\n```rust\n# use krabik_ui_dsl::ui::*;\nlet logo: Widget = Image::new(ImageSource::asset(\"logo.webp\"))\n    .width(96)\n    .accessibility_label(\"Logo\")\n    .into();\nlet photo: Widget = Image::new(ImageSource::url(\"https://example.com/photo.jpg\"))\n    .width_percent(1.0)\n    .aspect_ratio(2.0)\n    .scale(ImageScale::Fill)\n    .corner_radius(16)\n    .into();\n```",
     new = "Creates an image with the given source.\n\nGive the image an explicit width and height, or let a parent stretch it; intrinsic sizing is not available for remote images yet."
 )]
 pub struct ImageProps {
@@ -67,10 +121,15 @@ impl<M> Image<M> {
     /// Creates an icon: a small image the platform has by name, drawn in one
     /// color.
     ///
-    /// ```ignore
-    /// Image::icon(Icon::new().drawable("ic_add").sf("plus"))
+    /// ```rust
+    /// # use krabik_ui_dsl::ui::*;
+    /// let add: Widget = Image::icon(Icon::new().drawable("ic_add").sf("plus"))
     ///     .size(20)
     ///     .tint(Color::ACCENT)
+    ///     .into();
+    /// let search: Widget = Image::icon(Icon::search())
+    ///     .accessibility_label("Search")
+    ///     .into();
     /// ```
     ///
     /// It is 24 points square and in the text color unless

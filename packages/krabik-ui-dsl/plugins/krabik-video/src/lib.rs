@@ -1,14 +1,18 @@
 //! A video from an address, played by each platform: Android's
 //! `VideoView`, and an `AVPlayerLayer` on iOS.
 //!
-//! ```ignore
+//! ```rust
+//! use krabik_ui_dsl::ui::Widget;
 //! use krabik_video::VideoPlayer;
+//! # #[derive(Clone, Debug, PartialEq)] enum Msg { Playing, Failed }
+//! # let video_url = String::from("https://example.com/clip.mp4");
 //!
-//! VideoPlayer::new(self.video_url.clone())
+//! let video: Widget<Msg> = VideoPlayer::new(video_url)
 //!     .muted(Some(true))
 //!     .on_playing(Msg::Playing)
 //!     .on_failed(Msg::Failed)
 //!     .height(220)
+//!     .into();
 //! ```
 //!
 //! An Android application needs the `INTERNET` permission in its manifest
