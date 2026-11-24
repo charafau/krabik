@@ -277,6 +277,74 @@ was renamed to free the name.
 **Cost.** Every application changes `Element<Msg>` to `Widget<Msg>`. There is no alias for the
 old name; the framework is not published yet.
 
+## 14. Plugins: one Rust API, generated native sides, native values, calls made by the session
+
+**Decision.** A plugin is a Rust crate with its own Kotlin and Swift. Its API is written once, in
+a Rust module marked `#[plugin]`. The Kotlin and Swift interfaces, and a bridge per API, are
+generated from that module and committed with the plugin. An app links plugins from its Cargo
+dependencies with `krabik plugin sync`. A call into a plugin is a `Command` that the session makes
+on the UI thread, by calling the generated bridge directly through JNI or the Objective-C runtime
+with the arguments as the platform's own values. The answer comes back as a native object and
+reaches the application's mailbox through a static table, not through a session. See
+[Plugins](plugins.md).
+
+**Before.** `NativeView` was the only way into native code. Its data was untyped strings, each
+app registered every view by hand on both platforms, and there was no way to call a platform API
+and get an answer back.
+
+**Why.**
+
+- **Typed codegen.** Without it, both sides of every call are written twice by hand and can drift
+  apart. A schema in Rust fits a Rust framework, and one parser and one set of names serve the
+  macro and the generator, so they cannot disagree. Plugin authors write ordinary Kotlin and Swift
+  against typed interfaces, never JNI or `objc2`.
+- **Native values, not a text format.** Since both ends are generated from one schema, nothing
+  needs a self-describing format in between. Rust makes the Kotlin and Swift objects itself:
+  numbers pass unboxed, strings as `String`/`NSString`, bytes as `ByteArray`/`NSData`, structs as
+  real instances. There is no encoder or parser on any side, and no copy into and out of text.
+  The `NativeValue` trait is the one place that knows how a type crosses.
+- **A bridge per API.** Rust calls a generated static method with an exact signature instead of a
+  generic `invoke(channel, method, payload)`. There is no registry to look a channel up in, and a
+  bridge older than the Rust side fails with "no such method", which names the fix.
+- **Committed generated files.** Gradle compiles Kotlin before Cargo runs, so the files must exist
+  before the build. They also show up in review. A plugin's own test catches files that were not
+  regenerated.
+- **The session makes calls.** Most platform APIs must be started on the UI thread, and only the
+  session has the JNI environment or the main-thread marker. The session also runs from the
+  framework copy whose statics the platform's entry points use, which keeps calls correct under
+  hot reload.
+- **Answers go to the mailbox.** The mailbox outlives sessions, so a permission prompt survives
+  the activity being recreated.
+
+**Alternatives rejected.**
+
+- *A JSON channel with hand-written native sides*, as Flutter's `MethodChannel` works. It is
+  simple, but untyped on two of the three sides.
+- *A JSON channel under generated code*, which the first version of this design used. It worked,
+  but encoded every value into text and back twice per call, needed a JSON library on every
+  side, and ruled out bytes and per-frame data.
+- *A binary codec*, like Flutter's `StandardMessageCodec`. It is faster than JSON but still a
+  serialization step with its own format to keep in sync, where JNI and the Objective-C runtime
+  can hand over the values themselves.
+- *Raw JNI and `objc2` in the plugin crate.* It is powerful, but every plugin author would need
+  both.
+- *Generating native files in a build script.* The files would be too late for Gradle, and
+  invisible in review.
+- *CocoaPods.* It would add Ruby and a Podfile to every app. XcodeGen already understands Swift
+  packages.
+
+**Cost.**
+
+- Rust must know the generated names and JNI signatures exactly. They come from one module
+  (`plugin-codegen/src/names.rs`), and R8 must keep them: generated classes are marked
+  `@KrabikNative` and kept by the framework's rules.
+- Swift structs cannot cross the Objective-C runtime, so each one has a generated `NSObject` twin
+  and is copied into it and out of it.
+- Calls take at most eight parameters, the size of the argument tuples the framework implements.
+- The generator only knows a fixed set of types; enums with data are missing.
+- Each app carries three generated include files, even without plugins.
+- A build started outside `krabik run` must be synced by hand; it only gets a warning.
+
 ## Limits to keep in mind
 
 - The CI workflow has never run: the repository's remote is not GitHub. It parses, and every

@@ -7,11 +7,16 @@ import WebKit
 /// description gives, at first and whenever they change.
 protocol KrabikNativeView: AnyObject {
     var view: UIView { get }
+    /// Shows the string properties of a plain `NativeView`.
     func update(_ props: [String: String])
+    /// Shows the properties of a plugin's view: an instance of its
+    /// generated `…PropsBox` class.
+    func updateNative(_ props: AnyObject?)
 }
 
 extension KrabikNativeView {
     func update(_ props: [String: String]) {}
+    func updateNative(_ props: AnyObject?) {}
 }
 
 /// The views an application supplies for `NativeView` nodes, by name.
@@ -28,22 +33,37 @@ extension KrabikNativeView {
 final class KrabikNativeViews: NSObject {
     typealias Factory = (_ emit: @escaping (String) -> Void) -> KrabikNativeView
 
+    /// Makes the views of a plugin. `events` sends an event's name and its
+    /// value, of the type the Rust API declares; the `…Events` class
+    /// `krabik plugin generate` writes for each view wraps it in one typed
+    /// method per event.
+    typealias PluginFactory = (_ events: @escaping (_ event: String, _ value: AnyObject?) -> Void) -> KrabikNativeView
+
     /// The name the framework's own web view is registered under.
     static let webView = "krabik.webview"
 
-    private static var factories: [String: Factory] = [
-        webView: { emit in KrabikWebView(emit: emit) },
+    private static var factories: [String: PluginFactory] = [
+        webView: { events in KrabikWebView(emit: { events("", $0 as NSString) }) },
     ]
     private static var missing: Set<String> = []
 
     /// Makes `factory` the source of the views named `name`.
     static func register(_ name: String, _ factory: @escaping Factory) {
+        factories[name] = { events in factory { events("", $0 as NSString) } }
+    }
+
+    /// Makes `factory` the source of the plugin views named `name`.
+    static func register(_ name: String, plugin factory: @escaping PluginFactory) {
         factories[name] = factory
     }
 
-    /// Creates the host view of one `NativeView` node. Called by Rust.
-    @objc static func makeHost(_ emit: @escaping (String) -> Void) -> UIView {
-        Host(emit: emit)
+    /// Creates the host view of one `NativeView` node. Called by Rust with
+    /// the block that sends an event's name (empty for a plain string) and
+    /// value.
+    @objc static func makeHost(_ emit: @escaping (String, AnyObject?) -> Void) -> UIView {
+        // Plugin views are registered when the plugins attach.
+        KrabikPlugins.install()
+        return Host(emit: emit)
     }
 
     /// Gives a host its name and properties. Called by Rust.
@@ -52,16 +72,21 @@ final class KrabikNativeViews: NSObject {
         for (key, value) in zip(keys, values) {
             props[key] = value
         }
-        (host as? Host)?.update(name: name, props: props)
+        (host as? Host)?.show(name)?.update(props)
+    }
+
+    /// Gives a plugin view's host its name and properties. Called by Rust.
+    @objc static func update(_ host: UIView, name: String, props: AnyObject?) {
+        (host as? Host)?.show(name)?.updateNative(props)
     }
 
     /// The frame Rust positions; the application's view fills it.
     private final class Host: UIView {
-        private let emit: (String) -> Void
+        private let emit: (String, AnyObject?) -> Void
         private var name: String?
         private var content: KrabikNativeView?
 
-        init(emit: @escaping (String) -> Void) {
+        init(emit: @escaping (String, AnyObject?) -> Void) {
             self.emit = emit
             super.init(frame: .zero)
             clipsToBounds = true
@@ -72,7 +97,8 @@ final class KrabikNativeViews: NSObject {
             fatalError("init(coder:) is not used")
         }
 
-        func update(name: String, props: [String: String]) {
+        /// Shows the view registered as `name`; returns it, when there is one.
+        func show(_ name: String) -> KrabikNativeView? {
             if name != self.name {
                 self.name = name
                 content?.view.removeFromSuperview()
@@ -85,7 +111,7 @@ final class KrabikNativeViews: NSObject {
                     NSLog("krabik: no native view is registered as \"%@\"", name)
                 }
             }
-            content?.update(props)
+            return content
         }
     }
 }

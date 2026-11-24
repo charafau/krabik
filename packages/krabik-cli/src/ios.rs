@@ -521,8 +521,11 @@ fn build_ios(
     launch: Option<(&str, &str)>,
 ) -> Result<()> {
     // The Xcode project of a krabik-ui-dsl app builds the Rust library in a
-    // build phase, and there are no bindings to generate.
-    if !rust::is_dsl_project() {
+    // build phase, and there are no bindings to generate. Its plugins are
+    // linked before XcodeGen reads project.yml below.
+    if rust::is_dsl_project() {
+        crate::plugin::sync(std::path::Path::new("."))?;
+    } else {
         println!("\nBuilding rust lib...");
         let mut cmd = Command::new("cargo");
         cmd.args([

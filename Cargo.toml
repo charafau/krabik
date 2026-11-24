@@ -2,7 +2,7 @@
 resolver = "3"
 members = ["packages/krabik-cli", "packages/krabik-ui-android"]
 default-members = ["packages/krabik-cli"]
-exclude = ["packages/krabik-ui-android/example"]
+exclude = ["packages/krabik-ui-android/example", "packages/krabik-ui-dsl/plugin-codegen"]
 
 [workspace.package]
 edition = "2024"

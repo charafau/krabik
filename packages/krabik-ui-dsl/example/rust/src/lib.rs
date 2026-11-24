@@ -448,7 +448,7 @@ impl Component for ShowcaseApp {
             Msg::BottomDest(index) => self.bottom_dest = index.min(2),
             Msg::Volume(value) => self.volume = value,
             Msg::Stepped(value) => self.stepped = value,
-            Msg::Widgets(message) => self.widgets.update(message),
+            Msg::Widgets(message) => return self.widgets.update(message).map(Msg::Widgets),
         }
         Command::none()
     }

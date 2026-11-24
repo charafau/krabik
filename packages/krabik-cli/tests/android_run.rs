@@ -173,7 +173,9 @@ fn dsl_tools() -> FakeToolchain {
         ("adb", FAKE_ADB_LOGGING),
         (
             "cargo",
-            "#!/bin/sh\necho \"cargo $*\" >> \"$FAKE_LOG\"\nexit 0\n",
+            // `cargo metadata` lists the app's dependencies, here none that is
+            // a plugin.
+            "#!/bin/sh\necho \"cargo $*\" >> \"$FAKE_LOG\"\n[ \"$1\" = metadata ] && echo '{\"packages\":[]}'\nexit 0\n",
         ),
         ("xcodegen", "#!/bin/sh\nexit 0\n"),
     ])
@@ -219,8 +221,16 @@ fn run_lets_gradle_build_a_dsl_project() {
         ),
         "{calls}"
     );
-    // neither the library nor UniFFI bindings are built by the CLI
-    assert!(!calls.contains("cargo"), "{calls}");
+    // neither the library nor UniFFI bindings are built by the CLI; it only
+    // asks cargo for the plugins to link
+    assert!(!calls.contains("cargo build"), "{calls}");
+    assert!(calls.contains("cargo metadata"), "{calls}");
+    // and links them, here none, before Gradle runs
+    assert!(
+        project
+            .join("android/krabik-plugins.settings.gradle.kts")
+            .is_file()
+    );
 }
 
 #[test]

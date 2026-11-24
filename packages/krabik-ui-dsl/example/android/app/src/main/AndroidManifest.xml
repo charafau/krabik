@@ -3,6 +3,9 @@
 
     <!-- The image page loads a remote sample image. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The permissions plugin asks for the camera; the microphone is left
+         undeclared on purpose, to show NotDeclared. -->
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <application
         android:allowBackup="true"

@@ -1,46 +1,11 @@
 import AVFoundation
 import UIKit
 
-/// The views this application makes itself, for the `NativeView` nodes of
-/// the showcase: a star rating, which the DSL has no widget for, and a video.
+/// The view this application makes itself, for a `NativeView` node of the
+/// showcase: a video. The star rating comes from the `krabik-rating` plugin.
 enum NativeViews {
     static func register() {
-        KrabikNativeViews.register("rating") { emit in RatingView(emit: emit) }
         KrabikNativeViews.register("video") { emit in VideoView(emit: emit) }
-    }
-}
-
-/// Five stars; a tap on one sets the rating and reports it.
-private final class RatingView: NSObject, KrabikNativeView {
-    private let stack = UIStackView()
-    private let emit: (String) -> Void
-
-    var view: UIView { stack }
-
-    init(emit: @escaping (String) -> Void) {
-        self.emit = emit
-        super.init()
-        stack.axis = .horizontal
-        stack.distribution = .fillEqually
-        for index in 1...5 {
-            let star = UIButton(type: .system)
-            star.tag = index
-            star.accessibilityLabel = "\(index) stars"
-            star.addTarget(self, action: #selector(tapped(_:)), for: .touchUpInside)
-            stack.addArrangedSubview(star)
-        }
-    }
-
-    func update(_ props: [String: String]) {
-        let stars = Int(props["stars"] ?? "") ?? 0
-        for case let star as UIButton in stack.arrangedSubviews {
-            let name = star.tag <= stars ? "star.fill" : "star"
-            star.setImage(UIImage(systemName: name), for: .normal)
-        }
-    }
-
-    @objc private func tapped(_ sender: UIButton) {
-        emit(String(sender.tag))
     }
 }
 

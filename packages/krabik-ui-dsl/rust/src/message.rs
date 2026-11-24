@@ -16,7 +16,7 @@ pub(crate) type Message = Box<dyn Any>;
 /// What to tell the application when an event with payload `A` happens.
 ///
 /// An unset handler means the widget does not report that event.
-pub struct Handler<A>(Option<Arc<dyn Fn(A) -> Message + Send + Sync>>);
+pub struct Handler<A>(Option<Arc<dyn Fn(A) -> Option<Message> + Send + Sync>>);
 
 impl<A: 'static> Handler<A> {
     /// A handler that reports nothing.
@@ -26,7 +26,17 @@ impl<A: 'static> Handler<A> {
 
     /// A handler that turns the event's payload into a message.
     pub(crate) fn new<M: 'static>(make: impl Fn(A) -> M + Send + Sync + 'static) -> Self {
-        Self(Some(Arc::new(move |payload| Box::new(make(payload)))))
+        Self(Some(Arc::new(move |payload| Some(Box::new(make(payload))))))
+    }
+
+    /// A handler that turns some payloads into a message and ignores the
+    /// rest, such as the events of a plugin's view it does not listen to.
+    pub(crate) fn filter<M: 'static>(
+        make: impl Fn(A) -> Option<M> + Send + Sync + 'static,
+    ) -> Self {
+        Self(Some(Arc::new(move |payload| {
+            make(payload).map(|message| Box::new(message) as Message)
+        })))
     }
 
     /// Whether the widget reports this event.
@@ -36,7 +46,7 @@ impl<A: 'static> Handler<A> {
 
     /// The message for an event, if the widget reports it.
     pub(crate) fn message(&self, payload: A) -> Option<Message> {
-        self.0.as_ref().map(|make| make(payload))
+        self.0.as_ref().and_then(|make| make(payload))
     }
 
     /// Passes every message this handler produces through `wrap`. Used to
@@ -44,7 +54,9 @@ impl<A: 'static> Handler<A> {
     pub(crate) fn map(&mut self, wrap: &MessageMap) {
         if let Some(make) = self.0.take() {
             let wrap = wrap.clone();
-            self.0 = Some(Arc::new(move |payload| wrap(make(payload))));
+            self.0 = Some(Arc::new(move |payload| {
+                make(payload).map(|message| wrap(message))
+            }));
         }
     }
 }

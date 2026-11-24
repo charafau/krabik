@@ -4,13 +4,14 @@ use std::collections::HashMap;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use crate::app::{AnyApp, Environment, Running};
-use crate::command::{self, Executor, Jobs, Mailbox, Threads};
+use crate::command::{self, Executor, Jobs, Mailbox, PlatformCall, Source, Threads};
 use crate::engine::tree::{self, NodeId};
 use crate::message::Message;
 use crate::navigation::{Route, ScreenTransition};
+use crate::plugin::native::Invoke;
+use crate::plugin::transport;
 use crate::presentation::Dialog;
 use crate::scaffold::{Chrome, Snackbar};
 use crate::style::{Appearance, ColorScheme};
@@ -30,6 +31,9 @@ pub(crate) struct Session<P: Platform> {
     executor: Arc<dyn Executor>,
     /// The running subscriptions by key.
     timers: Timers,
+    /// Calls into plugins and changes to plugin streams, waiting for the
+    /// next render, which is where the session can reach the platform.
+    outbox: Vec<Outgoing>,
     /// Whether the application is in the foreground. Timers run only then.
     active: bool,
     hosts: HashMap<u64, P::Host>,
@@ -88,8 +92,9 @@ impl<P: Platform> Session<P> {
         hosts.insert(MAIN_HOST, main);
         // What a new application asked for in `App::init`. The results wait
         // in the mailbox until the platform connects its waker.
-        command::run(running.init, &running.mailbox, executor.as_ref());
+        let calls = command::run(running.init, &running.mailbox, executor.as_ref());
         Self {
+            outbox: calls.into_iter().map(Outgoing::Call).collect(),
             app: running.app,
             mailbox: Link(running.mailbox),
             executor,
@@ -199,7 +204,8 @@ impl<P: Platform> Session<P> {
         }
         // Timers hold closures of the old code; the render starts the ones
         // the new code asks for.
-        self.timers = Timers::default();
+        let old = std::mem::take(&mut self.timers);
+        self.outbox.extend(old.streams().map(Outgoing::Cancel));
         crate::log::error(&format!("hot reload: now running {path}"));
         self.render_all(cx)
     }
@@ -207,7 +213,8 @@ impl<P: Platform> Session<P> {
     /// Applies one message and starts the work it asks for.
     fn apply(&mut self, message: Message) {
         let jobs = self.app.update(message);
-        command::run(jobs, &self.mailbox.0, self.executor.as_ref());
+        let calls = command::run(jobs, &self.mailbox.0, self.executor.as_ref());
+        self.outbox.extend(calls.into_iter().map(Outgoing::Call));
     }
 
     /// Starts the subscriptions the application now returns and stops the
@@ -218,37 +225,70 @@ impl<P: Platform> Session<P> {
         } else {
             Vec::new()
         };
-        self.timers.0.retain(|key, (interval, stopped)| {
-            let keep = wanted
-                .iter()
-                .any(|subscription| subscription.key == *key && subscription.interval == *interval);
-            if !keep {
-                stopped.store(true, Ordering::Relaxed);
+        let mut stopped_streams = Vec::new();
+        self.timers.0.retain(|key, (source, running)| {
+            let keep = wanted.iter().any(|subscription| {
+                subscription.key == *key && subscription.source.same_as(source)
+            });
+            if !keep && let Some(stream) = running.stop() {
+                stopped_streams.push(stream);
             }
             keep
         });
+        self.outbox
+            .extend(stopped_streams.into_iter().map(Outgoing::Cancel));
         for subscription in wanted {
             if self.timers.0.contains_key(&subscription.key) {
                 continue;
             }
-            let stopped = Arc::new(AtomicBool::new(false));
-            let mailbox = self.mailbox.0.clone();
-            let tick = subscription.tick;
-            let running = stopped.clone();
-            self.executor.every(
-                subscription.interval,
-                stopped.clone(),
-                Box::new(move || {
-                    // A tick that was already due when the timer stopped.
-                    if !running.load(Ordering::Relaxed) {
-                        mailbox.post(tick());
-                    }
-                }),
-            );
+            let running = match &subscription.source {
+                Source::Timer { interval, tick } => {
+                    let stopped = Arc::new(AtomicBool::new(false));
+                    let mailbox = self.mailbox.0.clone();
+                    let tick = tick.clone();
+                    let running = stopped.clone();
+                    self.executor.every(
+                        *interval,
+                        stopped.clone(),
+                        Box::new(move || {
+                            // A tick that was already due when the timer stopped.
+                            if !running.load(Ordering::Relaxed) {
+                                mailbox.post(tick());
+                            }
+                        }),
+                    );
+                    Active::Timer(stopped)
+                }
+                Source::Plugin { invoke, event } => {
+                    let id = transport::begin_stream(self.mailbox.0.clone(), event.clone());
+                    self.outbox.push(Outgoing::Listen {
+                        id,
+                        invoke: invoke.clone(),
+                    });
+                    Active::Stream(id)
+                }
+            };
             self.timers
                 .0
-                .insert(subscription.key, (subscription.interval, stopped));
+                .insert(subscription.key, (subscription.source, running));
         }
+    }
+
+    /// Makes the calls into plugins that `update` asked for, and starts and
+    /// stops plugin streams.
+    fn flush_plugins(&mut self, cx: &mut P::Cx<'_>) -> Result<(), P::Error> {
+        for outgoing in std::mem::take(&mut self.outbox) {
+            match outgoing {
+                Outgoing::Call(call) => {
+                    let PlatformCall { invoke, reply } = call;
+                    let id = transport::begin_call(self.mailbox.0.clone(), reply);
+                    P::invoke_plugin(cx, id, invoke.as_ref())?;
+                }
+                Outgoing::Listen { id, invoke } => P::listen_plugin(cx, id, invoke.as_ref())?,
+                Outgoing::Cancel(id) => P::cancel_plugin(cx, id)?,
+            }
+        }
+        Ok(())
     }
 
     /// Records whether the device shows its light or dark appearance. The
@@ -356,6 +396,7 @@ impl<P: Platform> Session<P> {
             }
         }
         self.sync_subscriptions();
+        self.flush_plugins(cx)?;
         self.sync_sheet_height(cx)?;
         self.sync(cx)
     }
@@ -783,17 +824,68 @@ impl Drop for Link {
     }
 }
 
-/// The running subscriptions by key: their interval and the flag that stops
-/// them. They stop with the session.
+/// The running subscriptions by key: what they were started from and how to
+/// stop them. They stop with the session.
 #[derive(Default)]
-struct Timers(HashMap<String, (Duration, Arc<AtomicBool>)>);
+struct Timers(HashMap<String, (Source, Active)>);
+
+impl Timers {
+    /// Stops everything and returns the plugin streams the platform should
+    /// be told to cancel.
+    #[cfg(feature = "hot-reload")]
+    fn streams(mut self) -> impl Iterator<Item = u64> {
+        let streams: Vec<u64> = self
+            .0
+            .drain()
+            .filter_map(|(_, (_, running))| running.stop())
+            .collect();
+        streams.into_iter()
+    }
+}
 
 impl Drop for Timers {
     fn drop(&mut self) {
-        for (_, stopped) in self.0.values() {
-            stopped.store(true, Ordering::Relaxed);
+        // A stream dropped here is not cancelled on the platform; its next
+        // event finds nobody listening and the platform stops it then.
+        for (_, running) in self.0.values() {
+            running.stop();
         }
     }
+}
+
+/// One running subscription.
+enum Active {
+    /// A timer thread, stopped by setting the flag.
+    Timer(Arc<AtomicBool>),
+    /// A plugin stream, by number.
+    Stream(u64),
+}
+
+impl Active {
+    /// Stops the subscription. A plugin stream's events are dropped from now
+    /// on; its number is returned so the platform can be told.
+    fn stop(&self) -> Option<u64> {
+        match self {
+            Active::Timer(stopped) => {
+                stopped.store(true, Ordering::Relaxed);
+                None
+            }
+            Active::Stream(id) => {
+                transport::end_stream(*id);
+                Some(*id)
+            }
+        }
+    }
+}
+
+/// Something for the platform's plugin side, waiting for the next render.
+enum Outgoing {
+    /// A call into a plugin.
+    Call(PlatformCall),
+    /// Start listening to stream `id`.
+    Listen { id: u64, invoke: Arc<dyn Invoke> },
+    /// Stop stream `id`.
+    Cancel(u64),
 }
 
 /// The actions of a widget: from the host's tree, or recorded for a widget
@@ -839,6 +931,7 @@ mod tests {
     use std::convert::Infallible;
     use std::rc::Rc;
     use std::sync::{Arc, Mutex};
+    use std::time::Duration;
 
     use super::*;
     use crate::app::{App, Component};
@@ -850,6 +943,7 @@ mod tests {
     use crate::engine::runtime::Runtime;
     use crate::engine::tree::NodeKind;
     use crate::navigation::{BottomNavItem, BottomNavigation, Navigation};
+    use crate::plugin::PluginError;
     use crate::presentation::BottomSheet;
     use crate::scaffold::{AppBar, Drawer, DrawerItem, Fab, Scaffold};
     use crate::style::Icon;
@@ -862,11 +956,54 @@ mod tests {
 
     struct Fake;
 
+    thread_local! {
+        /// What the session asked the platform's plugin side to do, with the
+        /// numbers it gave.
+        static PLUGINS: RefCell<Vec<(String, u64)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// What a fake platform logs for a call or stream.
+    fn describe(what: &str, invoke: &dyn Invoke) -> String {
+        let target = invoke.target();
+        format!(
+            "{what} {} {} {:?}",
+            target.channel,
+            target.method,
+            invoke.host_args()
+        )
+    }
+
+    /// A string as the platform would send it.
+    fn text(value: &str) -> crate::plugin::native::NativeObject {
+        crate::plugin::native::NativeObject::host(crate::plugin::native::HostValue::String(
+            value.to_owned(),
+        ))
+    }
+
+    fn plugin_log() -> Vec<(String, u64)> {
+        PLUGINS.with(|log| log.borrow_mut().drain(..).collect())
+    }
+
     impl Platform for Fake {
         type Cx<'a> = ();
         type Error = Infallible;
         type Host = FakeHost;
         type Controller = FakeController;
+
+        fn invoke_plugin(_cx: &mut (), call: u64, invoke: &dyn Invoke) -> Result<(), Infallible> {
+            PLUGINS.with(|log| log.borrow_mut().push((describe("invoke", invoke), call)));
+            Ok(())
+        }
+
+        fn listen_plugin(_cx: &mut (), stream: u64, invoke: &dyn Invoke) -> Result<(), Infallible> {
+            PLUGINS.with(|log| log.borrow_mut().push((describe("listen", invoke), stream)));
+            Ok(())
+        }
+
+        fn cancel_plugin(_cx: &mut (), stream: u64) -> Result<(), Infallible> {
+            PLUGINS.with(|log| log.borrow_mut().push(("cancel".to_owned(), stream)));
+            Ok(())
+        }
     }
 
     struct FakeHost {
@@ -1055,6 +1192,10 @@ mod tests {
         follows_environment: bool,
         /// Every environment the application was told about, in order.
         environments: Vec<(String, ColorScheme)>,
+        /// What the test plugin answered, in order.
+        answers: Vec<Result<String, PluginError>>,
+        /// Listens to the test plugin's stream with this argument.
+        stream: Option<&'static str>,
     }
 
     /// An application whose state the test can also change from outside,
@@ -1090,6 +1231,9 @@ mod tests {
         Load,
         Loaded(usize),
         Environment(String, ColorScheme),
+        /// Calls the test plugin.
+        Ask,
+        Answered(Result<String, PluginError>),
     }
 
     impl Component for TestApp {
@@ -1137,6 +1281,13 @@ mod tests {
                     }
                 }
                 Msg::Environment(language, scheme) => state.environments.push((language, scheme)),
+                Msg::Ask => {
+                    let invoke = crate::plugin::native::tests::invocation("test.plugin", "ask", ());
+                    return Command::platform(invoke, |answer| {
+                        Msg::Answered(answer.and_then(|object| object.decode()))
+                    });
+                }
+                Msg::Answered(answer) => state.answers.push(answer),
             }
             Command::none()
         }
@@ -1211,11 +1362,22 @@ mod tests {
         }
 
         fn subscriptions(&self) -> Vec<Subscription<Msg>> {
-            self.state()
+            let state = self.state();
+            let clock = state
                 .clock
-                .map(|interval| Subscription::every("clock", interval, || Msg::Tap))
-                .into_iter()
-                .collect()
+                .map(|interval| Subscription::every("clock", interval, || Msg::Tap));
+            let stream = state.stream.map(|argument| {
+                Subscription::platform(
+                    "stream",
+                    Arc::from(crate::plugin::native::tests::invocation(
+                        "test.plugin",
+                        "ticks",
+                        (argument.to_owned(),),
+                    )),
+                    |item| Msg::Answered(item.and_then(|object| object.decode())),
+                )
+            });
+            clock.into_iter().chain(stream).collect()
         }
 
         fn dialog(&self) -> Option<Dialog<Msg>> {
@@ -1897,6 +2059,84 @@ mod tests {
         app.state().clock = None;
         session.render_all(&mut ()).unwrap();
         assert!(executor.running().is_empty());
+    }
+
+    #[test]
+    fn a_plugin_call_is_made_at_the_next_render_and_its_answer_is_a_message() {
+        let (mut session, app, _executor, _wakes) = background(State::default());
+        plugin_log();
+        session.update(&mut (), Box::new(Msg::Ask)).unwrap();
+        let log = plugin_log();
+        assert_eq!(log.len(), 1);
+        assert_eq!(log[0].0, "invoke test.plugin ask []");
+
+        // The platform answers from another thread; the message waits in
+        // the mailbox for the UI thread.
+        let call = log[0].1;
+        std::thread::spawn(move || transport::finish_call(call, Ok(text("42"))))
+            .join()
+            .unwrap();
+        session.drain(&mut ()).unwrap();
+        assert_eq!(app.state().answers, [Ok("42".to_owned())]);
+    }
+
+    #[test]
+    fn a_missing_plugin_is_reported_as_an_error_message() {
+        let (mut session, app, _executor, _wakes) = background(State::default());
+        plugin_log();
+        session.update(&mut (), Box::new(Msg::Ask)).unwrap();
+        let call = plugin_log()[0].1;
+        transport::finish_call(
+            call,
+            Err(transport::failure(
+                "missing_plugin".into(),
+                "test.plugin".into(),
+            )),
+        );
+        session.drain(&mut ()).unwrap();
+        assert_eq!(
+            app.state().answers,
+            [Err(PluginError::MissingPlugin {
+                channel: "test.plugin".into()
+            })]
+        );
+    }
+
+    #[test]
+    fn a_plugin_stream_runs_while_the_application_returns_it() {
+        let (mut session, app, _executor, _wakes) = background(State::default());
+        plugin_log();
+        app.state().stream = Some("a");
+        session.render_all(&mut ()).unwrap();
+        let log = plugin_log();
+        assert_eq!(log.len(), 1);
+        assert_eq!(log[0].0, r#"listen test.plugin ticks [String("a")]"#);
+        let first = log[0].1;
+
+        transport::stream_event(first, Ok(text("1")));
+        transport::stream_event(first, Ok(text("2")));
+        session.drain(&mut ()).unwrap();
+        assert_eq!(app.state().answers.len(), 2);
+        // Staying subscribed does not restart it.
+        assert!(plugin_log().is_empty());
+
+        // Other arguments under the same key restart it.
+        app.state().stream = Some("b");
+        session.render_all(&mut ()).unwrap();
+        let log = plugin_log();
+        assert_eq!(log[0], ("cancel".to_owned(), first));
+        assert_eq!(log[1].0, r#"listen test.plugin ticks [String("b")]"#);
+
+        // Events of the stopped stream are dropped.
+        transport::stream_event(first, Ok(text("3")));
+        session.drain(&mut ()).unwrap();
+        assert_eq!(app.state().answers.len(), 2);
+
+        // Going to the background stops it.
+        let second = log[1].1;
+        session.set_active(false);
+        session.render_all(&mut ()).unwrap();
+        assert_eq!(plugin_log(), [("cancel".to_owned(), second)]);
     }
 
     #[test]

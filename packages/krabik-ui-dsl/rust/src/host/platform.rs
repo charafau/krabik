@@ -3,6 +3,7 @@
 use crate::engine::runtime::Runtime;
 use crate::engine::tree::NodeId;
 use crate::navigation::{Route, ScreenTransition};
+use crate::plugin::native::Invoke;
 use crate::presentation::Dialog;
 use crate::scaffold::{Chrome, Snackbar};
 use crate::style::Appearance;
@@ -32,6 +33,30 @@ pub(crate) trait Platform: Sized {
     type Host: Host<Self>;
     /// The native object that owns navigation, the toolbar and modals.
     type Controller: Controller<Self>;
+
+    /// Starts the call `invoke` into a plugin's bridge. The platform
+    /// answers later, from any thread, through [`transport::finish_call`]
+    /// with the number `call`; when the call cannot start, for example
+    /// because the plugin is not in the app, it answers at once with the
+    /// failure.
+    ///
+    /// [`transport::finish_call`]: crate::plugin::transport::finish_call
+    fn invoke_plugin(
+        cx: &mut Self::Cx<'_>,
+        call: u64,
+        invoke: &dyn Invoke,
+    ) -> Result<(), Self::Error>;
+
+    /// Starts the stream `invoke`. Its events arrive through
+    /// `transport::stream_event` with the number `stream`.
+    fn listen_plugin(
+        cx: &mut Self::Cx<'_>,
+        stream: u64,
+        invoke: &dyn Invoke,
+    ) -> Result<(), Self::Error>;
+
+    /// Stops stream `stream`.
+    fn cancel_plugin(cx: &mut Self::Cx<'_>, stream: u64) -> Result<(), Self::Error>;
 }
 
 /// One native root view that Rust renders into.

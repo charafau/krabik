@@ -23,7 +23,7 @@ If you are new to the codebase and want the whole picture:
 1. [Tutorial 1: Your first app](tutorial/01-your-first-app.md), to see what an app looks like.
 2. [The big picture](internals/01-the-big-picture.md), one page on how a description becomes
    native views and how an event comes back.
-3. [Why it is built this way](design/decisions.md), twelve decisions with their reasons.
+3. [Why it is built this way](design/decisions.md), fourteen decisions with their reasons.
 4. [One tap, end to end](internals/10-one-tap-end-to-end.md) and
    [One tap on each platform](platforms/08-one-tap-on-each-platform.md), which follow a single
    tap through every function.
@@ -55,6 +55,8 @@ Kotlin and Swift shells, the Gradle and Xcode builds, CI, and the procedural mac
 
 - [Why it is built this way](design/decisions.md): each decision, the problem it answers, the
   alternatives, and what it costs.
+- [Plugins](design/plugins.md): native code in its own crate, a platform API or a native view,
+  with its API written once in Rust and its Kotlin and Swift sides generated.
 - [Hot reload](design/hot-reload.md): new application code in a running app during development.
   How to use it, how it works, what was measured, and its limits.
 - [What was done, in order](design/history.md): the work commit by commit, from the first
@@ -65,9 +67,10 @@ Kotlin and Swift shells, the Gradle and Xcode builds, CI, and the procedural mac
 Checklists for changing the framework: [add a widget](recipes/add-a-widget.md),
 [add a piece of native chrome](recipes/add-a-chrome-slot.md),
 [write tests at each level](recipes/write-tests.md) and
-[find out why something renders wrongly](recipes/debug-a-render.md). One recipe is for
-applications: [embed a native view of your own](recipes/embed-a-native-view.md), such as a map
-or a video player.
+[find out why something renders wrongly](recipes/debug-a-render.md). Two are for applications
+and their plugins: [write a plugin](recipes/write-a-plugin.md), a platform API or a native view in
+a crate of its own, and [embed a native view of your own](recipes/embed-a-native-view.md), for a
+one-off view in a single app.
 
 ## Part 5: Comparisons
 

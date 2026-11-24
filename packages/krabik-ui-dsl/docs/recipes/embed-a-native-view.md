@@ -7,6 +7,11 @@ Rust places it in the screen like any other widget.
 
 This recipe embeds a map. The same three steps work for anything.
 
+It suits a view used by one app. A view that several apps should share, or one that needs typed
+properties and events, belongs in a plugin: [Write a plugin](write-a-plugin.md) does the same
+with a typed Rust builder and generated Kotlin and Swift interfaces, and links it into each app
+by itself.
+
 ## What the pieces are
 
 ```text

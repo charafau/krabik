@@ -37,6 +37,19 @@ SVG assets; see section 9 of [TODO.md](TODO.md)). What is left:
   checkout by absolute path. `krabik release` does not handle such a project,
   and it has no UI test targets.
 
+## Plugins
+
+- Available now: plugin crates with a typed Rust API, generated Kotlin and
+  Swift interfaces, calls, streams and native views, linked with
+  `krabik plugin sync` ([Plugins](docs/design/plugins.md)). Values cross as
+  native objects through JNI and the Objective-C runtime, bytes included.
+  Two samples live in `plugins/`.
+- Still missing: measuring a plugin view (it takes the size Rust gives it),
+  calling a method on one view instance, enums with data in plugin APIs,
+  types the generator does not know (a bitmap, an opaque native handle),
+  calls with more than eight parameters, CocoaPods, and a registry of
+  published plugins.
+
 ## Compared with Flutter
 
 The source was read against Flutter's feature set on 2026-11-21. The list is

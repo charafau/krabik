@@ -8,6 +8,13 @@
 set -eu
 
 export PATH="$HOME/.cargo/bin:$PATH"
+
+# Plugins are linked by `krabik plugin sync`, which `krabik run` calls. A build
+# started from Xcode after the dependencies changed may miss a plugin.
+if [ -f "$SRCROOT/krabik-plugins.yml" ] && [ "$SRCROOT/../rust/Cargo.lock" -nt "$SRCROOT/krabik-plugins.yml" ]; then
+  echo "warning: rust/Cargo.lock changed after the plugins were linked; run \`krabik plugin sync\` if the app gained or lost a plugin"
+fi
+
 cd "$SRCROOT/../rust"
 
 if [ "$CONFIGURATION" = "Release" ]; then

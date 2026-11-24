@@ -587,6 +587,42 @@ class ShowcaseTest {
         }
     }
 
+    /**
+     * A plugin without a view: each call reaches the plugin's Kotlin through
+     * its generated bridge, and the answer comes back to Rust as a message.
+     */
+    @Test
+    fun permissionsPluginAnswersThroughItsChannel() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openPage("Native views")
+            // The section is at the end of the page.
+            repeat(3) { onView(isRoot()).perform(swipeUp()) }
+            Thread.sleep(500)
+            fun tap(label: String) = onView(withText(label)).perform(click())
+            // The answer arrives as a message; the status line shows it.
+            fun answer(text: String) = awaitText(text)
+            answer("Permission: not asked yet")
+
+            // A fresh install has not been given the camera.
+            tap("Camera status")
+            answer("Permission: Camera Denied")
+
+            // Once it is granted, asking answers at once, without a prompt.
+            val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            instrumentation.uiAutomation.grantRuntimePermission(
+                instrumentation.targetContext.packageName,
+                android.Manifest.permission.CAMERA,
+            )
+            tap("Ask for the camera")
+            answer("Permission: Camera Granted")
+
+            // The example does not declare the microphone, so it is not asked for.
+            tap("Ask for the microphone")
+            answer("Permission: Microphone NotDeclared")
+            tapBack()
+        }
+    }
+
     /** The platform's popup menu on buttons and containers, and the choices built on it. */
     @Test
     fun menusAndChoicesWork() {

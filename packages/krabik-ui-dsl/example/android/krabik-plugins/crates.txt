@@ -1,0 +1,2 @@
+../../plugins/krabik-permissions
+../../plugins/krabik-rating

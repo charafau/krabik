@@ -15,3 +15,14 @@
 -keepclasseswithmembernames,includedescriptorclasses class * {
     native <methods>;
 }
+
+# The registrant `krabik plugin sync` generates is found by name, and the
+# plugins it lists are created from it.
+-keep class dev.krabik.generated.** { *; }
+-keep class * implements dev.krabik.ui.KrabikPlugin { *; }
+
+# Plugins' generated bridges, data classes and enums: Rust calls the
+# bridges' static methods, builds the data classes through their
+# constructors, reads their fields, and reads enum constants, all by name.
+-keep @dev.krabik.ui.KrabikNative class * { *; }
+-keepclassmembers @dev.krabik.ui.KrabikNative enum * { *; }

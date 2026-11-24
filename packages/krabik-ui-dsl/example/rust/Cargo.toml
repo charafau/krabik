@@ -12,6 +12,10 @@ crate-type = ["staticlib", "cdylib"]
 # `svg` adds the renderer for `.svg` assets, which the Image and Stack pages show.
 krabik-ui-dsl = { path = "../../rust", features = ["svg"] }
 jni = "0.22"
+# Plugins: a call into native code with no view, and a native view.
+# `krabik plugin sync` links their Kotlin and Swift sides into the app.
+krabik-permissions = { path = "../../plugins/krabik-permissions" }
+krabik-rating = { path = "../../plugins/krabik-rating" }
 
 # This crate is a standalone project, mirroring the `rust/` directory that `krabik create`
 # generates. The empty workspace table keeps cargo from adopting a parent workspace.

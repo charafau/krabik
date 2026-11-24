@@ -457,6 +457,44 @@ final class ShowcaseUITests: XCTestCase {
         backToCatalog()
     }
 
+    /// A plugin without a view: each call reaches the plugin's Swift through
+    /// its channel, and the answer comes back to Rust as a message.
+    func testPermissionsPluginAsksAndAnswers() throws {
+        app.terminate()
+        app.resetAuthorizationStatus(for: .camera)
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Krabik UI DSL"].waitForExistence(timeout: 10))
+        func shown(_ text: String) {
+            XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 8), "\(text) is shown")
+        }
+
+        open("Native views")
+        // The section is at the end of the page.
+        for _ in 0..<4 {
+            app.swipeUp()
+        }
+        shown("Permission: not asked yet")
+        tapButton("Camera status")
+        shown("Permission: Camera Denied")
+
+        // The system asks; its alert belongs to SpringBoard.
+        tapButton("Ask for the camera")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons.matching(
+            NSPredicate(format: "label IN %@", ["Allow", "OK"])
+        ).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 10), "the camera alert is shown")
+        capture("camera-alert")
+        allow.tap()
+        shown("Permission: Camera Granted")
+
+        // The example does not declare the microphone, so it is not asked for.
+        tapButton("Ask for the microphone")
+        shown("Permission: Microphone NotDeclared")
+        capture("permissions")
+        backToCatalog()
+    }
+
     /// The platform's menu on buttons and containers, and the choices built
     /// on it.
     func testMenusAndChoices() throws {

@@ -1,0 +1,21 @@
+[package]
+name = "krabik-plugin-codegen"
+version = "0.1.0"
+edition = "2024"
+description = "Reads a krabik plugin's Rust API and writes its Rust client, Kotlin and Swift sides."
+
+# Used by the `#[plugin]` macro (the Rust side), by `krabik plugin generate`
+# (the Kotlin and Swift sides) and by each plugin's own test that the
+# generated files are current.
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full", "extra-traits"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+serde = { version = "1", features = ["derive"] }
+
+[workspace]
+
+[dev-dependencies]
+prettyplease = "0.2"

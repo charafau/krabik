@@ -9,6 +9,7 @@ pub mod dsl;
 pub mod hot;
 pub mod ios;
 pub mod naming;
+pub mod plugin;
 pub mod remove;
 pub mod rust;
 pub mod watch;
@@ -233,12 +234,43 @@ pub enum Commands {
         platform: Platforms,
     },
 
+    /// Create, generate and link plugins of krabik-ui-dsl apps
+    #[command(subcommand)]
+    Plugin(PluginCommand),
+
     /// Remove build artifacts (use --purge to remove cached dependencies)
     Clean {
         /// Also remove cached dependencies.
         #[arg(long)]
         purge: bool,
     },
+}
+
+/// What `krabik plugin` does.
+#[derive(Subcommand)]
+pub enum PluginCommand {
+    /// Create a plugin crate with a Kotlin and a Swift implementation
+    New {
+        /// Crate name: lowercase letters, digits, '-' and '_' (e.g. `battery`)
+        name: String,
+        /// Package prefix of its Kotlin package and channel
+        #[arg(long, default_value = "com.example")]
+        package: String,
+        /// Also declare a native view
+        #[arg(long)]
+        view: bool,
+        /// The krabik-ui-dsl directory of a krabik checkout [default: the checkout this CLI was built from]
+        #[arg(long, value_name = "DIR")]
+        dsl_path: Option<PathBuf>,
+    },
+    /// Write the Kotlin and Swift sides of the plugin in this directory from its Rust API
+    Generate {
+        /// Only fail when the generated files are out of date
+        #[arg(long)]
+        check: bool,
+    },
+    /// Link the plugins this app depends on into its Android and iOS projects
+    Sync,
 }
 
 /// Creates the Rust, Android and iOS parts of the project in `root`.
@@ -419,6 +451,22 @@ pub fn run(args: Args) -> Result<()> {
             }
         }
         Commands::Watch { device, platform } => watch::watch(&device, platform)?,
+        Commands::Plugin(command) => match command {
+            PluginCommand::New {
+                name,
+                package,
+                view,
+                dsl_path,
+            } => {
+                naming::validate_package_prefix(&package)?;
+                let dsl = dsl::resolve_dsl_path(dsl_path.as_deref())?;
+                plugin::create(&name, &package, &dsl, view, Path::new("."))?;
+            }
+            PluginCommand::Generate { check } => plugin::generate(Path::new("."), check)?,
+            PluginCommand::Sync => {
+                plugin::sync(Path::new("."))?;
+            }
+        },
         Commands::Clean { purge } => {
             println!("clean\n");
 

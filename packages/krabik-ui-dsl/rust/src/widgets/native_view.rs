@@ -8,6 +8,7 @@ use krabik_ui_dsl_macros::Widget;
 use crate::engine::geometry::Size;
 use crate::engine::measure::Measure;
 use crate::message::Handler;
+use crate::plugin::native::{NativeObject, TypedProps};
 use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 use crate::widgets::{IntrinsicSize, LeafWidget};
 
@@ -24,8 +25,23 @@ pub struct NativeViewProps {
     pub name: String,
     /// What the view is told, in the order it was said.
     pub props: Vec<(String, String)>,
-    /// Reports a string the view sent.
+    /// Reports a string the view sent without naming an event.
     pub on_event: Handler<String>,
+    /// Reports an event the view sent under a name; what plugin views use.
+    pub on_named_event: Handler<NativeEvent>,
+    /// The properties of a plugin's view, which cross as one native object
+    /// instead of strings.
+    pub typed: Option<TypedProps>,
+}
+
+/// An event a native view sent under a name, with its value as the
+/// platform's object.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NativeEvent {
+    /// The event's name, such as `changed`.
+    pub name: String,
+    /// The event's value; [`NativeObject::decode`] reads it.
+    pub value: NativeObject,
 }
 
 impl<M> NativeView<M> {

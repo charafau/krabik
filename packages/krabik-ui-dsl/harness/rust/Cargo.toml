@@ -10,6 +10,9 @@ crate-type = ["staticlib", "cdylib"]
 
 [dependencies]
 krabik-ui-dsl = { path = "../../rust" }
+# A test plugin: the bridge page sends it every kind of value and checks
+# what comes back.
+krabik-echo = { path = "../plugins/krabik-echo" }
 jni = "0.22"
 
 # This crate is a standalone project. The empty workspace table keeps cargo

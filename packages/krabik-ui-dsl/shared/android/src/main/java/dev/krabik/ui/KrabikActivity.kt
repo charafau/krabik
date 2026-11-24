@@ -1,5 +1,6 @@
 package dev.krabik.ui
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
@@ -66,6 +67,9 @@ abstract class KrabikActivity : AppCompatActivity() {
 
         loadNativeLibrary()
         installApp()
+        // Plugins attach once per process, before anything can call them.
+        KrabikPlugins.install(this)
+        KrabikPlugins.attachActivity(this)
         retained = ViewModelProvider(this)[RetainedApp::class.java]
         root = RustRootView(this, retainedApp = retained.id)
         retained.id = 0L
@@ -262,7 +266,30 @@ abstract class KrabikActivity : AppCompatActivity() {
         // native view picks up the new resources. The application's state
         // must not be lost with it.
         retained.id = root.destroy(retain = isChangingConfigurations)
+        KrabikPlugins.detachActivity(this)
         super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        KrabikPlugins.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    @Deprecated("Forwarded to plugins, which may still use startActivityForResult")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!KrabikPlugins.onActivityResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        KrabikPlugins.onNewIntent(intent)
     }
 }
 

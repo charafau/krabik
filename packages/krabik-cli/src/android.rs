@@ -961,6 +961,8 @@ pub fn build_android_debug(device: &str, abi: Option<Abi>) -> Result<()> {
     };
 
     if rust::is_dsl_project() {
+        // Links the plugins the app depends on before Gradle reads its settings.
+        crate::plugin::sync(Path::new("."))?;
         return install_dsl_android_debug(&serial, target);
     }
 

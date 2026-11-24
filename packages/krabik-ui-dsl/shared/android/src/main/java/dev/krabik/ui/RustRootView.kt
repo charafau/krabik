@@ -438,10 +438,14 @@ class RustRootView(
         }
     }
 
-    /** Forwards a string from a view of the application's own back to Rust. */
-    fun onNativeEvent(nodeId: Long, value: String) {
+    /**
+     * Forwards a value from a view of the application's own back to Rust:
+     * a plain string when `event` is empty, otherwise the value of the named
+     * event of a plugin's view.
+     */
+    fun onNativeEvent(nodeId: Long, event: String, value: Any?) {
         if (handle != 0L) {
-            nativeOnNativeEvent(handle, hostId, nodeId, value)
+            nativeOnNativeEvent(handle, hostId, nodeId, event, value)
         }
     }
 
@@ -619,7 +623,13 @@ class RustRootView(
     private external fun nativeOnLongClick(handle: Long, host: Long, nodeId: Long)
     private external fun nativeOnRowDismissed(handle: Long, host: Long, nodeId: Long, position: Int)
     private external fun nativeOnRowMoved(handle: Long, host: Long, nodeId: Long, from: Int, to: Int)
-    private external fun nativeOnNativeEvent(handle: Long, host: Long, nodeId: Long, value: String)
+    private external fun nativeOnNativeEvent(
+        handle: Long,
+        host: Long,
+        nodeId: Long,
+        event: String,
+        value: Any?,
+    )
     private external fun nativeOnRangeChanged(handle: Long, host: Long, nodeId: Long, low: Float, high: Float)
 
     private external fun nativeOnTextChanged(handle: Long, host: Long, nodeId: Long, text: String)

@@ -2,6 +2,9 @@
 # after changing it. The generated project is committed so the app builds
 # without XcodeGen.
 name: KrabikUiDsl
+# The plugins the Rust crate depends on, linked by `krabik plugin sync`.
+include:
+  - krabik-plugins.yml
 options:
   bundleIdPrefix: com.example
   deploymentTarget:

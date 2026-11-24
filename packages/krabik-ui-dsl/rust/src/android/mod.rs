@@ -62,6 +62,7 @@ mod entry;
 mod handles;
 mod host;
 mod measure;
+mod plugins;
 mod rows;
 mod style;
 #[cfg(feature = "svg")]

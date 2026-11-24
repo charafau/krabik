@@ -30,6 +30,7 @@ mod host;
 mod images;
 mod measure;
 mod motion;
+mod plugins;
 mod rows;
 mod style;
 mod tooltip;

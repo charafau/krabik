@@ -33,6 +33,9 @@
 //! renders once.
 
 use std::any::Any;
+
+use crate::plugin::PluginError;
+use crate::plugin::native::{Invoke, NativeObject};
 use std::collections::VecDeque;
 use std::future::Future;
 use std::marker::PhantomData;
@@ -48,8 +51,32 @@ pub(crate) type Parcel = Box<dyn Any + Send>;
 /// Where a job delivers the messages it produces.
 type Sink = Arc<dyn Fn(Parcel) + Send + Sync>;
 
-/// One piece of work. It is given the place to deliver its messages.
-type Job = Box<dyn FnOnce(Sink) + Send>;
+/// Work that runs on another thread. It is given the place to deliver its
+/// messages.
+type Work = Box<dyn FnOnce(Sink) + Send>;
+
+/// One piece of work a command asks for.
+enum Job {
+    /// Runs on a worker thread.
+    Work(Work),
+    /// A call into a plugin's native code, which the session makes on the UI
+    /// thread; see [`crate::plugin`].
+    Platform(PlatformCall),
+}
+
+/// Turns a plugin's answer into the application's message.
+pub(crate) type Reply = Box<dyn FnOnce(Result<NativeObject, PluginError>) -> Parcel + Send>;
+
+/// Turns each event of a plugin's stream into the application's message.
+pub(crate) type StreamEvent =
+    Arc<dyn Fn(Result<NativeObject, PluginError>) -> Parcel + Send + Sync>;
+
+/// A call into a plugin's native code: where it goes, with its arguments,
+/// and what becomes of the answer.
+pub(crate) struct PlatformCall {
+    pub(crate) invoke: Box<dyn Invoke>,
+    pub(crate) reply: Reply,
+}
 
 /// Work for the runtime to do after `update` returns.
 ///
@@ -129,14 +156,25 @@ impl<M: Send + 'static> Command<M> {
                 .into_iter()
                 .map(|job| {
                     let wrap = wrap.clone();
-                    Box::new(move |sink: Sink| {
-                        job(Arc::new(move |parcel: Parcel| {
-                            // Every job of a `Command<M>` delivers `M`.
-                            if let Ok(message) = parcel.downcast::<M>() {
-                                sink(Box::new(wrap(*message)));
-                            }
-                        }));
-                    }) as Job
+                    match job {
+                        Job::Work(work) => Job::Work(Box::new(move |sink: Sink| {
+                            work(Arc::new(move |parcel: Parcel| {
+                                // Every job of a `Command<M>` delivers `M`.
+                                if let Ok(message) = parcel.downcast::<M>() {
+                                    sink(Box::new(wrap(*message)));
+                                }
+                            }));
+                        })),
+                        Job::Platform(call) => {
+                            let reply = call.reply;
+                            Job::Platform(PlatformCall {
+                                reply: Box::new(move |result| {
+                                    rewrap::<M, N>(reply(result), wrap.as_ref())
+                                }),
+                                ..call
+                            })
+                        }
+                    }
                 })
                 .collect(),
             message: PhantomData,
@@ -145,9 +183,34 @@ impl<M: Send + 'static> Command<M> {
 
     fn job(job: impl FnOnce(Sink) + Send + 'static) -> Self {
         Self {
-            jobs: vec![Box::new(job)],
+            jobs: vec![Job::Work(Box::new(job))],
             message: PhantomData,
         }
+    }
+
+    /// Makes the call `invoke` into a plugin and sends the message `reply`
+    /// makes of the answer. Used by the code [`plugin`](crate::plugin)
+    /// generates.
+    pub(crate) fn platform(
+        invoke: Box<dyn Invoke>,
+        reply: impl FnOnce(Result<NativeObject, PluginError>) -> M + Send + 'static,
+    ) -> Self {
+        Self {
+            jobs: vec![Job::Platform(PlatformCall {
+                invoke,
+                reply: Box::new(move |result| Box::new(reply(result))),
+            })],
+            message: PhantomData,
+        }
+    }
+}
+
+/// Re-wraps a parcel that holds an `M` as an `N`.
+fn rewrap<M: 'static, N: Send + 'static>(parcel: Parcel, wrap: &dyn Fn(M) -> N) -> Parcel {
+    match parcel.downcast::<M>() {
+        Ok(message) => Box::new(wrap(*message)),
+        // Not reachable: the parcel was made by a function to `M`.
+        Err(parcel) => parcel,
     }
 }
 
@@ -213,9 +276,37 @@ impl<M> Clone for Dispatcher<M> {
 /// background.
 pub struct Subscription<M> {
     pub(crate) key: String,
-    pub(crate) interval: Duration,
-    pub(crate) tick: Arc<dyn Fn() -> Parcel + Send + Sync>,
+    pub(crate) source: Source,
     message: PhantomData<fn() -> M>,
+}
+
+/// What produces a subscription's messages.
+pub(crate) enum Source {
+    /// A timer that sends a message every `interval`.
+    Timer {
+        interval: Duration,
+        tick: Arc<dyn Fn() -> Parcel + Send + Sync>,
+    },
+    /// A stream of events from a plugin's native code, started by
+    /// `invoke`.
+    Plugin {
+        invoke: Arc<dyn Invoke>,
+        event: StreamEvent,
+    },
+}
+
+impl Source {
+    /// Whether two sources are the same running thing: a subscription whose
+    /// source changes under the same key is restarted.
+    pub(crate) fn same_as(&self, other: &Source) -> bool {
+        match (self, other) {
+            (Source::Timer { interval: a, .. }, Source::Timer { interval: b, .. }) => a == b,
+            (Source::Plugin { invoke, .. }, Source::Plugin { invoke: other, .. }) => {
+                invoke.same_as(other.as_ref())
+            }
+            _ => false,
+        }
+    }
 }
 
 impl<M: Send + 'static> Subscription<M> {
@@ -231,8 +322,28 @@ impl<M: Send + 'static> Subscription<M> {
     ) -> Self {
         Self {
             key: key.into(),
-            interval,
-            tick: Arc::new(move || Box::new(message())),
+            source: Source::Timer {
+                interval,
+                tick: Arc::new(move || Box::new(message())),
+            },
+            message: PhantomData,
+        }
+    }
+
+    /// Listens to the plugin stream `invoke` starts and sends the message
+    /// `event` makes of each item. Used by the code
+    /// [`plugin`](crate::plugin) generates.
+    pub(crate) fn platform(
+        key: impl Into<String>,
+        invoke: Arc<dyn Invoke>,
+        event: impl Fn(Result<NativeObject, PluginError>) -> M + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            key: key.into(),
+            source: Source::Plugin {
+                invoke,
+                event: Arc::new(move |item| Box::new(event(item))),
+            },
             message: PhantomData,
         }
     }
@@ -242,15 +353,20 @@ impl<M: Send + 'static> Subscription<M> {
         self,
         wrap: impl Fn(M) -> N + Send + Sync + 'static,
     ) -> Subscription<N> {
-        let tick = self.tick;
+        let wrap = Arc::new(wrap);
+        let source = match self.source {
+            Source::Timer { interval, tick } => Source::Timer {
+                interval,
+                tick: Arc::new(move || rewrap::<M, N>(tick(), wrap.as_ref())),
+            },
+            Source::Plugin { invoke, event } => Source::Plugin {
+                invoke,
+                event: Arc::new(move |item| rewrap::<M, N>(event(item), wrap.as_ref())),
+            },
+        };
         Subscription {
             key: self.key,
-            interval: self.interval,
-            tick: Arc::new(move || match tick().downcast::<M>() {
-                Ok(message) => Box::new(wrap(*message)),
-                // Not reachable: `tick` was built from a function to `M`.
-                Err(parcel) => parcel,
-            }),
+            source,
             message: PhantomData,
         }
     }
@@ -260,8 +376,7 @@ impl<M> Subscription<M> {
     pub(crate) fn erase(self) -> Subscription<()> {
         Subscription {
             key: self.key,
-            interval: self.interval,
-            tick: self.tick,
+            source: self.source,
             message: PhantomData,
         }
     }
@@ -358,14 +473,27 @@ impl Mailbox {
     }
 }
 
-/// Starts the jobs of a command; each delivers into `mailbox`.
-pub(crate) fn run(jobs: Jobs, mailbox: &Arc<Mailbox>, executor: &dyn Executor) {
+/// Starts the jobs of a command; each delivers into `mailbox`. Returns the
+/// calls into plugins, which only the session can make, on the UI thread.
+#[must_use]
+pub(crate) fn run(
+    jobs: Jobs,
+    mailbox: &Arc<Mailbox>,
+    executor: &dyn Executor,
+) -> Vec<PlatformCall> {
+    let mut calls = Vec::new();
     for job in jobs.0 {
-        let mailbox = mailbox.clone();
-        executor.spawn(Box::new(move || {
-            job(Arc::new(move |parcel| mailbox.post(parcel)));
-        }));
+        match job {
+            Job::Work(work) => {
+                let mailbox = mailbox.clone();
+                executor.spawn(Box::new(move || {
+                    work(Arc::new(move |parcel| mailbox.post(parcel)));
+                }));
+            }
+            Job::Platform(call) => calls.push(call),
+        }
     }
+    calls
 }
 
 /// Drives a future on the current thread, sleeping between wake-ups.
@@ -464,7 +592,7 @@ mod tests {
 
     fn delivered(command: Command<u32>) -> Vec<u32> {
         let mailbox = Arc::new(Mailbox::default());
-        run(command.into_jobs(), &mailbox, &Inline::default());
+        let _ = run(command.into_jobs(), &mailbox, &Inline::default());
         mailbox
             .take()
             .into_iter()
@@ -554,6 +682,29 @@ mod tests {
         let subscription =
             Subscription::every("tick", Duration::from_secs(1), || 5_u8).map(u32::from);
         assert_eq!(subscription.key, "tick");
-        assert_eq!(*(subscription.tick)().downcast::<u32>().unwrap(), 5);
+        let Source::Timer { tick, .. } = &subscription.source else {
+            panic!("expected a timer");
+        };
+        assert_eq!(*tick().downcast::<u32>().unwrap(), 5);
+    }
+
+    #[test]
+    fn a_mapped_platform_call_answers_in_the_parent_message_type() {
+        let invoke = crate::plugin::native::tests::invocation("c", "m", (1_i32,));
+        let command =
+            Command::platform(invoke, |answer| answer.is_ok()).map(|ok| if ok { 1_u8 } else { 0 });
+        let calls = run(
+            command.into_jobs(),
+            &Arc::new(Mailbox::default()),
+            &testing::Inline::default(),
+        );
+        assert_eq!(calls.len(), 1);
+        let call = calls.into_iter().next().unwrap();
+        let target = call.invoke.target();
+        assert_eq!((target.channel, target.method), ("c", "m"));
+        let parcel = (call.reply)(Ok(crate::plugin::native::NativeObject::host(
+            crate::plugin::native::HostValue::Null,
+        )));
+        assert_eq!(*parcel.downcast::<u8>().unwrap(), 1);
     }
 }

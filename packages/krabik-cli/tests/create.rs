@@ -444,6 +444,19 @@ fn create_with_dsl_creates_an_ios_shell_around_the_framework() {
         "{yml}"
     );
     assert!(yml.contains("RUST_LIB: my_app"), "{yml}");
+    // The plugin links exist from the start: project.yml includes them.
+    assert!(yml.contains("include:\n  - krabik-plugins.yml"), "{yml}");
+    let plugins = fs::read_to_string(ios.join("krabik-plugins.yml")).unwrap();
+    assert!(plugins.contains("targets:\n  MyApp:"), "{plugins}");
+    assert!(
+        ios.join("KrabikPlugins/GeneratedPluginRegistrant.swift")
+            .is_file()
+    );
+    assert!(
+        project
+            .join("android/krabik-plugins.settings.gradle.kts")
+            .is_file()
+    );
     assert!(
         yml.contains(&format!("- path: \"{}/shared/ios\"", dsl.display())),
         "{yml}"

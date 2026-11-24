@@ -3,6 +3,7 @@
 use crate::host::{Actions, Controller, Host, HostKind, Platform, Session};
 use crate::ios::host::IosState;
 use crate::navigation::{Route, ScreenTransition};
+use crate::plugin::native::Invoke;
 use crate::presentation::Dialog;
 use crate::runtime::Runtime;
 use crate::scaffold::{Chrome, Snackbar};
@@ -23,6 +24,29 @@ impl Platform for Ios {
     type Error = Infallible;
     type Host = IosState;
     type Controller = IosController;
+
+    fn invoke_plugin(
+        _mtm: &mut MainThreadMarker,
+        call: u64,
+        invoke: &dyn Invoke,
+    ) -> Result<(), Infallible> {
+        crate::ios::plugins::invoke(call, invoke);
+        Ok(())
+    }
+
+    fn listen_plugin(
+        _mtm: &mut MainThreadMarker,
+        stream: u64,
+        invoke: &dyn Invoke,
+    ) -> Result<(), Infallible> {
+        crate::ios::plugins::listen(stream, invoke);
+        Ok(())
+    }
+
+    fn cancel_plugin(_mtm: &mut MainThreadMarker, stream: u64) -> Result<(), Infallible> {
+        crate::ios::plugins::cancel(stream);
+        Ok(())
+    }
 }
 
 pub(crate) type IosSession = Session<Ios>;

@@ -2,34 +2,16 @@ package com.example.krabik_ui_dsl
 
 import android.net.Uri
 import android.view.View
-import android.widget.RatingBar
 import android.widget.VideoView
 import dev.krabik.ui.KrabikNativeView
 import dev.krabik.ui.KrabikNativeViews
 
 /**
- * The views this application makes itself, for the `NativeView` nodes of the
- * showcase: a star rating, which the DSL has no widget for, and a video.
+ * The view this application makes itself, for a `NativeView` node of the
+ * showcase: a video. The star rating comes from the `krabik-rating` plugin.
  */
 object NativeViews {
     fun register() {
-        KrabikNativeViews.register("rating") { context, emit ->
-            object : KrabikNativeView {
-                private val bar = RatingBar(context).apply {
-                    numStars = 5
-                    stepSize = 1f
-                    setOnRatingBarChangeListener { _, rating, fromUser ->
-                        if (fromUser) emit(rating.toInt().toString())
-                    }
-                }
-                override val view: View = bar
-
-                override fun update(props: Map<String, String>) {
-                    val stars = props["stars"]?.toFloatOrNull() ?: 0f
-                    if (bar.rating != stars) bar.rating = stars
-                }
-            }
-        }
         KrabikNativeViews.register("video") { context, emit ->
             object : KrabikNativeView {
                 private val video = VideoView(context).apply {

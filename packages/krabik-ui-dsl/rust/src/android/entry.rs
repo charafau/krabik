@@ -388,7 +388,9 @@ pub extern "system" fn native_on_row_moved<'caller>(
     });
 }
 
-/// A view of the application's own sent a string.
+/// A view of the application's own sent a value: a plain string when
+/// `event` is empty, otherwise the value of the named event of a plugin's
+/// view, as the Java object the view sent.
 #[unsafe(export_name = native_name!("nativeOnNativeEvent"))]
 pub extern "system" fn native_on_native_event<'caller>(
     mut unenv: EnvUnowned<'caller>,
@@ -396,11 +398,19 @@ pub extern "system" fn native_on_native_event<'caller>(
     handle: jlong,
     host: jlong,
     node_id: jlong,
-    value: JString<'caller>,
+    event: JString<'caller>,
+    value: JObject<'caller>,
 ) {
     run(&mut unenv, "nativeOnNativeEvent", |env| {
-        let value = value.try_to_string(env)?;
-        on_node_event(env, handle, host, node_id, NodeEvent::Native(value))
+        let event = event.try_to_string(env)?;
+        let value = crate::plugin::native::NativeObject::java(env, &value)?;
+        on_node_event(
+            env,
+            handle,
+            host,
+            node_id,
+            NodeEvent::Native { event, value },
+        )
     });
 }
 

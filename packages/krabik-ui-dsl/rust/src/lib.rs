@@ -26,6 +26,7 @@ mod host;
 mod log;
 mod message;
 pub mod navigation;
+pub mod plugin;
 pub mod presentation;
 pub mod scaffold;
 pub mod style;
@@ -46,6 +47,8 @@ mod frame_batch;
 mod svg;
 
 pub use app::{App, Component, Environment, set_app_factory};
+/// Declares a plugin's API; see the [`plugin`](mod@plugin) module.
+pub use krabik_ui_dsl_macros::plugin;
 pub use krabik_ui_dsl_macros::view;
 // The engine modules keep their short public paths, e.g. `krabik_ui_dsl::runtime`.
 pub use engine::{geometry, layout, measure, render, runtime, tree};

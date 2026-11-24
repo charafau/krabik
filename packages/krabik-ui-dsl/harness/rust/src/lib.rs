@@ -6,10 +6,13 @@
 
 use std::sync::Arc;
 
+mod bridge;
+
 use jni::EnvUnowned;
 use jni::objects::JObject;
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
-use krabik_ui_dsl::command::Command;
+use krabik_ui_dsl::command::{Command, Subscription};
+use krabik_ui_dsl::plugin::PluginError;
 use krabik_ui_dsl::ui::{
     Align, Button, Checkbox, Color, Column, CornerRadii, DatePicker, DatePickerValue, DateValue,
     EdgeInsets, Gradient, Image, ImageScale, ImageSource, ImeAction, Justify, KeyboardType, List,
@@ -47,6 +50,8 @@ pub enum Demo {
     ListRecycled,
     ListRecycledVariable,
     ListRecycledForm,
+    /// Calls the echo plugin with every kind of value the bridge carries.
+    Bridge,
 }
 
 /// Everything that can happen in the gallery.
@@ -86,6 +91,12 @@ pub enum Msg {
     Capped(f32),
     /// A field the application strips everything but digits from.
     Digits(String),
+    /// The echo plugin answered.
+    Echoed(Box<Result<bridge::Everything, PluginError>>),
+    /// The echo plugin refused, as asked.
+    EchoRefused(Result<(), PluginError>),
+    /// The echo plugin's stream sent a number.
+    Counted(Result<i32, PluginError>),
 }
 
 /// The state of the gallery demo application.
@@ -115,6 +126,8 @@ pub struct GalleryApp {
     pub variable_items: Arc<Vec<String>>,
     /// Rows of the recycled-list demo, so the test can shrink the list.
     pub recycled_items: Arc<Vec<String>>,
+    /// What the plugin bridge page found.
+    pub bridge: bridge::Results,
     /// How many buttons inside recycled rows were pressed.
     pub recycled_taps: usize,
     /// A value shown inside every recycled row, to prove rebinds pick up state.
@@ -153,6 +166,7 @@ impl Default for GalleryApp {
             recycled_taps: 0,
             recycled_bumps: 0,
             recycled_items: Arc::new((1..=1000).map(|index| format!("Row {index}")).collect()),
+            bridge: bridge::Results::default(),
             recycled_notes: Arc::new(vec![String::new(); 200]),
             recycled_form_rows: Arc::new((0..200).collect()),
             refused: 0,
@@ -212,6 +226,7 @@ impl GalleryApp {
                             .on_click(Msg::Open(Demo::ListRecycledForm)),
                     )
                     .child(Button::new("Rejected input").on_click(Msg::Open(Demo::Rejected)))
+                    .child(Button::new("Plugin bridge").on_click(Msg::Open(Demo::Bridge)))
                     .child(caption(
                         "This list scrolls, so every demo stays reachable on small screens.",
                     )),
@@ -1006,6 +1021,7 @@ impl Component for GalleryApp {
             Demo::ListRecycled => self.list_recycled(),
             Demo::ListRecycledVariable => self.list_recycled_variable(),
             Demo::ListRecycledForm => self.list_recycled_form(),
+            Demo::Bridge => bridge::view(&self.bridge),
         }
     }
 
@@ -1016,7 +1032,14 @@ impl Component for GalleryApp {
                     self.count = 0;
                 }
                 self.demo = demo;
+                if demo == Demo::Bridge {
+                    self.bridge = bridge::Results::default();
+                    return bridge::calls();
+                }
             }
+            Msg::Echoed(answer) => self.bridge.echo = Some(bridge::check(*answer)),
+            Msg::EchoRefused(answer) => self.bridge.refuse = Some(bridge::refusal(answer)),
+            Msg::Counted(number) => self.bridge.count = Some(bridge::counted(number)),
             Msg::Back => self.demo = Demo::Gallery,
             Msg::CounterAdd => self.count += 1,
             Msg::CounterReset => self.count = 0,
@@ -1082,6 +1105,14 @@ impl App for GalleryApp {
     /// Back returns to the list; on the list the platform leaves the app.
     fn back(&self) -> Option<Msg> {
         (self.demo != Demo::Gallery).then_some(Msg::Back)
+    }
+
+    fn subscriptions(&self) -> Vec<Subscription<Msg>> {
+        if self.demo == Demo::Bridge {
+            vec![bridge::stream()]
+        } else {
+            Vec::new()
+        }
     }
 }
 

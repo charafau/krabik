@@ -333,6 +333,7 @@ pub(crate) struct Jni {
     pub(crate) slider: crate::android::widgets::slider::Handles,
     pub(crate) range_slider: crate::android::widgets::range_slider::Handles,
     pub(crate) native_view: crate::android::widgets::native_view::Handles,
+    pub(crate) plugins: crate::android::plugins::Handles,
     pub(crate) progress: crate::android::widgets::progress::Handles,
     pub(crate) container: crate::android::widgets::container::Handles,
     pub(crate) image: crate::android::widgets::image::Handles,
@@ -377,6 +378,7 @@ impl Jni {
                 env,
                 &widget_signature,
             )?,
+            plugins: crate::android::plugins::Handles::load(env)?,
             range_slider: crate::android::widgets::range_slider::Handles::load(
                 env,
                 &widget_signature,

@@ -36,6 +36,8 @@ kotlin {
 dependencies {
   // The framework's Android half (shared/android).
   implementation(project(":krabik-ui"))
+  // The plugins the Rust crate depends on; see krabik-plugins.settings.gradle.kts.
+  implementation(project(":krabik-plugins"))
 
   androidTestImplementation(libs.androidx.recyclerview)
   androidTestImplementation(libs.androidx.test.core)

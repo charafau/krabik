@@ -22,6 +22,19 @@ pub(crate) fn update_native_view(
     props: &NativeViewProps,
 ) -> JniResult<()> {
     let name = jcall!(env, env.new_string(&props.name))?;
+    if let Some(typed) = &props.typed {
+        let typed = typed.to_java(env)?;
+        let ids = jni_handles(env)?;
+        return ids.native_view.update_typed.call_void(
+            env,
+            &ids.native_view.class,
+            &[
+                JValue::Object(view),
+                JValue::Object(name.as_ref()),
+                JValue::Object(&typed),
+            ],
+        );
+    }
     let keys = string_array(
         env,
         props.props.iter().map(|(key, _)| key.as_str()).collect(),
@@ -69,6 +82,7 @@ pub(crate) struct Handles {
     pub(crate) class: Global<JClass<'static>>,
     pub(crate) create: StaticMethod,
     pub(crate) update: StaticMethod,
+    pub(crate) update_typed: StaticMethod,
 }
 
 impl Handles {
@@ -90,6 +104,13 @@ impl Handles {
                 &views,
                 "update",
                 "(Landroid/view/View;Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V",
+                VOID
+            ),
+            update_typed: static_method!(
+                env,
+                &views,
+                "updateTyped",
+                "(Landroid/view/View;Ljava/lang/String;Ljava/lang/Object;)V",
                 VOID
             ),
             class: views,

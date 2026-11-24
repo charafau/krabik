@@ -25,6 +25,10 @@ all = "warn"
 anyhow.workspace = true
 clap.workspace = true
 notify.workspace = true
+# Reads plugin APIs and writes their Kotlin and Swift sides; shared with the
+# `#[plugin]` macro so both read an API the same way.
+krabik-plugin-codegen = { path = "../krabik-ui-dsl/plugin-codegen" }
+serde_json = "1"
 
 [dev-dependencies]
 assert_cmd.workspace = true

@@ -79,6 +79,12 @@ impl<M> Widget<M> {
         self.raw
     }
 
+    /// The untyped description, for `__style_builder!` in other crates.
+    #[doc(hidden)]
+    pub fn __into_raw(self) -> RawWidget {
+        self.raw
+    }
+
     /// Changes the message type, so a child component's view can be placed
     /// inside its parent's:
     ///
@@ -141,6 +147,18 @@ pub struct RawWidget {
 }
 
 impl RawWidget {
+    /// The style, for `__style_builder!` in other crates.
+    #[doc(hidden)]
+    pub fn __style_mut(&mut self) -> &mut Style {
+        &mut self.style
+    }
+
+    /// The key, for `__style_builder!` in other crates.
+    #[doc(hidden)]
+    pub fn __key_mut(&mut self) -> &mut Option<Cow<'static, str>> {
+        &mut self.key
+    }
+
     /// Creates a container widget.
     pub(crate) fn container(kind: WidgetKind) -> Self {
         Self {
@@ -200,87 +218,93 @@ pub(crate) fn finish<M>(shell: RawWidget, built: impl Into<Widget<M>>) -> Widget
     Widget::from_raw(raw)
 }
 
-/// Adds the shared style builder methods to a component.
-macro_rules! style_builder {
+/// Adds the shared style builder methods to a component: a tuple struct
+/// whose first field is the [`RawWidget`] it builds.
+///
+/// Exported for the views `#[plugin]` generates in other crates; inside this
+/// crate it is `style_builder!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __style_builder {
     ($component:ident) => {
         /// A widget that sends no messages can be used as an untyped
         /// description directly, which is what the engine consumes.
-        impl From<$component<()>> for $crate::widget::RawWidget {
+        impl From<$component<()>> for $crate::ui::RawWidget {
             fn from(component: $component<()>) -> Self {
-                $crate::widget::Widget::from(component).into_raw()
+                $crate::ui::Widget::from(component).__into_raw()
             }
         }
 
         impl<M> $component<M> {
             /// Sets uniform padding.
             pub fn padding(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.padding = $crate::style::EdgeInsets::all(value.into_points());
+                self.0.__style_mut().padding = $crate::style::EdgeInsets::all(value.into_points());
                 self
             }
 
             /// Sets padding on each side.
             pub fn padding_each(mut self, value: $crate::style::EdgeInsets) -> Self {
-                self.0.style.padding = value;
+                self.0.__style_mut().padding = value;
                 self
             }
 
             /// Sets uniform margin.
             pub fn margin(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.margin = $crate::style::EdgeInsets::all(value.into_points());
+                self.0.__style_mut().margin = $crate::style::EdgeInsets::all(value.into_points());
                 self
             }
 
             /// Sets margin on each side.
             pub fn margin_each(mut self, value: $crate::style::EdgeInsets) -> Self {
-                self.0.style.margin = value;
+                self.0.__style_mut().margin = value;
                 self
             }
 
             /// Sets a fixed width in logical points.
             pub fn width(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.width = $crate::style::Length::Points(value.into_points());
+                self.0.__style_mut().width = $crate::style::Length::Points(value.into_points());
                 self
             }
 
             /// Sets the width as a fraction of the parent's width.
             pub fn width_percent(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.width = $crate::style::Length::Percent(value.into_points());
+                self.0.__style_mut().width = $crate::style::Length::Percent(value.into_points());
                 self
             }
 
             /// Sets a fixed height in logical points.
             pub fn height(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.height = $crate::style::Length::Points(value.into_points());
+                self.0.__style_mut().height = $crate::style::Length::Points(value.into_points());
                 self
             }
 
             /// Sets the height as a fraction of the parent's height.
             pub fn height_percent(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.height = $crate::style::Length::Percent(value.into_points());
+                self.0.__style_mut().height = $crate::style::Length::Percent(value.into_points());
                 self
             }
 
             /// Sets the smallest width the node may have.
             pub fn min_width(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.min_width = Some(value.into_points());
+                self.0.__style_mut().min_width = Some(value.into_points());
                 self
             }
 
             /// Sets the largest width the node may have.
             pub fn max_width(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.max_width = Some(value.into_points());
+                self.0.__style_mut().max_width = Some(value.into_points());
                 self
             }
 
             /// Sets the smallest height the node may have.
             pub fn min_height(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.min_height = Some(value.into_points());
+                self.0.__style_mut().min_height = Some(value.into_points());
                 self
             }
 
             /// Sets the largest height the node may have.
             pub fn max_height(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.max_height = Some(value.into_points());
+                self.0.__style_mut().max_height = Some(value.into_points());
                 self
             }
 
@@ -288,55 +312,55 @@ macro_rules! style_builder {
             /// [`Stack`]($crate::ui::Stack) it is a child of, on top of the
             /// stack's other children and without taking part in its size.
             pub fn positioned(mut self, inset: $crate::style::Inset) -> Self {
-                self.0.style.inset = Some(inset);
+                self.0.__style_mut().inset = Some(inset);
                 self
             }
 
             /// Sets the width-to-height ratio.
             pub fn aspect_ratio(mut self, ratio: f32) -> Self {
-                self.0.style.aspect_ratio = Some(ratio);
+                self.0.__style_mut().aspect_ratio = Some(ratio);
                 self
             }
 
             /// Lets the node grow into the remaining main-axis space.
             pub fn grow(mut self, value: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.grow = value.into_points();
+                self.0.__style_mut().grow = value.into_points();
                 self
             }
 
             /// Sets the cross-axis alignment of the node's children.
             pub fn align_items(mut self, value: $crate::style::Align) -> Self {
-                self.0.style.align_items = value;
+                self.0.__style_mut().align_items = value;
                 self
             }
 
             /// Sets the main-axis distribution of the node's children.
             pub fn justify_content(mut self, value: $crate::style::Justify) -> Self {
-                self.0.style.justify_content = value;
+                self.0.__style_mut().justify_content = value;
                 self
             }
 
             /// Sets the background color: an ARGB number or a [`Color`]($crate::style::Color).
             pub fn background(mut self, color: impl Into<$crate::style::Color>) -> Self {
-                self.0.style.background = Some(color.into());
+                self.0.__style_mut().background = Some(color.into());
                 self
             }
 
             /// Sets a two-color background gradient.
             pub fn gradient(mut self, gradient: $crate::style::Gradient) -> Self {
-                self.0.style.gradient = Some(gradient);
+                self.0.__style_mut().gradient = Some(gradient);
                 self
             }
 
             /// Rounds the corners of the node's background and border.
             pub fn corner_radius(mut self, radius: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.corner_radius = radius.into_points();
+                self.0.__style_mut().corner_radius = radius.into_points();
                 self
             }
 
             /// Rounds each corner of the node independently.
             pub fn corner_radii(mut self, radii: $crate::style::CornerRadii) -> Self {
-                self.0.style.corner_radii = Some(radii);
+                self.0.__style_mut().corner_radii = Some(radii);
                 self
             }
 
@@ -346,19 +370,20 @@ macro_rules! style_builder {
                 width: impl $crate::style::IntoPoints,
                 color: impl Into<$crate::style::Color>,
             ) -> Self {
-                self.0.style.border = Some($crate::style::Border::new(width.into_points(), color));
+                self.0.__style_mut().border =
+                    Some($crate::style::Border::new(width.into_points(), color));
                 self
             }
 
             /// Sets the opacity of the node and its children.
             pub fn opacity(mut self, opacity: f32) -> Self {
-                self.0.style.opacity = Some(opacity.clamp(0.0, 1.0));
+                self.0.__style_mut().opacity = Some(opacity.clamp(0.0, 1.0));
                 self
             }
 
             /// Raises the node above its siblings with a native shadow.
             pub fn elevation(mut self, elevation: impl $crate::style::IntoPoints) -> Self {
-                self.0.style.elevation = elevation.into_points().max(0.0);
+                self.0.__style_mut().elevation = elevation.into_points().max(0.0);
                 self
             }
 
@@ -366,58 +391,76 @@ macro_rules! style_builder {
             ///
             /// A duration of zero makes subsequent changes snap.
             pub fn animate(mut self, duration_ms: u32) -> Self {
-                self.0.style.animation = Some($crate::style::Animation::new(duration_ms));
+                self.0.__style_mut().animation = Some($crate::style::Animation::new(duration_ms));
                 self
             }
 
             /// Sets the full implicit animation.
             pub fn animation(mut self, animation: $crate::style::Animation) -> Self {
-                self.0.style.animation = Some(animation);
+                self.0.__style_mut().animation = Some(animation);
                 self
             }
 
             /// Replaces the timing curve, keeping the current duration.
             pub fn animation_curve(mut self, curve: $crate::style::AnimationCurve) -> Self {
-                let animation = self.0.style.animation.unwrap_or_default().curve(curve);
-                self.0.style.animation = Some(animation);
+                let animation = self
+                    .0
+                    .__style_mut()
+                    .animation
+                    .take()
+                    .unwrap_or_default()
+                    .curve(curve);
+                self.0.__style_mut().animation = Some(animation);
                 self
             }
 
             /// Fades and scales the node in when it is created.
             pub fn animate_enter(mut self, duration_ms: u32) -> Self {
-                self.0.style.enter = Some($crate::style::Transition::new(duration_ms));
+                self.0.__style_mut().enter = Some($crate::style::Transition::new(duration_ms));
                 self
             }
 
             /// Fades and scales the node out before it is removed.
             pub fn animate_exit(mut self, duration_ms: u32) -> Self {
-                self.0.style.exit = Some($crate::style::Transition::new(duration_ms));
+                self.0.__style_mut().exit = Some($crate::style::Transition::new(duration_ms));
                 self
             }
 
             /// Replaces the enter transition's timing curve.
             pub fn enter_curve(mut self, curve: $crate::style::AnimationCurve) -> Self {
-                let transition = self.0.style.enter.take().unwrap_or_default().curve(curve);
-                self.0.style.enter = Some(transition);
+                let transition = self
+                    .0
+                    .__style_mut()
+                    .enter
+                    .take()
+                    .unwrap_or_default()
+                    .curve(curve);
+                self.0.__style_mut().enter = Some(transition);
                 self
             }
 
             /// Replaces the exit transition's timing curve.
             pub fn exit_curve(mut self, curve: $crate::style::AnimationCurve) -> Self {
-                let transition = self.0.style.exit.take().unwrap_or_default().curve(curve);
-                self.0.style.exit = Some(transition);
+                let transition = self
+                    .0
+                    .__style_mut()
+                    .exit
+                    .take()
+                    .unwrap_or_default()
+                    .curve(curve);
+                self.0.__style_mut().exit = Some(transition);
                 self
             }
 
             /// Enables or disables interaction with the node.
             pub fn enabled(mut self, enabled: bool) -> Self {
-                self.0.style.enabled = Some(enabled);
+                self.0.__style_mut().enabled = Some(enabled);
                 self
             }
 
             /// Sets the label announced by accessibility services.
             pub fn accessibility_label(mut self, label: impl Into<String>) -> Self {
-                self.0.style.accessibility_label = Some(label.into());
+                self.0.__style_mut().accessibility_label = Some(label.into());
                 self
             }
 
@@ -429,7 +472,7 @@ macro_rules! style_builder {
             /// icon button above all. The node should not also react to a
             /// long press of its own.
             pub fn tooltip(mut self, text: impl Into<String>) -> Self {
-                self.0.style.tooltip = Some(text.into());
+                self.0.__style_mut().tooltip = Some(text.into());
                 self
             }
 
@@ -439,7 +482,7 @@ macro_rules! style_builder {
             /// Both static strings and owned `String`s are accepted, which lets
             /// list rows derive their key from the item they represent.
             pub fn key(mut self, key: impl Into<std::borrow::Cow<'static, str>>) -> Self {
-                self.0.key = Some(key.into());
+                *self.0.__key_mut() = Some(key.into());
                 self
             }
         }
@@ -511,7 +554,7 @@ impl RawWidget {
     }
 }
 
-pub(crate) use style_builder;
+pub(crate) use crate::__style_builder as style_builder;
 pub(crate) use text_builder;
 
 #[cfg(test)]

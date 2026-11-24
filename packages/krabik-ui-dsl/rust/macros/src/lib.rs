@@ -80,3 +80,30 @@ pub fn derive_widget(input: TokenStream) -> TokenStream {
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }
+
+/// Declares a plugin's API: the module's structs and enums cross the bridge,
+/// each trait becomes functions that call the plugin's native code, and each
+/// struct marked `#[view]` becomes a widget drawn by the plugin's native
+/// view.
+///
+/// ```ignore
+/// #[krabik_ui_dsl::plugin(channel = "krabik.permissions")]
+/// pub mod api {
+///     pub enum Permission { Camera }
+///     pub enum Status { Granted, Denied }
+///
+///     pub trait Permissions {
+///         fn request(permission: Permission) -> Status;
+///     }
+/// }
+/// ```
+///
+/// `krabik plugin generate` writes the Kotlin and Swift sides from the same
+/// module. See `docs/recipes/write-a-plugin.md`.
+#[proc_macro_attribute]
+pub fn plugin(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = syn::parse_macro_input!(item as syn::ItemMod);
+    krabik_plugin_codegen::expand(arguments.into(), module)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}

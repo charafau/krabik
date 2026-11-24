@@ -2,6 +2,9 @@
 # after changing it. The generated project is committed so the app builds
 # without XcodeGen.
 name: KrabikUiDslExample
+# The plugins the Rust crate depends on, linked by `krabik plugin sync`.
+include:
+  - krabik-plugins.yml
 options:
   bundleIdPrefix: com.example
   deploymentTarget:
@@ -44,6 +47,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.krabik-ui-dsl-example
         PRODUCT_NAME: KrabikUiDslExample
+        # The permissions plugin asks for the camera; the microphone is left
+        # undeclared on purpose, to show `NotDeclared`.
+        INFOPLIST_KEY_NSCameraUsageDescription: The showcase asks for the camera to show the permissions plugin.
         RUST_LIB: krabik_ui_dsl_example
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging.h
         LIBRARY_SEARCH_PATHS:

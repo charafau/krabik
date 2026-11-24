@@ -100,6 +100,14 @@ pub fn create_dsl_project(
 ) -> Result<()> {
     create_rust(name, package_prefix, root, dsl)?;
     create_android(name, package_prefix, root, dsl)?;
+    // The app starts without plugins; `krabik plugin sync` rewrites these
+    // files when it gains some. They exist from the start because the Gradle
+    // settings and project.yml include them.
+    fs::create_dir_all(root.join("ios"))?;
+    let linked = crate::plugin::link(root, &[], Some(&name.swift_type_name()));
+    for (path, content) in &linked.files {
+        write(&root.join(path), content)?;
+    }
     create_ios(name, package_prefix, root, dsl)?;
     Ok(())
 }
@@ -367,6 +375,9 @@ include(":app")
 // The framework's Android library, in a local krabik checkout.
 include(":krabik-ui")
 project(":krabik-ui").projectDir = file("{dsl}/shared/android")
+
+// The plugins the Rust crate depends on, linked by `krabik plugin sync`.
+apply(from = "krabik-plugins.settings.gradle.kts")
 "#
     )
 }
@@ -408,6 +419,8 @@ kotlin {{
 dependencies {{
   // The framework's Android half.
   implementation(project(":krabik-ui"))
+  // The plugins the Rust crate depends on; see krabik-plugins.settings.gradle.kts.
+  implementation(project(":krabik-plugins"))
 }}
 
 // Builds ../rust for Android and packages the library with the app.
@@ -513,6 +526,9 @@ fn project_yml(
         r#"# The Xcode project is generated from this file: `krabik run --platform ios`
 # does that, or run `xcodegen generate` here.
 name: {app}
+# The plugins the Rust crate depends on, linked by `krabik plugin sync`.
+include:
+  - krabik-plugins.yml
 options:
   bundleIdPrefix: {package_prefix}
   deploymentTarget:

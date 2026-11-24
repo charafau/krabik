@@ -3,6 +3,10 @@
 
 use std::sync::Arc;
 
+use krabik_permissions::{Permission, Permissions, Status};
+use krabik_rating::Rating;
+use krabik_ui_dsl::command::Command;
+use krabik_ui_dsl::plugin::PluginError;
 use krabik_ui_dsl::ui::{
     Align, Autocomplete, Avatar, Badge, Button, Card, Chip, Color, Column, Container, Divider,
     Dropdown, ExpansionTile, Grid, Icon, IconButton, Image, Inset, Justify, List, ListTile, Menu,
@@ -45,7 +49,12 @@ pub enum WidgetsMsg {
     Country(usize),
     Range(usize),
     Price((f32, f32)),
-    Stars(String),
+    Stars(i32),
+    CheckPermission(Permission),
+    AskPermission(Permission),
+    Permission(Permission, Result<Status, PluginError>),
+    OpenSettings,
+    SettingsOpened,
     Loaded(String),
     Video(String),
     ShowVideo,
@@ -105,7 +114,9 @@ pub(crate) struct WidgetsDemo {
     country: Option<usize>,
     range: usize,
     price: (f32, f32),
-    stars: u32,
+    stars: i32,
+    /// What the permissions plugin last answered.
+    permission: String,
     pages_loaded: u32,
     video: Option<&'static str>,
     entries: Arc<Vec<Entry>>,
@@ -139,6 +150,7 @@ impl WidgetsDemo {
             range: 0,
             price: (20.0, 80.0),
             stars: 2,
+            permission: "not asked yet".to_owned(),
             pages_loaded: 0,
             video: None,
             entries: Arc::new(entries()),
@@ -146,7 +158,7 @@ impl WidgetsDemo {
         }
     }
 
-    pub(crate) fn update(&mut self, message: WidgetsMsg) {
+    pub(crate) fn update(&mut self, message: WidgetsMsg) -> Command<WidgetsMsg> {
         match message {
             WidgetsMsg::Tapped => self.taps += 1,
             WidgetsMsg::Held => self.holds += 1,
@@ -169,7 +181,27 @@ impl WidgetsDemo {
             WidgetsMsg::Country(index) => self.country = Some(index),
             WidgetsMsg::Range(index) => self.range = index,
             WidgetsMsg::Price(price) => self.price = price,
-            WidgetsMsg::Stars(stars) => self.stars = stars.parse().unwrap_or(self.stars),
+            WidgetsMsg::Stars(stars) => self.stars = stars,
+            WidgetsMsg::CheckPermission(permission) => {
+                return Permissions::check(permission, move |status| {
+                    WidgetsMsg::Permission(permission, status)
+                });
+            }
+            WidgetsMsg::AskPermission(permission) => {
+                return Permissions::request(permission, move |status| {
+                    WidgetsMsg::Permission(permission, status)
+                });
+            }
+            WidgetsMsg::Permission(permission, status) => {
+                self.permission = match status {
+                    Ok(status) => format!("{permission:?} {status:?}"),
+                    Err(error) => format!("{permission:?} failed: {error}"),
+                };
+            }
+            WidgetsMsg::OpenSettings => {
+                return Permissions::open_settings(|_| WidgetsMsg::SettingsOpened);
+            }
+            WidgetsMsg::SettingsOpened => {}
             WidgetsMsg::Loaded(_) => self.pages_loaded += 1,
             WidgetsMsg::Video(state) => {
                 self.video = Some(if state == "playing" {
@@ -195,6 +227,7 @@ impl WidgetsDemo {
             }
             WidgetsMsg::ResetRows => self.entries = Arc::new(entries()),
         }
+        Command::none()
     }
 
     /// The content of a page, or `None` for a key this module does not own.
@@ -571,10 +604,9 @@ impl WidgetsDemo {
 
     fn native_views(&self) -> Vec<Widget<WidgetsMsg>> {
         let mut body: Vec<Widget<WidgetsMsg>> = vec![
-            caption("A star rating the example app makes in Kotlin and in Swift:").into(),
-            NativeView::new("rating")
-                .prop("stars", self.stars.to_string())
-                .on_event(WidgetsMsg::Stars)
+            caption("A star rating from a plugin, drawn by Kotlin and by Swift:").into(),
+            Rating::new(self.stars)
+                .on_changed(WidgetsMsg::Stars)
                 .width(240)
                 .height(56)
                 .into(),
@@ -582,7 +614,7 @@ impl WidgetsDemo {
                 .color(COLOR_ACCENT)
                 .into(),
             Button::outlined("One star")
-                .on_click(WidgetsMsg::Stars("1".into()))
+                .on_click(WidgetsMsg::Stars(1))
                 .into(),
             caption("The platform's web view, showing a page the app wrote:").into(),
             WebView::new(WEB_PAGE)
@@ -600,6 +632,29 @@ impl WidgetsDemo {
                 .height(24)
                 .background(COLOR_SURFACE)
                 .accessibility_label("Missing view")
+                .into(),
+            caption("A plugin without a view: the platform's permissions.").into(),
+            Wrap::new()
+                .spacing(8)
+                .run_spacing(8)
+                .child(
+                    Button::outlined("Camera status")
+                        .on_click(WidgetsMsg::CheckPermission(Permission::Camera)),
+                )
+                .child(
+                    Button::outlined("Ask for the camera")
+                        .on_click(WidgetsMsg::AskPermission(Permission::Camera)),
+                )
+                .child(
+                    // The example does not declare the microphone.
+                    Button::outlined("Ask for the microphone")
+                        .on_click(WidgetsMsg::AskPermission(Permission::Microphone)),
+                )
+                .child(Button::outlined("Open settings").on_click(WidgetsMsg::OpenSettings))
+                .width_percent(1.0)
+                .into(),
+            Text::new(format!("Permission: {}", self.permission))
+                .color(COLOR_ACCENT)
                 .into(),
         ];
         match self.video {

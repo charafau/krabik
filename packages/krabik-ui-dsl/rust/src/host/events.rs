@@ -5,8 +5,9 @@
 
 use crate::engine::tree::{NodeKind, UiNode};
 use crate::message::{Handler, Message};
+use crate::plugin::native::NativeObject;
 use crate::ui::{DatePickerValue, DateValue, TimeValue, snap_slider_value};
-use crate::widgets::LeafWidget;
+use crate::widgets::{LeafWidget, NativeEvent};
 
 /// A native event on one widget, before it is matched to an action.
 #[derive(Clone, Debug, PartialEq)]
@@ -33,8 +34,9 @@ pub(crate) enum NodeEvent {
     Select(usize),
     /// A picker chose a value, before clamping to the widget's range.
     Picker(DatePickerValue),
-    /// A view of the application's own sent a string.
-    Native(String),
+    /// A view of the application's own sent a value. `event` is empty for
+    /// a plain string event, and names the event of a plugin view.
+    Native { event: String, value: NativeObject },
     /// A scroll container moved to an offset in logical points.
     Scroll(f32),
     /// A scroll container or a list was pulled down to refresh.
@@ -52,6 +54,7 @@ pub(crate) struct Actions {
     pub long_press: Handler<()>,
     pub text: Handler<String>,
     pub native: Handler<String>,
+    pub native_named: Handler<NativeEvent>,
     pub submit: Handler<()>,
     pub focus: Handler<bool>,
     pub toggle: Handler<bool>,
@@ -117,7 +120,10 @@ impl Actions {
                 LeafWidget::RangeSlider(props) => {
                     actions.range = props.on_change.is_set().then(|| props.clone());
                 }
-                LeafWidget::NativeView(props) => actions.native = props.on_event.clone(),
+                LeafWidget::NativeView(props) => {
+                    actions.native = props.on_event.clone();
+                    actions.native_named = props.on_named_event.clone();
+                }
                 LeafWidget::TextField(props) => {
                     actions.text = props.on_change.clone();
                     actions.submit = props.on_submit.clone();
@@ -162,7 +168,21 @@ impl Actions {
             NodeEvent::LongPress => self.long_press.message(()),
             NodeEvent::Text(value) => self.text.message(value.clone()),
             NodeEvent::Submit => self.submit.message(()),
-            NodeEvent::Native(value) => self.native.message(value.clone()),
+            NodeEvent::Native { event, value } if event.is_empty() => {
+                match value.decode::<String>() {
+                    Ok(text) => self.native.message(text),
+                    Err(error) => {
+                        crate::log::error(&format!(
+                            "a native view sent a value that is not a string: {error}"
+                        ));
+                        None
+                    }
+                }
+            }
+            NodeEvent::Native { event, value } => self.native_named.message(NativeEvent {
+                name: event.clone(),
+                value: value.clone(),
+            }),
             NodeEvent::Focus { focused, .. } => self.focus.message(*focused),
             NodeEvent::Toggle(checked) => self.toggle.message(*checked),
             NodeEvent::Select(index) => {

@@ -320,6 +320,24 @@ final class GalleryUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Native UI DSL"].waitForExistence(timeout: 5))
     }
 
+    /// Values cross between Rust and a plugin's Swift as Objective-C
+    /// objects. The bridge page sends the echo plugin a value of every kind
+    /// the bridge carries and shows whether the same value came back.
+    func testPluginBridge() throws {
+        open("Plugin bridge")
+        // A struct with every field type, and unboxed arguments.
+        XCTAssertTrue(app.staticTexts["Echo: same"].waitForExistence(timeout: 10), bridgeLines())
+        // A failure the plugin reports, with its code and message.
+        XCTAssertTrue(app.staticTexts["Refuse: refused (not today)"].waitForExistence(timeout: 10), bridgeLines())
+        // A stream's events, sent from another thread.
+        XCTAssertTrue(app.staticTexts["Count: 3"].waitForExistence(timeout: 10), bridgeLines())
+    }
+
+    /// What the bridge page shows, for a failure's message.
+    private func bridgeLines() -> String {
+        app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
+    }
+
     private func open(_ title: String) {
         let button = app.buttons[title]
         XCTAssertTrue(button.waitForExistence(timeout: 5), "missing gallery entry \(title)")

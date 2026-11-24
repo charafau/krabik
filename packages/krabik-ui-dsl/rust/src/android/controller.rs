@@ -5,6 +5,7 @@ use crate::android::handles::{Method, VOID, class, get as jni_handles, method};
 use crate::android::host::AndroidState;
 use crate::host::{Actions, Controller, Host, HostKind, Platform};
 use crate::navigation::{Route, ScreenTransition};
+use crate::plugin::native::Invoke;
 use crate::presentation::Dialog;
 use crate::runtime::Runtime;
 use crate::scaffold::{Chrome, Snackbar};
@@ -24,6 +25,22 @@ impl Platform for Android {
     type Error = jni::errors::Error;
     type Host = AndroidState;
     type Controller = AndroidController;
+
+    fn invoke_plugin(env: &mut Env<'_>, call: u64, invoke: &dyn Invoke) -> Result<(), Self::Error> {
+        crate::android::plugins::invoke(env, call, invoke)
+    }
+
+    fn listen_plugin(
+        env: &mut Env<'_>,
+        stream: u64,
+        invoke: &dyn Invoke,
+    ) -> Result<(), Self::Error> {
+        crate::android::plugins::listen(env, stream, invoke)
+    }
+
+    fn cancel_plugin(env: &mut Env<'_>, stream: u64) -> Result<(), Self::Error> {
+        crate::android::plugins::cancel(env, stream)
+    }
 }
 
 impl Host<Android> for AndroidState {

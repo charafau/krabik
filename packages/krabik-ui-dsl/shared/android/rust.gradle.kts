@@ -279,15 +279,37 @@ fun registerRustBuildTask(name: String, buildProfile: String): TaskProvider<Buil
       dependencySources.from(
         fileTree(File(frameworkCrate, "src")),
         fileTree(File(frameworkCrate, "macros/src")),
+        fileTree(File(frameworkCrate, "../plugin-codegen/src")),
         File(frameworkCrate, "Cargo.toml"),
         File(frameworkCrate, "macros/Cargo.toml"),
       )
     }
+    // So are the plugin crates `krabik plugin sync` linked, one per line,
+    // relative to the Android project.
+    rootProject.file("krabik-plugins/crates.txt").takeIf { it.isFile }?.readLines()
+      ?.filter { it.isNotBlank() }
+      ?.map { rootProject.file(it.trim()) }
+      ?.forEach { plugin ->
+        dependencySources.from(fileTree(File(plugin, "src")), File(plugin, "Cargo.toml"))
+      }
     cargoToml.set(rustManifest)
     File(rustCrateDirectory, "build.rs").takeIf { it.isFile }?.let { buildScript.set(it) }
     File(rustCrateDirectory, "Cargo.lock").takeIf { it.isFile }?.let { cargoLock.set(it) }
     outputDirectory.set(layout.buildDirectory.dir("rustJniLibs/$buildProfile"))
   }
+
+// Plugins are linked by `krabik plugin sync`, which `krabik run` calls. A
+// build started another way after the dependencies changed may miss a plugin.
+run {
+  val linked = rootProject.file("krabik-plugins/build.gradle.kts")
+  val lock = File(rustCrateDirectory, "Cargo.lock")
+  if (linked.isFile && lock.isFile && lock.lastModified() > linked.lastModified()) {
+    logger.warn(
+      "warning: rust/Cargo.lock changed after the plugins were linked; " +
+        "run `krabik plugin sync` if the app gained or lost a plugin",
+    )
+  }
+}
 
 val rustBuildTasks = mapOf(
   "debug" to registerRustBuildTask("buildRustLibsDebug", "debug"),
