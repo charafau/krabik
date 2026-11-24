@@ -12,7 +12,7 @@ navigation root; `Msg::Open(key)` pushes a route and the platform's back action 
 screen is a `Scaffold` returned by `App::screen`: an app bar, a body and, on the Scaffold page, a
 floating action button, a drawer and a snackbar. Dialog and bottom-sheet examples use
 `App::dialog` and `App::sheet`. The palette is adaptive, so the app follows light and dark mode. The checklist screen is a child
-component, mapped into the showcase's messages with `Element::map`.
+component, mapped into the showcase's messages with `Widget::map`.
 
 Each host only installs the app factory at startup and then hosts the native session controller:
 

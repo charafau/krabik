@@ -2,9 +2,9 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::Handler;
 use crate::style::{Align, Color, EdgeInsets, Icon, Justify, Length};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Image, Row, Text};
 
 /// The background of a selected chip: the accent, mostly transparent.
@@ -23,7 +23,7 @@ const SELECTED: Color = Color::adaptive(0x3321_96F3, 0x4064_B5F6);
 /// application's: `on_tap` only reports the tap. Several chips in a
 /// [`Wrap`](crate::ui::Wrap) are how a choice of many is offered.
 pub struct Chip<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts,
 );
@@ -39,7 +39,7 @@ struct Parts {
 impl<M> Chip<M> {
     /// Creates a chip with the given label.
     pub fn new(label: impl Into<String>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.height = Length::Points(32.0);
         shell.style.corner_radius = 16.0;
         shell.style.padding = EdgeInsets::symmetric(12.0, 0.0);
@@ -84,7 +84,7 @@ impl<M: Clone + Send + Sync + 'static> Chip<M> {
     }
 }
 
-impl<M: 'static> From<Chip<M>> for Element<M> {
+impl<M: 'static> From<Chip<M>> for Widget<M> {
     fn from(component: Chip<M>) -> Self {
         let Chip(mut shell, _, parts) = component;
         // The look follows the state unless the application styled the chip.

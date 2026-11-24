@@ -2,16 +2,16 @@
 
 This chapter splits the Notes app into two components: the app itself and a *composer*, the part
 with the text field and the Add button. You will see a child component with its own message type,
-how `Element::map` places its view inside the parent's, and how the parent forwards messages in
+how `Widget::map` places its view inside the parent's, and how the parent forwards messages in
 `update`. The chapter ends with the question that matters more than the mechanics: when a
-component is worth it, and when a function that returns an `Element` is enough.
+component is worth it, and when a function that returns a `Widget` is enough.
 
 ## Two ways to split a view
 
 A `view` function grows. There are two tools for breaking it up, and they are not the same thing.
 
-**A view function** is any function that returns a widget or an `Element`. It has no state of its
-own; it turns its arguments into UI. You already have one: `note_row(note: &Note) -> Element<Msg>`.
+**A view function** is any function that returns a widget or a `Widget`. It has no state of its
+own; it turns its arguments into UI. You already have one: `note_row(note: &Note) -> Widget<Msg>`.
 It sends the *app's* messages (`Msg::Delete`), so it only makes sense inside this app.
 
 **A component** is a type that implements `Component`: it owns state, has its own message enum,
@@ -38,8 +38,8 @@ any `M`, and the caller's context decides. That lets every component in the app 
 helper. The showcase has exactly this function (`caption` in `example/rust/src/pages.rs`) and
 uses it from both the app and its checklist component.
 
-It returns `Text<M>`, the builder, not `Element<M>`. The caller can keep configuring it:
-`caption("...").grow(1)`. Return the builder when the result is one widget, and `Element<M>` when
+It returns `Text<M>`, the builder, not `Widget<M>`. The caller can keep configuring it:
+`caption("...").grow(1)`. Return the builder when the result is one widget, and `Widget<M>` when
 the function assembles several, as `note_row` does.
 
 ## The composer as a component
@@ -88,7 +88,7 @@ impl Component for Composer {
         Command::none()
     }
 
-    fn view(&self) -> Element<ComposerMsg> {
+    fn view(&self) -> Widget<ComposerMsg> {
         Row::new()
             .width_percent(1.0)
             .spacing(8)
@@ -112,14 +112,14 @@ impl Component for Composer {
 
 This is the same trait the app implements. There is no separate "child component" concept in the
 framework: a component is a struct with `update` and `view`, and the root one additionally
-implements `App`. Notice what the composer's `view` returns: `Element<ComposerMsg>`. Its widgets
+implements `App`. Notice what the composer's `view` returns: `Widget<ComposerMsg>`. Its widgets
 send *its* messages. It could be compiled and tested with no `NotesApp` in existence.
 
 Now that the button lives next to the draft, it can be disabled while there is nothing to add.
 That is a small improvement that would have been easy to write before too, but it is easier to
 *notice* when the state and the view that depend on each other sit in the same thirty lines.
 
-## Placing the child's view: `Element::map`
+## Placing the child's view: `Widget::map`
 
 The parent keeps the child in its state:
 
@@ -140,7 +140,7 @@ Column::new()
 ```
 
 This is a type error, and a useful one. The column is a `Column<Msg>`; it accepts children that
-send `Msg`. The composer's view is an `Element<ComposerMsg>`. If this compiled, a `ComposerMsg`
+send `Msg`. The composer's view is a `Widget<ComposerMsg>`. If this compiled, a `ComposerMsg`
 would arrive in `NotesApp::update`, which has no idea what to do with one.
 
 The fix has two halves. First, the parent's message type gets a variant that *wraps* the child's:
@@ -160,21 +160,21 @@ Second, the child's view is converted with `map`:
 .child(self.composer.view().map(Msg::Composer))
 ```
 
-`map` takes a function from the child's message to the parent's and returns an `Element<Msg>`.
+`map` takes a function from the child's message to the parent's and returns a `Widget<Msg>`.
 `Msg::Composer` is such a function, `fn(ComposerMsg) -> Msg`. From its definition in
-`rust/src/element.rs`:
+`rust/src/widget.rs`:
 
 ```rust,ignore
 /// Changes the message type, so a child component's view can be placed
 /// inside its parent's:
-pub fn map<N: 'static>(self, wrap: impl Fn(M) -> N + Send + Sync + 'static) -> Element<N>
+pub fn map<N: 'static>(self, wrap: impl Fn(M) -> N + Send + Sync + 'static) -> Widget<N>
 ```
 
-What it does is walk the child's element tree and wrap every handler in it: where a button would
+What it does is walk the child's widget tree and wrap every handler in it: where a button would
 have produced `ComposerMsg::Submit`, it now produces `Msg::Composer(ComposerMsg::Submit)`. Nothing
-else about the elements changes. The same applies to the rows a `List` inside the child will
+else about the widgets changes. The same applies to the rows a `List` inside the child will
 build later, when it scrolls; `ListProps::map_messages` wraps the row builder so future rows are
-mapped too. (The test `mapping_also_covers_rows_a_list_builds_later` in `rust/src/element.rs`
+mapped too. (The test `mapping_also_covers_rows_a_list_builds_later` in `rust/src/widget.rs`
 pins that down.)
 
 ```text
@@ -187,7 +187,7 @@ pins that down.)
    +-- Button                        +-- Button
          on_click: Submit                  on_click: Composer(Submit)
 
-   Element<ComposerMsg>              Element<Msg>
+   Widget<ComposerMsg>              Widget<Msg>
 ```
 
 ## Forwarding in `update`
@@ -306,7 +306,7 @@ use std::sync::Arc;
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::ui::{
-    Align, Button, Color, Column, EdgeInsets, Element, List, Row, Text, TextField,
+    Align, Button, Color, Column, EdgeInsets, Widget, List, Row, Text, TextField,
 };
 
 /// The height the list reserves for each note.
@@ -366,7 +366,7 @@ impl Component for Composer {
         Command::none()
     }
 
-    fn view(&self) -> Element<ComposerMsg> {
+    fn view(&self) -> Widget<ComposerMsg> {
         Row::new()
             .width_percent(1.0)
             .spacing(8)
@@ -457,7 +457,7 @@ impl Component for NotesApp {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(12)
@@ -481,7 +481,7 @@ impl App for NotesApp {}
 // ----- View functions -------------------------------------------------------
 
 /// One note in the list.
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     Row::new()
         .width_percent(1.0)
         .height(ROW_HEIGHT)
@@ -543,7 +543,7 @@ The second test sends the wrapped messages, exactly what the framework would del
 
 ## Where this lives
 
-- `rust/src/element.rs`: `Element::map`, `RawElement::map_messages`, and the two tests at the
+- `rust/src/widget.rs`: `Widget::map`, `RawWidget::map_messages`, and the two tests at the
   bottom of the file that show a child lifted into a parent.
 - `rust/src/message.rs`: `Handler::map`, the one place a handler is re-wrapped.
 - `rust/src/widgets/list.rs`: `ListProps::map_messages`, mapping for rows built later.

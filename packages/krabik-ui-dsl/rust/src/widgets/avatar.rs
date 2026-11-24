@@ -2,8 +2,8 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::style::{Align, Color, IntoPoints, Justify, Length};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Image, ImageScale, ImageSource, Text};
 
 /// A circle that shows a person: their picture, or their initials on a
@@ -16,7 +16,7 @@ use crate::widgets::{Container, Image, ImageScale, ImageSource, Text};
 ///
 /// It is 40 points across unless [`radius`](Self::radius) says otherwise.
 pub struct Avatar<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts,
 );
@@ -28,7 +28,7 @@ enum Parts {
 
 impl<M> Avatar<M> {
     fn with(parts: Parts) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.background = Some(Color::OUTLINE);
         shell.style.align_items = Align::Center;
         shell.style.justify_content = Justify::Center;
@@ -66,7 +66,7 @@ impl<M> Avatar<M> {
     }
 }
 
-impl<M: 'static> From<Avatar<M>> for Element<M> {
+impl<M: 'static> From<Avatar<M>> for Widget<M> {
     fn from(component: Avatar<M>) -> Self {
         let Avatar(shell, _, parts) = component;
         match parts {

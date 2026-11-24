@@ -3,9 +3,9 @@
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::Handler;
 use crate::style::{Align, Color, EdgeInsets, Icon, Justify};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Column, Container, Divider, Image, Row, Text};
 
 /// The numbered steps of a task, top to bottom, with the content of the
@@ -24,13 +24,13 @@ use crate::widgets::{Column, Container, Divider, Image, Row, Text};
 /// the application's state; put the buttons that move on into each step's
 /// content.
 pub struct Stepper<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts<M>,
 );
 
 struct Parts<M> {
-    steps: Vec<(String, RawElement)>,
+    steps: Vec<(String, RawWidget)>,
     current: usize,
     on_step: Option<Arc<dyn Fn(usize) -> M + Send + Sync>>,
 }
@@ -39,7 +39,7 @@ impl<M> Stepper<M> {
     /// Creates a stepper with no steps, at the first one.
     pub fn new() -> Self {
         Self(
-            RawElement::container(ElementKind::Column),
+            RawWidget::container(WidgetKind::Column),
             PhantomData,
             Parts {
                 steps: Vec::new(),
@@ -50,7 +50,7 @@ impl<M> Stepper<M> {
     }
 
     /// Appends a step: its title and what it shows while it is current.
-    pub fn step(mut self, title: impl Into<String>, content: impl Into<Element<M>>) -> Self {
+    pub fn step(mut self, title: impl Into<String>, content: impl Into<Widget<M>>) -> Self {
         self.2.steps.push((title.into(), content.into().into_raw()));
         self
     }
@@ -77,7 +77,7 @@ impl<M> Default for Stepper<M> {
 /// The side of the circle a step's number stands in.
 const MARK: f32 = 24.0;
 
-impl<M: 'static> From<Stepper<M>> for Element<M> {
+impl<M: 'static> From<Stepper<M>> for Widget<M> {
     fn from(component: Stepper<M>) -> Self {
         let Stepper(shell, _, parts) = component;
         let last = parts.steps.len().saturating_sub(1);
@@ -156,7 +156,7 @@ impl<M: 'static> From<Stepper<M>> for Element<M> {
                         })
                         .animate_enter(150)
                         .key("content")
-                        .child(Element::from_raw(content)),
+                        .child(Widget::from_raw(content)),
                 );
             }
             column = column.child(below);

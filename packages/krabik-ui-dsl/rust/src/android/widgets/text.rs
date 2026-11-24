@@ -5,8 +5,8 @@ use crate::android::widgets::Site;
 use crate::android::{COMPLEX_UNIT_SP, GRAVITY_CENTER_HORIZONTAL, GRAVITY_END, GRAVITY_START};
 use crate::tree::NodeKind;
 use crate::ui::{Font, FontWeight, TextAlign, TextProps};
+use crate::widgets::LeafWidget;
 use crate::widgets::TextRun;
-use crate::widgets::Widget;
 use jni::errors::Result as JniResult;
 use jni::objects::JObject;
 use jni::sys::jint;
@@ -202,7 +202,7 @@ pub(crate) fn update_text(env: &mut Env<'_>, view: &JObject<'_>, kind: &NodeKind
         &[JValue::Int(COMPLEX_UNIT_SP), JValue::Float(size)],
     )?;
     let runs = match kind {
-        NodeKind::Widget(Widget::Text(props)) => props.runs(),
+        NodeKind::Leaf(LeafWidget::Text(props)) => props.runs(),
         _ => Vec::new(),
     };
     apply_text(env, view, content, look, &runs)?;
@@ -211,7 +211,7 @@ pub(crate) fn update_text(env: &mut Env<'_>, view: &JObject<'_>, kind: &NodeKind
 
     apply_text_limits(env, view, text_limits(kind))?;
 
-    if let NodeKind::Widget(Widget::Text(props)) = kind {
+    if let NodeKind::Leaf(LeafWidget::Text(props)) = kind {
         let gravity = match props.align {
             TextAlign::Start => GRAVITY_START,
             TextAlign::Center => GRAVITY_CENTER_HORIZONTAL,
@@ -227,7 +227,7 @@ pub(crate) fn update_text(env: &mut Env<'_>, view: &JObject<'_>, kind: &NodeKind
 /// The line limit and truncation of a text-bearing node.
 pub(crate) fn text_limits(kind: &NodeKind) -> (Option<u32>, bool) {
     match kind {
-        NodeKind::Widget(Widget::Text(props)) => (props.max_lines, props.ellipsis),
+        NodeKind::Leaf(LeafWidget::Text(props)) => (props.max_lines, props.ellipsis),
         _ => (None, false),
     }
 }
@@ -276,13 +276,13 @@ pub(crate) fn apply_typeface(
 
 pub(crate) fn text_properties(kind: &NodeKind) -> Option<(&str, f32, u32, TextLook<'_>)> {
     match kind {
-        NodeKind::Widget(Widget::Text(props)) => Some((
+        NodeKind::Leaf(LeafWidget::Text(props)) => Some((
             &props.content,
             props.size,
             props.color.argb(),
             TextLook::of(props),
         )),
-        NodeKind::Widget(Widget::Button(props)) => Some((
+        NodeKind::Leaf(LeafWidget::Button(props)) => Some((
             &props.label,
             props.size,
             props.color.argb(),

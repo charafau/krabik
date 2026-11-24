@@ -1,7 +1,7 @@
 # The macros
 
 This chapter explains the three macros in the project: `#[derive(Widget)]`, which writes a
-widget's builder; `widgets!`, which declares the `Widget` enum from a table; and `view!`, which
+widget's builder; `widgets!`, which declares the `LeafWidget` enum from a table; and `view!`, which
 lets an app write a widget tree declaratively. For each it shows a real input and the full code
 it expands to, so that afterwards you can read `rust/macros/src/`, predict what any use of a
 macro produces, and know what the macros deliberately leave to hand-written code.
@@ -56,9 +56,9 @@ at the right place in the user's source.
 Every widget is two types. A *properties struct* (`SliderProps`) is the plain data the engine
 stores, compares and hands to the renderers. A *builder* (`Slider<M>`) is what an app writes:
 `Slider::new(0.5).min(0.0).on_change(Msg::Volume)`. The builder is generic over the app's message
-type `M`; the properties are not, because handlers are type-erased where an element enters the
+type `M`; the properties are not, because handlers are type-erased where a widget enters the
 engine. Writing the builder by hand means one constructor, one setter per property, one event
-method per handler, a conversion into `Element<M>`, and a trait implementation. All of it is
+method per handler, a conversion into `Widget<M>`, and a trait implementation. All of it is
 mechanical, and all of it must stay in step with the struct. The derive writes it from the struct.
 
 ### Attributes
@@ -68,7 +68,7 @@ On the struct, inside `#[widget(...)]` (`struct_config` in `rust/macros/src/widg
 | Option | Meaning |
 | --- | --- |
 | `name = Slider` | The builder type to generate. Required. |
-| `variant = Other` | The `Widget` enum variant, when it differs from `name`. |
+| `variant = Other` | The `LeafWidget` enum variant, when it differs from `name`. |
 | `about = "..."` | Doc comment for the builder type. |
 | `new = "..."` | Doc comment for the constructor. |
 | `text` | The widget shows text: add the shared `size`, `color` and `bold` setters. |
@@ -139,7 +139,7 @@ fn positive_step(step: f32) -> Option<f32> {
 
 Written out by hand from reading `expand` in `rust/macros/src/widget.rs`. The doc comments on the
 fields are copied onto the generated methods; they are shortened here. `ACCESS` stands for the
-pattern `crate::element::ElementKind::Widget(crate::widgets::Widget::Slider(props))`, which every
+pattern `crate::widget::WidgetKind::Leaf(crate::widgets::LeafWidget::Slider(props))`, which every
 setter repeats in full.
 
 ```rust,ignore
@@ -161,7 +161,7 @@ impl SliderProps {
 // 2. The builder type.
 #[doc = "A native slider."]
 pub struct Slider<M = ()>(
-    pub(crate) crate::element::RawElement,
+    pub(crate) crate::widget::RawWidget,
     pub(crate) ::core::marker::PhantomData<fn() -> M>,
 );
 
@@ -169,8 +169,8 @@ impl<M> Slider<M> {
     #[doc = "Creates a slider with the given value and the default range `0..=1`."]
     pub fn new(value: f32) -> Self {
         Self(
-            crate::element::RawElement::leaf(crate::element::ElementKind::Widget(
-                crate::widgets::Widget::Slider(SliderProps::new(value)),
+            crate::widget::RawWidget::leaf(crate::widget::WidgetKind::Leaf(
+                crate::widgets::LeafWidget::Slider(SliderProps::new(value)),
             )),
             ::core::marker::PhantomData,
         )
@@ -223,17 +223,17 @@ impl<M> Slider<M> {
     }
 }
 
-// 3. Conversion into the typed element an app's `view` returns.
-impl<M> From<Slider<M>> for crate::element::Element<M> {
+// 3. Conversion into the typed widget an app's `view` returns.
+impl<M> From<Slider<M>> for crate::widget::Widget<M> {
     fn from(component: Slider<M>) -> Self {
-        crate::element::Element::from_raw(component.0)
+        crate::widget::Widget::from_raw(component.0)
     }
 }
 
 // 4. The style setters every builder has (padding, width, background, ...).
-crate::element::style_builder!(Slider);
+crate::widget::style_builder!(Slider);
 
-// 5. What the `Widget` enum forwards to.
+// 5. What the `LeafWidget` enum forwards to.
 impl crate::widgets::WidgetProps for SliderProps {
     fn map_messages(&mut self, wrap: &crate::message::MessageMap) {
         let _ = wrap;
@@ -249,19 +249,19 @@ impl crate::widgets::WidgetProps for SliderProps {
 
 Reading the pieces:
 
-- **The builder is a newtype around `RawElement`.** `RawElement` is the untyped description the
+- **The builder is a newtype around `RawWidget`.** `RawWidget` is the untyped description the
   engine consumes. `PhantomData<fn() -> M>` records the message type without storing a value of
   it. The default `M = ()` lets a widget that sends no messages be written without a type
   annotation.
-- **Every setter matches on the element kind** (`if let ACCESS = &mut self.0.kind`). The builder
-  holds a general `RawElement`, so the setter has to reach inside it to the `SliderProps`. The
+- **Every setter matches on the widget kind** (`if let ACCESS = &mut self.0.kind`). The builder
+  holds a general `RawWidget`, so the setter has to reach inside it to the `SliderProps`. The
   pattern always matches for a builder created by `new`; the `if let` is there because the type
   system does not know that.
 - **`on_change` takes `impl Fn(f32) -> M`.** In an app, `Msg::Volume` (a tuple variant
   constructor) is such a function. `Handler::new` erases the type. A `Handler<()>` field, as on
   a button, generates the other shape: `pub fn on_click(mut self, message: M)` with
   `M: Clone + Send + Sync + 'static`, storing `Handler::new(move |()| message.clone())`.
-- **`map_messages`** lists every handler field. `Element::map` calls it to lift a child
+- **`map_messages`** lists every handler field. `Widget::map` calls it to lift a child
   component's messages into its parent's. Forgetting a handler here would make that widget's
   events vanish inside a mapped component, which is exactly the kind of omission a generated list
   prevents.
@@ -273,8 +273,8 @@ Reading the pieces:
 
 With `text` on the struct, two more things are generated: a `text_style` method in the
 `WidgetProps` impl that returns mutable references to the `size`, `color` and `weight` fields
-(which must exist with those names), and `crate::element::text_builder!(Name);`, a declarative
-macro in `rust/src/element.rs` that adds `size`, `color` and `bold` to the builder. `Text` uses
+(which must exist with those names), and `crate::widget::text_builder!(Name);`, a declarative
+macro in `rust/src/widget.rs` that adds `size`, `color` and `bold` to the builder. `Text` uses
 it; `Slider` does not, so its `color` setter comes from `set(into)` instead.
 
 The generated code refers to the framework through `crate::`. The derive is therefore usable only
@@ -296,7 +296,7 @@ field that is not an `Option`.
 does not say why. Two visible differences from the derived ones: `CheckProps` backs two builders
 (`Checkbox` and `RadioButton`), and the date picker has more than one constructor
 (`DatePicker::time`), neither of which the derive supports. The containers, the list, the pager
-and the scroll view are not `Widget` variants at all. So the hand-written `map_messages` and
+and the scroll view are not `LeafWidget` variants at all. So the hand-written `map_messages` and
 `resolve_colors` in those four files must still be kept complete by hand.
 
 ## The `widgets!` table
@@ -306,7 +306,7 @@ and the scroll view are not `Widget` variants at all. So the hand-written `map_m
 ```rust,ignore
 // rust/src/widgets/mod.rs
 // Tags must never be reused: they are part of a node's identity. The
-// containers in `ElementKind` use 1, 2, 3, 8, 9, 11 and 20.
+// containers in `WidgetKind` use 1, 2, 3, 8, 9, 11 and 20.
 widgets! {
     /// A run of text rendered by a native label.
     Text(TextProps) = 4,
@@ -326,7 +326,7 @@ produces:
 ```rust,ignore
 // what widgets! expands to (shortened to three variants)
 #[derive(Clone, Debug, PartialEq)]
-pub enum Widget {
+pub enum LeafWidget {
     /// A run of text rendered by a native label.
     Text(TextProps),
     /// A native button.
@@ -335,7 +335,7 @@ pub enum Widget {
     Slider(SliderProps),
 }
 
-impl Widget {
+impl LeafWidget {
     pub(crate) fn tag(&self) -> u64 {
         match self {
             Self::Text(_) => 4,
@@ -363,7 +363,7 @@ impl Widget {
 ```
 
 The point is `props` and `props_mut`. `map_messages`, `intrinsic_size`, `resolve_colors` and
-`text_style` on `Widget` are each one line that forwards through `props()` to the `WidgetProps`
+`text_style` on `LeafWidget` are each one line that forwards through `props()` to the `WidgetProps`
 trait. Without the table, each would be a `match` with one arm per widget, and adding a widget
 would mean editing four matches whose arms all say the same thing. With it, adding a widget is
 one line here.
@@ -450,7 +450,7 @@ A child that is not `if`, `for` or `match` could be a node (`Text("Hi")`) or ord
 // rust/macros/src/view.rs
 /// Builders are types, so their names are capitalized: `Text`, `ui::Column`,
 /// `DatePicker::time`. Anything else, such as `self.footer()` or `row(item)`,
-/// is ordinary Rust that produces an element.
+/// is ordinary Rust that produces a widget.
 fn starts_with_node(input: ParseStream) -> bool {
     let fork = input.fork();
     fork.call(Path::parse_mod_style).is_ok_and(|path| {
@@ -521,7 +521,7 @@ have:
 
 ```rust,ignore
 // rust/src/widgets/containers.rs
-pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
     self.0.children.push(child.into().into_raw());
     self
 }
@@ -562,7 +562,7 @@ view! {
 The expansion, formatted:
 
 ```rust,ignore
-::krabik_ui_dsl::ui::Element::from({
+::krabik_ui_dsl::ui::Widget::from({
     let mut __node = Column::new().padding(24).spacing(12);
     __node = __node.child(Text::new("Todo").size(30).color(COLOR_TEXT).bold());
     __node = __node.child(caption(&self.summary()));
@@ -591,13 +591,13 @@ The expansion, formatted:
 Things to notice:
 
 - `caption(...)` and `todo_row(row)` are lowercase, so they are embedded as written. They are
-  ordinary functions in the app that return a builder or an element.
+  ordinary functions in the app that return a builder or a widget.
 - `bold` comes after settings, so it is `.bold()`. `self.draft.clone()` comes before any setting,
   so it is the constructor argument.
 - `grow`, `padding` and `width_percent` are style setters from `style_builder!`; `placeholder`
   and `on_change` come from the derive. The macro neither knows nor cares which is which.
-- The whole thing is wrapped in `::krabik_ui_dsl::ui::Element::from(...)`, so `view!` always
-  yields an `Element`. The path is absolute so it works in any app. For the framework's own tests
+- The whole thing is wrapped in `::krabik_ui_dsl::ui::Widget::from(...)`, so `view!` always
+  yields a `Widget`. The path is absolute so it works in any app. For the framework's own tests
   to use the macro, `rust/src/lib.rs` contains `extern crate self as krabik_ui_dsl;`, which lets
   the crate refer to itself by that name.
 - Types are checked after expansion, by the ordinary compiler. A misspelled setting is reported
@@ -638,7 +638,7 @@ fn a_node_calls_new_then_its_settings() {
 }
 ```
 
-`expanded` strips the outer `Element::from( ... )` and returns the rest as a string. Both sides
+`expanded` strips the outer `Widget::from( ... )` and returns the rest as a string. Both sides
 go through the same token printer, so whitespace does not matter. The `view!` tests compare whole
 expansions against hand-written code; the derive's tests check that the output `contains` the
 important lines (the printer puts spaces between tokens, hence strings like `"pub struct Badge <
@@ -680,8 +680,8 @@ restructured to prevent.
   `constructor_argument`, and the tests.
 - `rust/macros/src/view.rs`: `Child`, `Node`, `starts_with_node`, `node_expression`,
   `child_statements`, and the tests.
-- `rust/src/widgets/mod.rs`: `widgets!`, `Widget`, `WidgetProps`, `IntrinsicSize`.
-- `rust/src/element.rs`: `style_builder!`, `text_builder!`.
+- `rust/src/widgets/mod.rs`: `widgets!`, `LeafWidget`, `WidgetProps`, `IntrinsicSize`.
+- `rust/src/widget.rs`: `style_builder!`, `text_builder!`.
 - `rust/src/widgets/slider.rs`: the worked example.
 - `example-todo-minimal/rust/src/lib.rs`: an app written with `view!`.
 

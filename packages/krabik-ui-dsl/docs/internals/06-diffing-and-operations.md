@@ -148,11 +148,11 @@ The comment says "a native widget cannot change class". But a node's kind tag is
 handled by cases 1 and pass 2: one removal, one creation. The test
 `changing_a_kind_replaces_the_widget` passes through that route.
 
-Also, the check compares `NodeKind` discriminants, and all widgets share the `NodeKind::Widget`
+Also, the check compares `NodeKind` discriminants, and all widgets share the `NodeKind::Leaf`
 variant, so it could not tell a text from a button anyway.
 
 The one situation where the same id carries a different `NodeKind` variant is a `List` that
-switches between windowed and recycled mode. Both come from `ElementKind::List` (tag 11) and so
+switches between windowed and recycled mode. Both come from `WidgetKind::List` (tag 11) and so
 have the same id, but one becomes `NodeKind::Scroll` and the other `NodeKind::Recycler`. Case 3
 exists for that. It is correct, and narrower than its comment suggests.
 

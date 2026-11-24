@@ -4,9 +4,9 @@
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::{Handler, MessageMap};
 use crate::style::{Align, Border, Color, EdgeInsets, Icon, Justify};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Image, Row, Text};
 
 /// One line of a menu, as the platform shows it.
@@ -152,7 +152,7 @@ impl<M: Clone + Send + Sync + 'static> Container<M> {
 impl<M> Container<M> {
     /// Sets the erased menu; for widgets that are built from a container.
     pub(crate) fn menu_props(mut self, menu: MenuProps) -> Self {
-        if let ElementKind::Container(props) = &mut self.0.kind {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
             props.menu = (!menu.items.is_empty()).then_some(menu);
         }
         self
@@ -170,7 +170,7 @@ impl<M> Container<M> {
 /// the icon; its text says what the button is for and is announced by a
 /// screen reader, as with [`IconButton`](crate::ui::IconButton).
 pub struct MenuButton<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     MenuButtonParts,
 );
@@ -185,7 +185,7 @@ struct MenuButtonParts {
 impl<M: Clone + Send + Sync + 'static> MenuButton<M> {
     /// Creates a button with a text that opens `menu`.
     pub fn new(label: impl Into<String>, menu: Menu<M>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.min_height = Some(44.0);
         shell.style.padding = EdgeInsets::symmetric(12.0, 0.0);
         shell.style.corner_radius = 8.0;
@@ -204,7 +204,7 @@ impl<M: Clone + Send + Sync + 'static> MenuButton<M> {
 
     /// Creates a button that is an icon and opens `menu`.
     pub fn icon(icon: Icon, label: impl Into<String>, menu: Menu<M>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.min_width = Some(44.0);
         shell.style.min_height = Some(44.0);
         shell.style.corner_radius = 22.0;
@@ -232,11 +232,11 @@ impl<M> MenuButton<M> {
     }
 }
 
-impl<M: 'static> From<MenuButton<M>> for Element<M> {
+impl<M: 'static> From<MenuButton<M>> for Widget<M> {
     fn from(component: MenuButton<M>) -> Self {
         let MenuButton(shell, _, parts) = component;
         let container = Container::<M>::new().menu_props(parts.menu);
-        let content: Element<M> = match (parts.label, parts.icon) {
+        let content: Widget<M> = match (parts.label, parts.icon) {
             (Some(label), _) => Row::new()
                 .spacing(4)
                 .align_items(Align::Center)
@@ -267,7 +267,7 @@ style_builder!(MenuButton);
 /// that was picked and the field shows whatever `selected` says. The menu
 /// marks the current option.
 pub struct Dropdown<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     DropdownParts<M>,
 );
@@ -282,7 +282,7 @@ struct DropdownParts<M> {
 impl<M> Dropdown<M> {
     /// Creates a dropdown over the given options, with none picked.
     pub fn new(options: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.min_height = Some(48.0);
         shell.style.min_width = Some(120.0);
         shell.style.padding = EdgeInsets {
@@ -326,7 +326,7 @@ impl<M> Dropdown<M> {
     }
 }
 
-impl<M: 'static> From<Dropdown<M>> for Element<M> {
+impl<M: 'static> From<Dropdown<M>> for Widget<M> {
     fn from(component: Dropdown<M>) -> Self {
         let Dropdown(shell, _, parts) = component;
         let selected = parts.selected.filter(|index| *index < parts.options.len());

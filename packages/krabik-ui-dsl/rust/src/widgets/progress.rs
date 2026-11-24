@@ -2,14 +2,14 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder};
 use crate::engine::geometry::Size;
 use crate::engine::measure::Measure;
 use crate::message::MessageMap;
 use crate::style::Color;
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 use crate::widgets::CONTROL_WIDTH;
 use crate::widgets::IntrinsicSize;
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 use crate::widgets::WidgetProps;
 
 /// Platform-independent properties of a progress indicator.
@@ -54,13 +54,13 @@ impl Default for SpinnerProps {
 }
 
 /// A native determinate progress indicator.
-pub struct ProgressIndicator<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct ProgressIndicator<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> ProgressIndicator<M> {
     /// Creates a determinate progress indicator with a fraction in `0.0..=1.0`.
     pub fn new(value: f32) -> Self {
         Self(
-            RawElement::leaf(ElementKind::Widget(Widget::Progress(ProgressProps::new(
+            RawWidget::leaf(WidgetKind::Leaf(LeafWidget::Progress(ProgressProps::new(
                 value.clamp(0.0, 1.0),
             )))),
             PhantomData,
@@ -70,7 +70,7 @@ impl<M> ProgressIndicator<M> {
     /// Creates an indeterminate progress spinner.
     pub fn indeterminate() -> Self {
         Self(
-            RawElement::leaf(ElementKind::Widget(Widget::Spinner(SpinnerProps::new()))),
+            RawWidget::leaf(WidgetKind::Leaf(LeafWidget::Spinner(SpinnerProps::new()))),
             PhantomData,
         )
     }
@@ -79,17 +79,17 @@ impl<M> ProgressIndicator<M> {
     pub fn color(mut self, color: impl Into<Color>) -> Self {
         let color = color.into();
         match &mut self.0.kind {
-            ElementKind::Widget(Widget::Progress(props)) => props.color = color,
-            ElementKind::Widget(Widget::Spinner(props)) => props.color = color,
+            WidgetKind::Leaf(LeafWidget::Progress(props)) => props.color = color,
+            WidgetKind::Leaf(LeafWidget::Spinner(props)) => props.color = color,
             _ => {}
         }
         self
     }
 }
 
-impl<M> From<ProgressIndicator<M>> for Element<M> {
+impl<M> From<ProgressIndicator<M>> for Widget<M> {
     fn from(component: ProgressIndicator<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 

@@ -56,7 +56,7 @@ impl Component for Counter {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         Column::new()
             .child(Text::new(self.count.to_string()))
             .child(Button::new("+1").on_click(Msg::Increment))
@@ -97,7 +97,7 @@ Below those, painting produces a fourth structure, the layer tree, which the eng
 ```text
   FLUTTER                                KRABIK-UI-DSL
 
-  Widget tree       (immutable,          Element<M> tree   (immutable, rebuilt
+  Widget tree       (immutable,          Widget<M> tree    (immutable, rebuilt
       |              rebuilt)                 |              from scratch, then dropped)
       v                                       v
   Element tree      (long-lived,         UiNode tree       (a value; the one from the
@@ -115,25 +115,25 @@ Below those, painting produces a fourth structure, the layer tree, which the eng
 
 | Flutter | Here | Notes |
 |---|---|---|
-| `Widget` | `Element<M>`, wrapping a `RawElement` | Same role. `M` is your message type. |
+| `Widget` | `Widget<M>`, wrapping a `RawWidget` | Same role and same name. `M` is your message type. |
 | `Element` | nothing | Replaced by a computed `NodeId`. See [section 4](#4-identity-and-keys). |
 | `State<T>` | nothing | State is in your app struct. |
 | `RenderObject` (layout half) | a Taffy node | Thrown away after each layout. |
 | `RenderObject` (paint and hit-test half) | the native view | Owned by the platform. |
 | Layer tree | nothing | The platform composites its own views. |
 
-The naming is a trap: **this framework's `Element` is Flutter's `Widget`**, not Flutter's
-`Element`.
+The names line up: **this framework's `Widget` is Flutter's `Widget`**, an immutable description.
+What Flutter calls an `Element` has no counterpart here.
 
 The description is a small struct:
 
 ```rust,ignore
-// rust/src/element.rs
-pub struct RawElement {
-    kind: ElementKind,
+// rust/src/widget.rs
+pub struct RawWidget {
+    kind: WidgetKind,
     style: Style,
     key: Option<Cow<'static, str>>,
-    children: Vec<RawElement>,
+    children: Vec<RawWidget>,
 }
 ```
 
@@ -212,7 +212,7 @@ Work is proportional to what was marked dirty, and it is spread over a frame.
 3. `update(&mut self, msg)` runs on your app struct.
 4. `Session::render_all` calls `view()` (or `screen(key)`, or `sheet()`) for **every** host.
 5. For each host, `Runtime::update` does:
-   - `tree::build`: `RawElement` to `UiNode`, computing ids;
+   - `tree::build`: `RawWidget` to `UiNode`, computing ids;
    - `tree::resolve_colors`: pick the light or dark value of each colour;
    - compare the new tree with the old one; if equal, skip the next step;
    - `layout::compute`: build a Taffy tree, run flexbox, collect a frame per node;
@@ -356,7 +356,7 @@ also called model–view–update:
 pub trait Component {
     type Msg: 'static;
     fn update(&mut self, msg: Self::Msg) -> Command<Self::Msg>;
-    fn view(&self) -> Element<Self::Msg>;
+    fn view(&self) -> Widget<Self::Msg>;
 }
 ```
 
@@ -397,7 +397,7 @@ self.counter.view().map(Msg::Counter)
 Msg::Counter(msg) => self.counter.update(msg).map(Msg::Counter),
 ```
 
-`Element::map` (`rust/src/element.rs`) wraps every handler in the child's subtree so the messages
+`Widget::map` (`rust/src/widget.rs`) wraps every handler in the child's subtree so the messages
 come out as the parent's type. This is the only composition mechanism for state. The parent
 always owns the child; nothing is created or destroyed by the framework as the tree changes shape.
 
@@ -473,8 +473,8 @@ is a `HashMap<NodeId, Rect>` of frames in logical points (dp on Android, points 
 | Model | per-widget protocol, box constraints | one flexbox pass |
 | `Column` / `Row` | `RenderFlex` | flex container; `Row` and `Column` exist with the same meaning |
 | `Expanded(flex: 1)` | parent data on the child | `.grow(1.0)` on the child |
-| `Padding` widget | its own render object | `.padding(…)` on any element |
-| `SizedBox`, `ConstrainedBox` | render objects | `.width(…)`, `.height(…)`, `.width_percent(…)`, `.min_width(…)`, `.max_width(…)` and the two for height, on the element |
+| `Padding` widget | its own render object | `.padding(…)` on any widget |
+| `SizedBox`, `ConstrainedBox` | render objects | `.width(…)`, `.height(…)`, `.width_percent(…)`, `.min_width(…)`, `.max_width(…)` and the two for height, on the widget |
 | `Stack` / `Positioned` | `RenderStack` | `Stack` lays its children over each other in one box; `.positioned(Inset::new().top(8).right(8))` holds a child at distances from its edges |
 | `Wrap` | `RenderWrap` | `Wrap`, a row with flexbox wrapping |
 | `GridView` | slivers | `Grid`, a `List` whose rows are lines of equal cells |
@@ -837,7 +837,7 @@ engine never touches a view, only ids, so the whole pipeline in
 ## Where this lives
 
 - `rust/src/app.rs`: `Component` and `App`, the two traits an application implements.
-- `rust/src/element.rs`: `Element<M>`, `RawElement`, `Element::map`.
+- `rust/src/widget.rs`: `Widget<M>`, `RawWidget`, `Widget::map`.
 - `rust/src/message.rs`: `Handler<A>` and why handlers compare by presence.
 - `rust/src/engine/tree.rs`: `UiNode`, `node_id`, list windowing, colour resolution.
 - `rust/src/engine/layout.rs`, `rust/src/engine/measure.rs`: Taffy and the `Measure` trait.

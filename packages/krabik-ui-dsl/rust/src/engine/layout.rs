@@ -21,7 +21,7 @@ use crate::geometry::{Rect, Size};
 use crate::measure::Measure;
 use crate::tree::{self, NodeId, NodeKind, UiNode};
 use crate::ui::{Align, Axis, Justify, Length};
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 
 /// The result of one layout pass.
 #[derive(Clone, Debug, Default)]
@@ -216,7 +216,7 @@ fn taffy_style(node: &UiNode, parent: Parent) -> TaffyStyle {
         min_size: TaffySize {
             width: match node.style.min_width {
                 Some(width) => margin(width),
-                None if pager_child || matches!(node.kind, NodeKind::Widget(Widget::Text(_))) => {
+                None if pager_child || matches!(node.kind, NodeKind::Leaf(LeafWidget::Text(_))) => {
                     margin(0.0)
                 }
                 None => LengthPercentageAuto::auto(),
@@ -371,7 +371,7 @@ fn content_size(
 
     match &node.kind {
         // An image is scaled from its natural size to fit the node's style.
-        NodeKind::Widget(widget @ Widget::Image(_)) => {
+        NodeKind::Leaf(widget @ LeafWidget::Image(_)) => {
             let natural = widget.intrinsic_size(max_width, measurer);
             if natural == Size::ZERO {
                 Size::ZERO
@@ -379,7 +379,7 @@ fn content_size(
                 image_content_size(node, natural, max_width)
             }
         }
-        NodeKind::Widget(widget) => widget.intrinsic_size(max_width, measurer),
+        NodeKind::Leaf(widget) => widget.intrinsic_size(max_width, measurer),
         // Containers are sized by their children.
         NodeKind::Root
         | NodeKind::Column
@@ -451,9 +451,9 @@ mod tests {
     use crate::measure::ApproximateMeasure;
     use crate::tree::ROOT_ID;
     use crate::ui::{
-        Button, Checkbox, Column, DatePicker, DatePickerMode, DateValue, EdgeInsets, Element,
-        Image, ImageSource, Pager, ProgressIndicator, RadioButton, RadioGroup, Row, ScrollView,
-        Slider, Spacer, Switch, TabBar, Text, TextField, TimeValue,
+        Button, Checkbox, Column, DatePicker, DatePickerMode, DateValue, EdgeInsets, Image,
+        ImageSource, Pager, ProgressIndicator, RadioButton, RadioGroup, Row, ScrollView, Slider,
+        Spacer, Switch, TabBar, Text, TextField, TimeValue, Widget,
     };
     use crate::ui::{Inset, Stack, Wrap};
     use crate::widgets::TextProps;
@@ -467,7 +467,7 @@ mod tests {
         }
     }
 
-    fn layout(element: Element, viewport: Size) -> HashMap<NodeId, Rect> {
+    fn layout(element: Widget, viewport: Size) -> HashMap<NodeId, Rect> {
         let tree = tree::build(&element);
         let frames = compute(&tree, viewport, &FixedMeasure).frames;
 
@@ -479,7 +479,7 @@ mod tests {
 
     #[test]
     fn column_padding_and_gap_are_applied() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .padding(10)
             .spacing(5)
             .width(200)
@@ -498,7 +498,7 @@ mod tests {
 
     #[test]
     fn column_children_are_stacked_with_padding_and_gap() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .padding(10)
             .spacing(5)
             .width(200)
@@ -518,7 +518,7 @@ mod tests {
 
     #[test]
     fn row_spacer_claims_the_remaining_space() {
-        let element: Element = Row::new()
+        let element: Widget = Row::new()
             .width(300)
             .child(Text::new("left"))
             .child(Spacer::new())
@@ -538,7 +538,7 @@ mod tests {
 
     #[test]
     fn percent_size_is_relative_to_the_parent() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .width(200)
             .child(Text::new("half").width_percent(0.5))
             .into();
@@ -551,7 +551,7 @@ mod tests {
 
     #[test]
     fn button_gets_an_intrinsic_size_around_its_label() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(Button::new("Ok"))
             .into();
@@ -566,7 +566,7 @@ mod tests {
 
     #[test]
     fn leaf_padding_is_added_to_its_intrinsic_size() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(Text::new("chip").padding_each(EdgeInsets::symmetric(10, 4)))
             .into();
@@ -591,7 +591,7 @@ mod tests {
             }
         }
 
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .padding(10)
             .width(200)
             .child(Text::new("long text").padding_each(EdgeInsets::symmetric(10, 4)))
@@ -627,7 +627,7 @@ mod tests {
 
     #[test]
     fn text_wraps_to_the_parent_content_width() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .padding(10)
             .width(200)
             .child(Text::new("long text"))
@@ -644,7 +644,7 @@ mod tests {
 
     #[test]
     fn overflowing_column_reports_its_content_height() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .width(100)
             .child(Text::new("one"))
             .child(Text::new("two"))
@@ -662,7 +662,7 @@ mod tests {
         for label in ["1", "2", "3", "4", "5", "6"] {
             scroll = scroll.child(Text::new(label));
         }
-        let element: Element = scroll.into();
+        let element: Widget = scroll.into();
 
         let tree = tree::build(&element);
         let result = compute(&tree, Size::new(300.0, 600.0), &FixedMeasure);
@@ -680,7 +680,7 @@ mod tests {
         for label in ["1", "2", "3", "4", "5"] {
             scroll = scroll.child(Text::new(label));
         }
-        let element: Element = scroll.into();
+        let element: Widget = scroll.into();
 
         let tree = tree::build(&element);
         let result = compute(&tree, Size::new(300.0, 600.0), &FixedMeasure);
@@ -701,7 +701,7 @@ mod tests {
         for label in ["1", "2", "3", "4", "5", "6"] {
             scroll = scroll.child(Text::new(label));
         }
-        let element: Element = scroll.into();
+        let element: Widget = scroll.into();
 
         let tree = tree::build(&element);
         let result = compute(&tree, Size::new(300.0, 600.0), &FixedMeasure);
@@ -722,7 +722,7 @@ mod tests {
 
     #[test]
     fn an_empty_text_field_is_measured_from_its_hint() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(TextField::new("").placeholder("hint"))
             .into();
@@ -735,7 +735,7 @@ mod tests {
 
     #[test]
     fn a_filled_text_field_is_measured_from_its_value() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(TextField::new("abc").placeholder("hint"))
             .into();
@@ -748,7 +748,7 @@ mod tests {
 
     #[test]
     fn images_use_their_explicit_size() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(
                 Image::new(ImageSource::asset("krabik.webp"))
@@ -768,7 +768,7 @@ mod tests {
 
     #[test]
     fn aspect_ratio_derives_the_missing_dimension() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(
                 Image::new(ImageSource::asset("krabik.webp"))
@@ -788,7 +788,7 @@ mod tests {
 
     #[test]
     fn a_single_line_text_field_never_wraps() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(TextField::new("aaaaaaaaaa").width(44))
             .into();
@@ -803,7 +803,7 @@ mod tests {
 
     #[test]
     fn a_multiline_text_field_wraps() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(TextField::new("aaaaaaaaaa").multiline(true).width(44))
             .into();
@@ -816,7 +816,7 @@ mod tests {
 
     #[test]
     fn a_switch_has_an_intrinsic_size() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(Switch::new(false))
             .into();
@@ -832,7 +832,7 @@ mod tests {
 
     #[test]
     fn an_explicit_size_overrides_the_switch_intrinsic_size() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(Switch::new(false).width(80).height(40))
             .into();
@@ -848,7 +848,7 @@ mod tests {
 
     #[test]
     fn new_controls_have_intrinsic_sizes() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .width(300)
             .align_items(Align::Start)
             .child(Checkbox::new("Wi-Fi", false))
@@ -914,7 +914,7 @@ mod tests {
     #[test]
     fn a_stack_puts_its_children_on_top_of_each_other() {
         // Sized by its largest child; every child fills it.
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(
                 Stack::new()
@@ -942,7 +942,7 @@ mod tests {
 
         // With an alignment the children keep their own size and are placed
         // on both axes.
-        let element: Element = Stack::new()
+        let element: Widget = Stack::new()
             .width(200)
             .height(100)
             .align_items(Align::Center)
@@ -960,7 +960,7 @@ mod tests {
 
     #[test]
     fn switches_and_assets_use_platform_intrinsic_sizes() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .width(600)
             .align_items(Align::Start)
             .child(Switch::new(false))
@@ -993,7 +993,7 @@ mod tests {
 
     #[test]
     fn a_platform_switch_shrinks_to_the_available_width() {
-        let element: Element = Row::new().width(60).child(Switch::new(false)).into();
+        let element: Widget = Row::new().width(60).child(Switch::new(false)).into();
         let tree = tree::build(&element);
         let frames = compute(&tree, Size::new(60.0, 100.0), &PlatformMeasure).frames;
 
@@ -1002,7 +1002,7 @@ mod tests {
 
     #[test]
     fn pager_pages_fill_the_viewport_side_by_side() {
-        let element: Element = Pager::new()
+        let element: Widget = Pager::new()
             .height(400)
             .child(Text::new("one"))
             .child(Text::new("two"))
@@ -1024,7 +1024,7 @@ mod tests {
 
     #[test]
     fn pickers_and_tab_bars_have_intrinsic_sizes() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .width(300)
             .align_items(Align::Start)
             .child(DatePicker::time(TimeValue::new(10, 30)))
@@ -1049,7 +1049,7 @@ mod tests {
 
     #[test]
     fn a_long_label_shrinks_beside_a_button() {
-        let element: Element = Row::new()
+        let element: Widget = Row::new()
             .width(300)
             .child(Text::new("wrapping text ".repeat(20)).grow(1.0))
             .child(Button::new("Tap"))
@@ -1072,7 +1072,7 @@ mod tests {
     #[test]
     fn a_wrapping_row_continues_on_the_next_line() {
         // Three 100-point children with a gap of 10 in 250 points: two fit.
-        let element: Element = Wrap::new()
+        let element: Widget = Wrap::new()
             .spacing(10)
             .run_spacing(4)
             .width(250)
@@ -1093,7 +1093,7 @@ mod tests {
 
     #[test]
     fn a_size_stays_between_its_minimum_and_maximum() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .align_items(Align::Start)
             .child(
                 Column::new()
@@ -1121,7 +1121,7 @@ mod tests {
 
     #[test]
     fn a_positioned_child_is_held_at_the_edges_of_its_stack() {
-        let element: Element = Stack::new()
+        let element: Widget = Stack::new()
             .width(100)
             .height(60)
             .child(Column::new())
@@ -1156,7 +1156,7 @@ mod tests {
     #[test]
     fn space_is_distributed_around_and_evenly() {
         let row = |justify| -> Vec<f32> {
-            let element: Element = Row::new()
+            let element: Widget = Row::new()
                 .width(100)
                 .justify_content(justify)
                 .child(Column::new().width(20).height(10))

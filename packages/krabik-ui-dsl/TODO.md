@@ -26,7 +26,7 @@ Application logic is fully decoupled from the renderer.
 - `rust/src/app.rs` defines the `App` trait:
   ```rust
   pub trait App: Send + 'static {
-      fn view(&self) -> Element;
+      fn view(&self) -> Widget;
       fn handle(&mut self, event: Event<'_>) -> bool;
   }
   ```
@@ -312,7 +312,7 @@ and a shuffled recycled list with row transitions; both UI suites assert them.
 [`List`](rust/src/ui.rs) (`List::new(items).item_height(..).buffer(..).key(..).row(..)`)
 expands during tree build into a native scroll container whose content is
 `[top spacer, visible rows, bottom spacer]`. Only the rows around the viewport
-become elements and native views; the spacers give the scroll extent the full
+become widgets and native views; the spacers give the scroll extent the full
 list height, so rows keep their absolute content position and native scrolling
 needs no repositioning when the window slides. `List::recycled()` uses a native
 recycler (`RecyclerView` on Android, `UICollectionView` on iOS) instead of this
@@ -520,7 +520,7 @@ list. Events borrow the action for the duration of the `handle` call, so the
 trait signature is unchanged and static actions stay allocation-free. The
 [`example/`](example/) checklist uses this for per-note delete buttons.
 
-Element keys are `Cow<'static, str>`, so a component can be keyed with a
+Widget keys are `Cow<'static, str>`, so a component can be keyed with a
 runtime string (for example an item id in a list) as well as a static one.
 Keys must be unique among siblings; a debug build asserts it, because two
 siblings with the same key would hash to the same node identifier.
@@ -529,9 +529,9 @@ siblings with the same key would hash to the same node identifier.
 
 - **Typed messages and components.** `Component { type Msg; update; view }` replaces string
   actions and `App::handle`. Widgets carry the message to send (`on_click`, `on_change`, …),
-  `Element::map` composes child components, and `App::back` returns the message for the system
+  `Widget::map` composes child components, and `App::back` returns the message for the system
   back action.
-- **One list of widgets.** `enum Widget` is shared by the description and the node tree and
+- **One list of widgets.** `enum LeafWidget` is shared by the description and the node tree and
   matched exhaustively everywhere, including both platform renderers. `widgets/<name>.rs` holds
   a widget's properties, builder and intrinsic size.
 - **One session.** `host/` holds the session and the event resolver shared by Android and iOS
@@ -554,7 +554,7 @@ siblings with the same key would hash to the same node identifier.
   `android/widgets` and `ios/widgets` module, with the widget's cached JNI handles; the Kotlin
   host controller is called through cached method ids.
 - **Proc macros.** `#[derive(Widget)]` generates a widget's builder, `widgets!` declares the
-  `Widget` enum from one table, and `view!` lets an app write a tree declaratively.
+  `LeafWidget` enum from one table, and `view!` lets an app write a tree declaratively.
 - **Dark theme.** `Color` carries a light and a dark value, resolved by the engine. Android
   themes are DayNight and the application survives the activity recreation a theme switch
   causes; iOS repaints on an appearance change.

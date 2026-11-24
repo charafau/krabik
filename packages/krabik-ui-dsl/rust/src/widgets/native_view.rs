@@ -5,11 +5,11 @@ use std::marker::PhantomData;
 
 use krabik_ui_dsl_macros::Widget;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder};
 use crate::engine::geometry::Size;
 use crate::engine::measure::Measure;
 use crate::message::Handler;
-use crate::widgets::{IntrinsicSize, Widget};
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
+use crate::widgets::{IntrinsicSize, LeafWidget};
 
 /// Platform-independent properties of a native view node.
 #[derive(Clone, Debug, PartialEq, Widget)]
@@ -32,7 +32,7 @@ impl<M> NativeView<M> {
     /// Tells the view a property. A later value for the same key replaces
     /// the earlier one.
     pub fn prop(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
-        if let ElementKind::Widget(Widget::NativeView(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::NativeView(props)) = &mut self.0.kind {
             let (key, value) = (key.into(), value.into());
             match props
                 .props
@@ -74,7 +74,7 @@ pub(crate) const WEB_VIEW: &str = "krabik.webview";
 ///
 /// An Android application needs the `INTERNET` permission in its manifest
 /// to load anything from the network.
-pub struct WebView<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct WebView<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> WebView<M> {
     /// Creates a web view that shows the page at `url`.
@@ -85,7 +85,7 @@ impl<M> WebView<M> {
 
     /// Turns JavaScript off; it is on unless this is called.
     pub fn without_javascript(mut self) -> Self {
-        if let ElementKind::Widget(Widget::NativeView(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::NativeView(props)) = &mut self.0.kind {
             props
                 .props
                 .push(("javascript".to_owned(), "false".to_owned()));
@@ -98,16 +98,16 @@ impl<M> WebView<M> {
     where
         M: 'static,
     {
-        if let ElementKind::Widget(Widget::NativeView(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::NativeView(props)) = &mut self.0.kind {
             props.on_event = Handler::new(message);
         }
         self
     }
 }
 
-impl<M> From<WebView<M>> for Element<M> {
+impl<M> From<WebView<M>> for Widget<M> {
     fn from(component: WebView<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
@@ -117,16 +117,16 @@ style_builder!(WebView);
 mod tests {
     use super::*;
 
-    fn props(element: &Element) -> &NativeViewProps {
+    fn props(element: &Widget) -> &NativeViewProps {
         match &element.kind {
-            ElementKind::Widget(Widget::NativeView(props)) => props,
+            WidgetKind::Leaf(LeafWidget::NativeView(props)) => props,
             _ => panic!("expected a native view"),
         }
     }
 
     #[test]
     fn a_native_view_carries_a_name_and_its_latest_properties() {
-        let element: Element = NativeView::new("video")
+        let element: Widget = NativeView::new("video")
             .prop("url", "a.mp4")
             .prop("muted", "true")
             .prop("url", "b.mp4")
@@ -145,10 +145,10 @@ mod tests {
 
     #[test]
     fn a_web_view_is_the_frameworks_own_native_view() {
-        let element: Element<String> = WebView::new("https://example.com")
+        let element: Widget<String> = WebView::new("https://example.com")
             .on_navigate(|url| url)
             .into();
-        let ElementKind::Widget(Widget::NativeView(props)) = &element.kind else {
+        let WidgetKind::Leaf(LeafWidget::NativeView(props)) = &element.kind else {
             panic!("expected a native view");
         };
         assert_eq!(props.name, WEB_VIEW);

@@ -192,7 +192,7 @@ use jni::EnvUnowned;
 use jni::objects::JObject;
 use krabik_ui_dsl::app::{{App, Component, set_app_factory}};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{{Button, Column, Element, Text}};
+use krabik_ui_dsl::ui::{{Button, Column, Widget, Text}};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -234,7 +234,7 @@ impl Component for Counter {{
         Command::none()
     }}
 
-    fn view(&self) -> Element<Msg> {{
+    fn view(&self) -> Widget<Msg> {{
         Column::new()
             .padding(24)
             .spacing(12)

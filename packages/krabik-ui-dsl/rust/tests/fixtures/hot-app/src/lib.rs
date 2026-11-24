@@ -2,7 +2,7 @@
 
 use krabik_ui_dsl::app::{App, Component};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{Button, Column, Element, Text};
+use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
 
 pub struct Counter {
     count: u32,
@@ -25,7 +25,7 @@ impl Component for Counter {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         let label = if cfg!(feature = "v2") { "Total" } else { "Count" };
         Column::new()
             .child(Text::new(format!("{label}: {}", self.count)))

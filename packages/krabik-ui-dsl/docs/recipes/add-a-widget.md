@@ -9,15 +9,15 @@ The `Stepper` does not exist in the repository. Every code block that shows it i
 `rust,ignore`, `kotlin` or `swift` and was written by tracing how the existing `Slider` is wired.
 Blocks that quote existing code name the file they come from.
 
-Background that this recipe does not repeat: what an `Element`, a `UiNode` and an `Op` are is in
+Background that this recipe does not repeat: what a `Widget`, a `UiNode` and an `Op` are is in
 [the engine chapters](../internals/README.md); how Rust reaches Kotlin and UIKit is in
 [the platform chapters](../platforms/README.md).
 
 ## What a leaf widget is
 
 A leaf widget is one native view with no children of its own. All leaf widgets are variants of one
-enum, `Widget`, declared by the `widgets!` table in `rust/src/widgets/mod.rs`. Containers (`Column`,
-`Row`, `ScrollView`, `Pager`, lists) are not in that enum; they are separate `ElementKind` and
+enum, `LeafWidget`, declared by the `widgets!` table in `rust/src/widgets/mod.rs`. Containers (`Column`,
+`Row`, `ScrollView`, `Pager`, lists) are not in that enum; they are separate `WidgetKind` and
 `NodeKind` variants and are a different, larger job.
 
 The path a widget takes through the code:
@@ -25,8 +25,8 @@ The path a widget takes through the code:
 ```text
  app code                 engine                       platform
  --------                 ------                       --------
- Stepper::new(3)   -->  Widget::Stepper(props)  -->  Op::Create / Op::Update
-   (builder from          inside NodeKind::Widget       |
+ Stepper::new(3)   -->  LeafWidget::Stepper(props) --> Op::Create / Op::Update
+   (builder from          inside NodeKind::Leaf         |
     #[derive(Widget)])    laid out with                 +--> android/widgets/stepper.rs
                           IntrinsicSize                 |      -> KrabikStepper.kt
                                                         +--> ios/widgets/stepper.rs
@@ -177,8 +177,8 @@ What the attributes do. The rules are in `rust/macros/src/widget.rs`; the summar
 `derive_widget` in `rust/macros/src/lib.rs` is the short version.
 
 - `#[widget(name = Stepper)]` names the generated builder struct `Stepper<M>` and, unless
-  `variant = ...` says otherwise, the `Widget` variant the builder constructs. The derive writes
-  `crate::widgets::Widget::Stepper(StepperProps::new(value))`, so the variant in step 2 must have
+  `variant = ...` says otherwise, the `LeafWidget` variant the builder constructs. The derive writes
+  `crate::widgets::LeafWidget::Stepper(StepperProps::new(value))`, so the variant in step 2 must have
   exactly this name.
 - `#[widget(arg)]` makes `value` the argument of `Stepper::new(value)`.
 - `#[widget(default = 0, set)]` gives the field its initial value and generates `.min(value)`.
@@ -191,7 +191,7 @@ What the attributes do. The rules are in `rust/macros/src/widget.rs`; the summar
 - `set(into)` on `color` makes the setter accept `impl Into<Color>`, so `0xFF00_897B` works.
 
 The derive also writes `impl WidgetProps for StepperProps`: `map_messages` (calls `.map(wrap)` on
-every `Handler` field, which is what makes `Element::map` work) and `resolve_colors` (calls
+every `Handler` field, which is what makes `Widget::map` work) and `resolve_colors` (calls
 `.resolve(scheme)` on every `Color` field, which is what makes dark mode work). And it invokes
 `style_builder!(Stepper)`, which adds `.padding()`, `.width()`, `.key()`, `.accessibility_label()`
 and the rest of the shared methods.
@@ -237,17 +237,17 @@ and one in the table:
     Stepper(StepperProps) = 28,
 ```
 
-The `widgets!` macro, defined a few lines above the table, expands each line into a `Widget`
+The `widgets!` macro, defined a few lines above the table, expands each line into a `LeafWidget`
 variant and into one arm of three matches: `tag`, `props` and `props_mut`. So the line is all the
 "registration" the engine needs: `intrinsic_size`, `map_messages`, `resolve_colors` and
-`text_style` on `Widget` all forward through `props()`.
+`text_style` on `LeafWidget` all forward through `props()`.
 
 **The tag rule.** The comment above the table reads:
 
 ```rust,ignore
 // rust/src/widgets/mod.rs
 // Tags must never be reused: they are part of a node's identity. The
-// containers in `ElementKind` use 1, 2, 3, 8, 9, 11 and 20 to 24.
+// containers in `WidgetKind` use 1, 2, 3, 8, 9, 11 and 20 to 24.
 ```
 
 The tag is mixed into every node id (`node_id` in `rust/src/engine/tree.rs` hashes the parent id,
@@ -255,7 +255,7 @@ the tag, and the key or index). The widgets use 4 to 7, 10, 12 to 19, 25 and 27.
 28. Why uniqueness matters: if two variants shared a tag, replacing one with the other at the same
 position would keep the same node id. The diff in `rust/src/engine/render.rs` decides "replace"
 versus "update" by comparing `std::mem::discriminant` of the `NodeKind`, and every widget is the
-same `NodeKind::Widget`, so it would emit an `Op::Update` carrying stepper properties for a view
+same `NodeKind::Leaf`, so it would emit an `Op::Update` carrying stepper properties for a view
 that is a slider. Android would then call `KrabikStepper.configure` on a `KrabikSeekBar`. The
 test `every_widget_tag_is_unique` in `rust/src/widgets/mod.rs` fails if a tag is reused, so run
 the unit tests after adding the line.
@@ -271,7 +271,7 @@ syntax, so `Stepper(self.quantity, min: 1, on_change: Msg::Quantity)` expands to
 You get one error, of this shape:
 
 ```text
-error[E0004]: non-exhaustive patterns: `&Widget::Stepper(_)` not covered
+error[E0004]: non-exhaustive patterns: `&LeafWidget::Stepper(_)` not covered
   --> src/host/events.rs
 ```
 
@@ -315,7 +315,7 @@ Fill it in `Actions::of`. This is the arm the compiler asked for:
 
 ```rust,ignore
 // rust/src/host/events.rs, in `Actions::of`
-                Widget::Stepper(props) => {
+                LeafWidget::Stepper(props) => {
                     actions.step = props.on_change.is_set().then(|| StepperAction {
                         on_change: props.on_change.clone(),
                         min: props.min,
@@ -356,8 +356,8 @@ host runs.
 ## Step 4 to 10: Android
 
 Run the second command now. It reports two errors, both in `rust/src/android/widgets/mod.rs`:
-non-exhaustive patterns in `configure_view` (`&NodeKind::Widget(Widget::Stepper(_))` not covered)
-and in `create_widget` (`&Widget::Stepper(_)` not covered). Everything below exists to write those
+non-exhaustive patterns in `configure_view` (`&NodeKind::Leaf(LeafWidget::Stepper(_))` not covered)
+and in `create_widget` (`&LeafWidget::Stepper(_)` not covered). Everything below exists to write those
 two arms.
 
 ### Step 4: the class constant (`rust/src/android/mod.rs`)
@@ -464,10 +464,10 @@ use crate::android::widgets::stepper::update_stepper;
 pub(crate) mod stepper;
 
 // in `configure_view`
-        NodeKind::Widget(Widget::Stepper(props)) => update_stepper(env, view, props),
+        NodeKind::Leaf(LeafWidget::Stepper(props)) => update_stepper(env, view, props),
 
 // in `create_widget`
-        Widget::Stepper(_) => stepper::create(env, site),
+        LeafWidget::Stepper(_) => stepper::create(env, site),
 ```
 
 **Compiler at this point:** the match errors are gone and a new one appears in
@@ -649,7 +649,7 @@ implementation, or that `configure` has the signature the Rust string claims.
 ## Step 11 to 16: iOS
 
 Run the third command. Two errors, both in `rust/src/ios/widgets/mod.rs`: non-exhaustive patterns
-in `update_content` (`(&Widget::Stepper(_), _)` not covered) and in `IosState::create_widget`.
+in `update_content` (`(&LeafWidget::Stepper(_), _)` not covered) and in `IosState::create_widget`.
 
 ### Step 11: the feature list (`rust/Cargo.toml`)
 
@@ -779,16 +779,16 @@ use crate::ios::widgets::stepper::update_stepper;
 pub(crate) mod stepper;
 
 // in `update_content`, with the other pairs
-            (Widget::Stepper(props), Content::Stepper(stepper)) => update_stepper(stepper, props),
+            (LeafWidget::Stepper(props), Content::Stepper(stepper)) => update_stepper(stepper, props),
 
 // in `update_content`, in the "does not belong to this widget" arm
-                | Widget::Spinner(_)
-                | Widget::Stepper(_),
+                | LeafWidget::Spinner(_)
+                | LeafWidget::Stepper(_),
                 _,
             ) => {}
 
 // in `IosState::create_widget`
-            Widget::Stepper(_) => stepper::create(node, site),
+            LeafWidget::Stepper(_) => stepper::create(node, site),
 ```
 
 `update_content` matches on the pair `(widget, content)`. The first new arm handles the pair that
@@ -808,11 +808,11 @@ accessibility label:
         // individually reachable by accessibility services. A text field is
         // already exposed by UIKit as an editable element; forcing the flag
         // would turn it into a plain labelled view.
-        if !matches!(node.kind, NodeKind::Widget(Widget::TextField(_))) {
+        if !matches!(node.kind, NodeKind::Leaf(LeafWidget::TextField(_))) {
             view.setIsAccessibilityElement(
                 !matches!(
                     node.kind,
-                    NodeKind::Widget(Widget::RadioGroup(_)) | NodeKind::Widget(Widget::TabBar(_))
+                    NodeKind::Leaf(LeafWidget::RadioGroup(_)) | NodeKind::Leaf(LeafWidget::TabBar(_))
                 ),
                 mtm,
             );
@@ -821,20 +821,20 @@ accessibility label:
 
 A stepper with `.accessibility_label("Quantity")` would become one opaque element, and neither
 VoiceOver nor XCUITest could reach its minus and plus halves. Add
-`| NodeKind::Widget(Widget::Stepper(_))` to that `matches!`. Nothing forces you to: it is a
+`| NodeKind::Leaf(LeafWidget::Stepper(_))` to that `matches!`. Nothing forces you to: it is a
 `matches!`, not an exhaustive `match`.
 
 **Compiler at this point:** the third command passes.
 
 ## What the compiler points at when you add the enum variant
 
-These are all the exhaustive matches on `Widget` in the crate (no `_ =>` arm), found by searching
-for `Widget::` across `rust/src`. Adding `Stepper(StepperProps) = 28` breaks each hand-written one.
+These are all the exhaustive matches on `LeafWidget` in the crate (no `_ =>` arm), found by searching
+for `LeafWidget::` across `rust/src`. Adding `Stepper(StepperProps) = 28` breaks each hand-written one.
 
 | Where | Function | Target that compiles it | What it is for |
 |---|---|---|---|
-| `rust/src/widgets/mod.rs` | `Widget::tag` | all | generated by `widgets!`; nothing to do |
-| `rust/src/widgets/mod.rs` | `Widget::props`, `props_mut` | all | generated; requires `StepperProps: WidgetProps` |
+| `rust/src/widgets/mod.rs` | `LeafWidget::tag` | all | generated by `widgets!`; nothing to do |
+| `rust/src/widgets/mod.rs` | `LeafWidget::props`, `props_mut` | all | generated; requires `StepperProps: WidgetProps` |
 | `rust/src/host/events.rs` | `Actions::of` | all | which events the widget reports |
 | `rust/src/android/widgets/mod.rs` | `configure_view` | Android | apply properties, on create and on update |
 | `rust/src/android/widgets/mod.rs` | `create_widget` | Android | construct the view |
@@ -863,8 +863,8 @@ A builder test in the `tests` module of `rust/src/ui.rs`, next to `slider_step_i
 ```rust,ignore
     #[test]
     fn stepper_keeps_its_range_and_a_positive_step() {
-        let element: Element = Stepper::new(3).min(1).max(9).step(0).into();
-        let ElementKind::Widget(Widget::Stepper(props)) = &element.kind else {
+        let element: Widget = Stepper::new(3).min(1).max(9).step(0).into();
+        let WidgetKind::Leaf(LeafWidget::Stepper(props)) = &element.kind else {
             panic!("expected stepper");
         };
         assert_eq!((props.value, props.min, props.max), (3, 1, 9));
@@ -885,7 +885,7 @@ An event test in the `tests` module of `rust/src/engine/runtime.rs`, next to
     #[test]
     fn steppers_report_clamped_values() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
-        let element: Element<i32> = Column::new()
+        let element: Widget<i32> = Column::new()
             .child(Stepper::new(3).max(5).on_change(|value| value))
             .into();
         runtime.update(&element, viewport());
@@ -897,7 +897,7 @@ An event test in the `tests` module of `rust/src/engine/runtime.rs`, next to
         assert_eq!(message.downcast_ref::<i32>(), Some(&5));
 
         // Without a handler the widget has no actions at all.
-        let silent: Element = Column::new().child(Stepper::new(3)).into();
+        let silent: Widget = Column::new().child(Stepper::new(3)).into();
         runtime.update(&silent, viewport());
         assert_eq!(actions(&runtime, stepper), Actions::default());
     }
@@ -929,7 +929,7 @@ string tables and the page itself:
 // home, in the "Values" group
                 ("Stepper", "page:stepper"),
 
-fn stepper_page(app: &ShowcaseApp) -> Element<Msg> {
+fn stepper_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Stepper",
         "A stepper changes a whole number one step at a time, inside its range.",
@@ -1024,10 +1024,10 @@ consequence is described in step 2. A unit test does check it (`every_widget_tag
 `rust/src/widgets/mod.rs`), so this one is caught by `cargo test`, not by `cargo check`.
 
 **The "does nothing" arms.** Two exhaustive matches have an arm that lists widgets and does
-nothing: `Widget::Text(_) | Widget::Progress(_) | Widget::Spinner(_) | Widget::Image(_) => {}` in
+nothing: `LeafWidget::Text(_) | LeafWidget::Progress(_) | LeafWidget::Spinner(_) | LeafWidget::Image(_) => {}` in
 `Actions::of`, and the content-mismatch arm in iOS `update_content`. Adding your variant to either
 list satisfies the compiler completely. In the first case the widget never reports an event. In
-the second, if you forget the real `(Widget::Stepper(props), Content::Stepper(stepper))` arm, iOS
+the second, if you forget the real `(LeafWidget::Stepper(props), Content::Stepper(stepper))` arm, iOS
 creates the widget correctly and then ignores every later change. That is precisely the bug the
 exhaustive match was introduced to prevent on Android, and on iOS it is one careless line away.
 
@@ -1062,7 +1062,7 @@ that package is covered without further work. A class you put in another package
 colour when the last segment of its type is `Color`, directly or inside an `Option` or a `Vec`.
 A type alias for `Color` is not recognised and is not resolved for dark mode, silently. A handler
 is recognised by the last path segment being `Handler`, so a type alias for a handler is not
-mapped by `Element::map`, silently. Spell the types the way the existing widgets do.
+mapped by `Widget::map`, silently. Spell the types the way the existing widgets do.
 
 **A field with no attribute.** A plain field that is not a `Handler` is initialised with
 `Default::default()` and gets no setter. Forgetting `set` gives a property nobody can change.

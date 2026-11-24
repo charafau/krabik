@@ -3,9 +3,9 @@
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::Handler;
 use crate::style::{Align, Color, EdgeInsets, Icon, Justify, Length};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, IconButton, Image, ImeAction, Row, TextField};
 
 /// A rounded text field for searching: a magnifying glass, the text, and a
@@ -21,7 +21,7 @@ use crate::widgets::{Container, IconButton, Image, ImeAction, Row, TextField};
 /// The clear button reports an empty text through `on_change`. The
 /// keyboard's action key is "Search".
 pub struct SearchBar<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts<M>,
 );
@@ -36,7 +36,7 @@ struct Parts<M> {
 impl<M> SearchBar<M> {
     /// Creates a search bar that shows `value`.
     pub fn new(value: impl Into<String>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.height = Length::Points(48.0);
         shell.style.corner_radius = 24.0;
         shell.style.background = Some(Color::SURFACE);
@@ -82,7 +82,7 @@ impl<M> SearchBar<M> {
     }
 }
 
-impl<M: Clone + Send + Sync + 'static> From<SearchBar<M>> for Element<M> {
+impl<M: Clone + Send + Sync + 'static> From<SearchBar<M>> for Widget<M> {
     fn from(component: SearchBar<M>) -> Self {
         let SearchBar(shell, _, parts) = component;
         let has_text = !parts.value.is_empty();
@@ -95,8 +95,8 @@ impl<M: Clone + Send + Sync + 'static> From<SearchBar<M>> for Element<M> {
             let on_change = Arc::clone(on_change);
             field = field.on_change(move |text| on_change(text));
         }
-        let mut field = Element::from(field).into_raw();
-        if let ElementKind::Widget(crate::widgets::Widget::TextField(props)) = &mut field.kind {
+        let mut field = Widget::from(field).into_raw();
+        if let WidgetKind::Leaf(crate::widgets::LeafWidget::TextField(props)) = &mut field.kind {
             props.on_submit = parts.on_submit;
         }
         let mut row = Row::<M>::new()
@@ -108,7 +108,7 @@ impl<M: Clone + Send + Sync + 'static> From<SearchBar<M>> for Element<M> {
                     .tint(Color::SECONDARY_TEXT)
                     .key("icon"),
             )
-            .child(Element::from_raw(field));
+            .child(Widget::from_raw(field));
         match parts.on_change {
             Some(on_change) if has_text => {
                 row = row.child(

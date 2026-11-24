@@ -13,7 +13,7 @@ use crate::ios::widgets::text_field::update_field;
 use crate::ios::{IosState, NodeId, ViewHandle};
 use crate::render::RenderNode;
 use crate::tree::NodeKind;
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 use objc2::MainThreadMarker;
 use objc2_core_foundation::CGPoint;
 
@@ -48,58 +48,60 @@ pub(crate) fn update_content(
     mtm: MainThreadMarker,
 ) {
     match &node.kind {
-        NodeKind::Widget(widget) => match (widget, content) {
-            (Widget::Text(props), Content::Label(label)) => update_label(label, props),
-            (Widget::TextField(props), Content::Field(field)) => update_field(field, props),
-            (Widget::Button(props), Content::Button(button)) => update_button(button, props),
-            (Widget::Switch(props), Content::Switch(switch)) => switch.setOn(props.checked),
+        NodeKind::Leaf(widget) => match (widget, content) {
+            (LeafWidget::Text(props), Content::Label(label)) => update_label(label, props),
+            (LeafWidget::TextField(props), Content::Field(field)) => update_field(field, props),
+            (LeafWidget::Button(props), Content::Button(button)) => update_button(button, props),
+            (LeafWidget::Switch(props), Content::Switch(switch)) => switch.setOn(props.checked),
             (
-                Widget::Checkbox(props) | Widget::RadioButton(props),
+                LeafWidget::Checkbox(props) | LeafWidget::RadioButton(props),
                 Content::Check { button, radio },
             ) => update_check(button, props, *radio),
             (
-                Widget::RadioGroup(props),
+                LeafWidget::RadioGroup(props),
                 Content::RadioGroup {
                     stack,
                     buttons,
                     labels,
                 },
             ) => update_radio_group(stack, buttons, labels, props, handle, host, node.id, mtm),
-            (Widget::DatePicker(props), Content::DatePicker(picker)) => {
+            (LeafWidget::DatePicker(props), Content::DatePicker(picker)) => {
                 update_date_picker(picker, props);
             }
-            (Widget::TabBar(props), Content::TabBar(control)) => update_tab_bar(control, props),
-            (Widget::Slider(props), Content::Slider(slider)) => update_slider(slider, props),
-            (Widget::NativeView(props), Content::NativeView(view)) => {
+            (LeafWidget::TabBar(props), Content::TabBar(control)) => update_tab_bar(control, props),
+            (LeafWidget::Slider(props), Content::Slider(slider)) => update_slider(slider, props),
+            (LeafWidget::NativeView(props), Content::NativeView(view)) => {
                 native_view::update_native_view(view, props)
             }
-            (Widget::RangeSlider(props), Content::RangeSlider(slider)) => {
+            (LeafWidget::RangeSlider(props), Content::RangeSlider(slider)) => {
                 range_slider::update_range_slider(slider, props)
             }
-            (Widget::Progress(props), Content::Progress(progress)) => {
+            (LeafWidget::Progress(props), Content::Progress(progress)) => {
                 update_progress(progress, props);
             }
-            (Widget::Spinner(props), Content::Spinner(spinner)) => update_spinner(spinner, props),
+            (LeafWidget::Spinner(props), Content::Spinner(spinner)) => {
+                update_spinner(spinner, props)
+            }
             // Images are updated by `IosState::load_image`, which starts
             // downloads and therefore needs the state itself.
-            (Widget::Image(_), _) => {}
+            (LeafWidget::Image(_), _) => {}
             // The stored content does not belong to this widget: the node
             // changed kind, which the engine handles by recreating the view.
             // Each widget is named, so a new one needs an arm of its own
             // above before it can be listed here.
-            (Widget::Text(_), _)
-            | (Widget::TextField(_), _)
-            | (Widget::Button(_), _)
-            | (Widget::Switch(_), _)
-            | (Widget::Checkbox(_) | Widget::RadioButton(_), _)
-            | (Widget::RadioGroup(_), _)
-            | (Widget::DatePicker(_), _)
-            | (Widget::TabBar(_), _)
-            | (Widget::Slider(_), _)
-            | (Widget::RangeSlider(_), _)
-            | (Widget::NativeView(_), _)
-            | (Widget::Progress(_), _)
-            | (Widget::Spinner(_), _) => {}
+            (LeafWidget::Text(_), _)
+            | (LeafWidget::TextField(_), _)
+            | (LeafWidget::Button(_), _)
+            | (LeafWidget::Switch(_), _)
+            | (LeafWidget::Checkbox(_) | LeafWidget::RadioButton(_), _)
+            | (LeafWidget::RadioGroup(_), _)
+            | (LeafWidget::DatePicker(_), _)
+            | (LeafWidget::TabBar(_), _)
+            | (LeafWidget::Slider(_), _)
+            | (LeafWidget::RangeSlider(_), _)
+            | (LeafWidget::NativeView(_), _)
+            | (LeafWidget::Progress(_), _)
+            | (LeafWidget::Spinner(_), _) => {}
         },
         NodeKind::Pager(props) => {
             if let Content::Pager {
@@ -195,26 +197,26 @@ impl IosState {
     /// every creation, so creating and updating cannot drift apart.
     pub(crate) fn create_widget(
         &mut self,
-        widget: &Widget,
+        widget: &LeafWidget,
         node: &RenderNode,
         site: &Site,
     ) -> ViewHandle {
         match widget {
-            Widget::Text(_) => text::create(node, site),
-            Widget::Button(_) => button::create(node, site),
-            Widget::TextField(_) => text_field::create(node, site),
-            Widget::Switch(_) => switch::create(node, site),
-            Widget::Checkbox(_) => check::create(node, site, false),
-            Widget::RadioButton(_) => check::create(node, site, true),
-            Widget::RadioGroup(_) => radio_group::create(node, site),
-            Widget::TabBar(_) => tab_bar::create(node, site),
-            Widget::DatePicker(_) => date_picker::create(node, site),
-            Widget::Slider(_) => slider::create(node, site),
-            Widget::RangeSlider(_) => range_slider::create(node, site),
-            Widget::NativeView(_) => native_view::create(node, site),
-            Widget::Progress(_) => progress::create(node, site),
-            Widget::Spinner(_) => progress::create_spinner(node, site),
-            Widget::Image(props) => self.create_image(props, node, site.mtm),
+            LeafWidget::Text(_) => text::create(node, site),
+            LeafWidget::Button(_) => button::create(node, site),
+            LeafWidget::TextField(_) => text_field::create(node, site),
+            LeafWidget::Switch(_) => switch::create(node, site),
+            LeafWidget::Checkbox(_) => check::create(node, site, false),
+            LeafWidget::RadioButton(_) => check::create(node, site, true),
+            LeafWidget::RadioGroup(_) => radio_group::create(node, site),
+            LeafWidget::TabBar(_) => tab_bar::create(node, site),
+            LeafWidget::DatePicker(_) => date_picker::create(node, site),
+            LeafWidget::Slider(_) => slider::create(node, site),
+            LeafWidget::RangeSlider(_) => range_slider::create(node, site),
+            LeafWidget::NativeView(_) => native_view::create(node, site),
+            LeafWidget::Progress(_) => progress::create(node, site),
+            LeafWidget::Spinner(_) => progress::create_spinner(node, site),
+            LeafWidget::Image(props) => self.create_image(props, node, site.mtm),
         }
     }
 }

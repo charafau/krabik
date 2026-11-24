@@ -7,7 +7,7 @@ part that matches what you want to do.
 | If you want to… | Read |
 |---|---|
 | Build an app, step by step | [Part 1: Tutorial](tutorial/README.md) |
-| Understand the Rust engine: elements, tree, layout, diff, events | [Part 2a: How the engine works](internals/README.md) |
+| Understand the Rust engine: widgets, tree, layout, diff, events | [Part 2a: How the engine works](internals/README.md) |
 | Understand the Android and iOS halves, the build and the macros | [Part 2b: How the platforms work](platforms/README.md) |
 | Know why a decision was made, or what changed and when | [Part 3: Design](#part-3-design) |
 | Change the framework: add a widget, add chrome, test, debug | [Part 4: Recipes](recipes/README.md) |
@@ -40,7 +40,7 @@ and background work and timers. Every chapter ends with the complete code so far
 
 ## Part 2a: How the engine works
 
-A tour of everything under `rust/src/` that is not platform code: elements and typed messages,
+A tour of everything under `rust/src/` that is not platform code: widgets and typed messages,
 widgets, the node tree and stable identity, layout with Taffy, diffing into operations, the
 runtime, the session that both platforms share, and the commands and mailbox behind background
 work. [Index](internals/README.md).

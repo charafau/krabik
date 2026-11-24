@@ -1,9 +1,9 @@
-# 2. Elements and messages
+# 2. The Widget type and messages
 
-This chapter covers `rust/src/element.rs` and `rust/src/message.rs`: the data structure `view()`
+This chapter covers `rust/src/widget.rs` and `rust/src/message.rs`: the data structure `view()`
 returns, and how a typed message such as `Msg::Add` travels through code that does not know the
-type `Msg`. After reading it you will understand why `Element<M>` is generic but the engine is not,
-why two closures can be "equal", and how `Element::map` composes components.
+type `Msg`. After reading it you will understand why `Widget<M>` is generic but the engine is not,
+why two closures can be "equal", and how `Widget::map` composes components.
 
 One example runs through the chapter:
 
@@ -11,9 +11,9 @@ One example runs through the chapter:
 Button::new("+1").on_click(Msg::Add)
 ```
 
-## Two types for one thing: `Element<M>` and `RawElement`
+## Two types for one thing: `Widget<M>` and `RawWidget`
 
-An application's `view` returns `Element<Msg>`. The type parameter is what lets the compiler check
+An application's `view` returns `Widget<Msg>`. The type parameter is what lets the compiler check
 that every widget in the tree sends messages of the same type. But the engine, the session and both
 renderers must work for *any* application, and making all of them generic over `M` would duplicate
 their code for every message type and push a type parameter through every signature.
@@ -21,47 +21,47 @@ their code for every message type and push a type parameter through every signat
 So the typed part is a thin wrapper around an untyped description:
 
 ```rust,ignore
-// rust/src/element.rs
-pub struct Element<M = ()> {
-    raw: RawElement,
+// rust/src/widget.rs
+pub struct Widget<M = ()> {
+    raw: RawWidget,
     message: PhantomData<fn() -> M>,
 }
 
-pub struct RawElement {
-    pub(crate) kind: ElementKind,
+pub struct RawWidget {
+    pub(crate) kind: WidgetKind,
     pub(crate) style: Style,
     pub(crate) key: Option<Cow<'static, str>>,
-    pub(crate) children: Vec<RawElement>,
+    pub(crate) children: Vec<RawWidget>,
 }
 ```
 
-`Element<M>` stores no value of type `M`. `PhantomData<fn() -> M>` is a zero-sized marker that
+`Widget<M>` stores no value of type `M`. `PhantomData<fn() -> M>` is a zero-sized marker that
 makes the compiler treat the struct as if it produced `M` values. The `fn() -> M` form is chosen
-(over plain `PhantomData<M>`) so that `Element<M>` is `Send` and `Sync` whatever `M` is, and so the
-compiler does not assume the element owns an `M` that needs dropping.
+(over plain `PhantomData<M>`) so that `Widget<M>` is `Send` and `Sync` whatever `M` is, and so the
+compiler does not assume the widget owns an `M` that needs dropping.
 
-`RawElement` is the real data. It has four fields:
+`RawWidget` is the real data. It has four fields:
 
-- `kind`: what the element is (below).
-- `style`: layout and decoration shared by every element: padding, size, background, animation and
+- `kind`: what the widget is (below).
+- `style`: layout and decoration shared by every widget: padding, size, background, animation and
   so on (`Style` in `rust/src/style.rs`).
 - `key`: an optional identity among siblings. It is a `Cow<'static, str>` so that a literal
   (`.key("header")`) costs nothing and a computed `String` (`.key(item.id.to_string())`) also works.
-- `children`: nested elements, already raw.
+- `children`: nested widgets, already raw.
 
-Because the marker is the only difference, `Element<M>` implements `Deref<Target = RawElement>`.
-That is why tests can write `runtime.update(&element, viewport)` with an `Element` although
-`Runtime::update` takes `&RawElement`. `Clone`, `PartialEq` and `Debug` are implemented by hand so
+Because the marker is the only difference, `Widget<M>` implements `Deref<Target = RawWidget>`.
+That is why tests can write `runtime.update(&element, viewport)` with a `Widget` although
+`Runtime::update` takes `&RawWidget`. `Clone`, `PartialEq` and `Debug` are implemented by hand so
 they do not require `M: Clone` and so on; they forward to the raw value.
 
-The two crossings are `Element::from_raw` and `Element::into_raw`, both `pub(crate)`. Widgets call
-`from_raw` when they convert into an element. The application layer calls `into_raw` at exactly one
+The two crossings are `Widget::from_raw` and `Widget::into_raw`, both `pub(crate)`. Widgets call
+`from_raw` when they convert into a widget. The application layer calls `into_raw` at exactly one
 place per hook, in the blanket `AnyApp` implementation (chapter 9):
 
 ```rust,ignore
 // rust/src/app.rs
 impl<A: App> AnyApp for A {
-    fn view(&self) -> RawElement {
+    fn view(&self) -> RawWidget {
         Component::view(self).into_raw()
     }
     // ...
@@ -70,17 +70,17 @@ impl<A: App> AnyApp for A {
 
 Everything below that line is non-generic.
 
-## `ElementKind`
+## `WidgetKind`
 
 ```rust,ignore
-// rust/src/element.rs
-pub(crate) enum ElementKind {
+// rust/src/widget.rs
+pub(crate) enum WidgetKind {
     Column,
     Row,
     Spacer,
     Pager(PagerProps),
-    /// A leaf widget; see [`Widget`].
-    Widget(Widget),
+    /// A leaf widget; see [`LeafWidget`].
+    Leaf(LeafWidget),
     Scroll(ScrollProps),
     List(ListProps),
 }
@@ -88,7 +88,7 @@ pub(crate) enum ElementKind {
 
 There are two groups. `Column`, `Row`, `Spacer`, `Pager`, `Scroll` and `List` are structural: they
 have children, or generate children, or exist only for layout. Everything else, every leaf that is
-drawn by one native view, is a `Widget` (chapter 3). The split matters because the engine treats
+drawn by one native view, is a `LeafWidget` (chapter 3). The split matters because the engine treats
 the structural kinds individually (a list is expanded, a scroll container reports a content size, a
 pager lays its children side by side), while all widgets go through the same code path and differ
 only in their properties.
@@ -96,14 +96,14 @@ only in their properties.
 Each kind has a numeric tag:
 
 ```rust,ignore
-// rust/src/element.rs
+// rust/src/widget.rs
 pub(crate) fn tag(&self) -> u64 {
     match self {
         Self::Column => 1,
         Self::Row => 2,
         Self::Spacer => 3,
         Self::Pager(_) => 20,
-        Self::Widget(widget) => widget.tag(),
+        Self::Leaf(widget) => widget.tag(),
         Self::Scroll(props) => match props.axis {
             Axis::Vertical => 8,
             Axis::Horizontal => 9,
@@ -113,7 +113,7 @@ pub(crate) fn tag(&self) -> u64 {
 }
 ```
 
-The tag is mixed into the node's identifier (chapter 4). Two elements at the same position but of
+The tag is mixed into the node's identifier (chapter 4). Two widgets at the same position but of
 different kinds therefore get different ids, and the diff sees "one removed, one created" instead
 of trying to update a label into a button. The scroll axis is part of the tag for the same reason:
 in the words of the comment on `tag`, "switching it rebuilds the subtree, because the native scroll
@@ -123,19 +123,19 @@ are taken.
 
 ## The builder macros
 
-Every widget builder is a tuple struct around a `RawElement`:
+Every widget builder is a tuple struct around a `RawWidget`:
 
 ```rust,ignore
 // what #[derive(Widget)] generates for Button, and what containers.rs writes by hand
-pub struct Button<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Button<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 ```
 
 All of them need the same thirty or so methods for padding, size, background and so on. These come
-from one declarative macro, `style_builder!`, defined in `element.rs`. It expands to an
+from one declarative macro, `style_builder!`, defined in `widget.rs`. It expands to an
 `impl<M> $component<M>` whose methods each set one field of `self.0.style` and return `self`:
 
 ```rust,ignore
-// rust/src/element.rs, inside style_builder!
+// rust/src/widget.rs, inside style_builder!
 pub fn padding(mut self, value: impl $crate::style::IntoPoints) -> Self {
     self.0.style.padding = $crate::style::EdgeInsets::all(value.into_points());
     self
@@ -150,23 +150,23 @@ pub fn padding(mut self, value: impl $crate::style::IntoPoints) -> Self {
 The macro also generates one conversion that is easy to miss:
 
 ```rust,ignore
-impl From<$component<()>> for $crate::element::RawElement { /* ... */ }
+impl From<$component<()>> for $crate::widget::RawWidget { /* ... */ }
 ```
 
 A widget whose message type is `()` (it sends nothing, or the caller does not care) converts
-straight into a `RawElement`. Engine tests use this to build trees without naming a message type.
+straight into a `RawWidget`. Engine tests use this to build trees without naming a message type.
 
 `text_builder!` is the second macro. It adds `size`, `color` and `bold` to widgets that show text.
 These cannot write to a fixed field, because each widget keeps its text properties in its own
 properties struct. So they go through a small indirection:
 
 ```rust,ignore
-// rust/src/element.rs
-impl RawElement {
+// rust/src/widget.rs
+impl RawWidget {
     fn text_style(&mut self) -> Option<crate::widgets::TextStyleMut<'_>> {
         match &mut self.kind {
-            ElementKind::Widget(widget) => widget.text_style(),
-            ElementKind::Column | ElementKind::Row | /* ... */ => None,
+            WidgetKind::Leaf(widget) => widget.text_style(),
+            WidgetKind::Column | WidgetKind::Row | /* ... */ => None,
         }
     }
 
@@ -184,7 +184,7 @@ hand out when it has them (chapter 3). The macros are exported with `pub(crate) 
 of the file so that widget modules and the derive's output can call them.
 
 Why declarative macros and not a trait with default methods? A trait would need every builder to
-expose its inner `RawElement` through a method, and callers would need the trait in scope to call
+expose its inner `RawWidget` through a method, and callers would need the trait in scope to call
 `.padding()`. Inherent methods need no import and show up directly in each builder's documentation.
 
 ## `Message`, `Handler<A>` and where the type is erased
@@ -218,8 +218,8 @@ pub(crate) fn new<M: 'static>(make: impl Fn(A) -> M + Send + Sync + 'static) -> 
 The closure passed in returns `M`. The closure stored returns `Box<dyn Any>`: it calls the first
 one and boxes the result. From here on nothing has a type parameter for the message.
 
-The function is behind an `Arc` for two reasons. Elements and nodes are cloned (the node tree
-clones each widget's properties out of the element, and `Actions::of` clones handlers out of the
+The function is behind an `Arc` for two reasons. Widgets and nodes are cloned (the node tree
+clones each widget's properties out of the widget, and `Actions::of` clones handlers out of the
 node), and cloning an `Arc` is a counter increment. And `Send + Sync` is required because an
 application may build its view on any thread.
 
@@ -228,9 +228,9 @@ The rest of the API is small:
 - `Handler::none()`: the widget does not report this event.
 - `is_set()`: whether there is a function.
 - `message(payload)`: call the function, if any. `pub(crate)`: only the session calls it.
-- `map(&MessageMap)`: wrap the function in another one (see `Element::map` below).
+- `map(&MessageMap)`: wrap the function in another one (see `Widget::map` below).
 
-### The trace, first half: from builder call to `RawElement`
+### The trace, first half: from builder call to `RawWidget`
 
 `Button::new("+1").on_click(Msg::Add)` runs these steps. The first two functions are generated by
 `#[derive(Widget)]` from `ButtonProps` in `rust/src/widgets/button.rs`.
@@ -239,8 +239,8 @@ The rest of the API is small:
    struct: `label: "+1".into()`, `on_click: Handler::none()`, `size: 16.0`, `color: Color::TEXT`,
    `weight: FontWeight::Normal`.
 2. It wraps the properties:
-   `Button(RawElement::leaf(ElementKind::Widget(Widget::Button(props))), PhantomData)`.
-   `RawElement::leaf` sets a default `Style`, no key and no children.
+   `Button(RawWidget::leaf(WidgetKind::Leaf(LeafWidget::Button(props))), PhantomData)`.
+   `RawWidget::leaf` sets a default `Style`, no key and no children.
 3. `.on_click(Msg::Add)` is the generated event method for a `Handler<()>` field. Because the
    payload is `()`, it takes a message value, not a function, and requires
    `M: Clone + Send + Sync + 'static`:
@@ -248,7 +248,7 @@ The rest of the API is small:
    ```rust,ignore
    // generated; see rust/macros/src/widget.rs
    pub fn on_click(mut self, message: M) -> Self {
-       if let ElementKind::Widget(Widget::Button(props)) = &mut self.0.kind {
+       if let WidgetKind::Leaf(LeafWidget::Button(props)) = &mut self.0.kind {
            props.on_click = crate::message::Handler::new(move |()| message.clone());
        }
        self
@@ -259,9 +259,9 @@ The rest of the API is small:
    unit events. Handlers with a payload (`TextField::on_change(Msg::Name)`) take a function
    `Fn(String) -> M` instead, and an enum variant with one field is such a function.
 4. When the button is passed to `.child(...)` or returned with `.into()`, the generated
-   `From<Button<M>> for Element<M>` calls `Element::from_raw(self.0)`.
+   `From<Button<M>> for Widget<M>` calls `Widget::from_raw(self.0)`.
 
-The result is a `RawElement` whose `kind` is `Widget(Button(ButtonProps { on_click: <set>, .. }))`.
+The result is a `RawWidget` whose `kind` is `Leaf(Button(ButtonProps { on_click: <set>, .. }))`.
 The `Msg` type is gone from every type signature; it survives only inside the closure.
 
 ### The trace, second half: from click to `update`
@@ -288,13 +288,13 @@ Later, the user presses the native button. The steps on the core side (chapter 8
    ```
 
 The downcast cannot fail in a correct program: the only way to put a handler into an
-`Element<A::Msg>` is through a builder method that takes `A::Msg`. If it did fail, the message is
+`Widget<A::Msg>` is through a builder method that takes `A::Msg`. If it did fail, the message is
 dropped silently. That is a deliberate choice of "ignore" over "panic", but it means a bug in the
 erasure code would show up as a button that does nothing, not as a crash.
 
 ## Why handlers compare equal by presence only
 
-`RawElement`, `Widget` and `UiNode` all derive `PartialEq`, and the diff relies on it: a node is
+`RawWidget`, `LeafWidget` and `UiNode` all derive `PartialEq`, and the diff relies on it: a node is
 updated only when `previous.kind != node.kind || previous.style != node.style`. Properties structs
 contain handlers, so `Handler` needs an `==`. Closures cannot be compared. The code picks the
 weakest useful definition:
@@ -325,13 +325,13 @@ the new closures. `Runtime::update` does that, and a test pins it down
 
 `Debug` for a handler prints `Handler(set)` or `Handler(none)`, for the same reason.
 
-## `Element::map` and `MessageMap`
+## `Widget::map` and `MessageMap`
 
 A child component has its own message type. To place its view inside a parent's, the child's
 messages must become the parent's:
 
 ```rust,ignore
-self.counter.view().map(Msg::Counter)   // Element<CounterMsg> -> Element<Msg>
+self.counter.view().map(Msg::Counter)   // Widget<CounterMsg> -> Widget<Msg>
 ```
 
 By this point the child's handlers are already erased; they return `Box<dyn Any>` holding a
@@ -339,8 +339,8 @@ By this point the child's handlers are already erased; they return `Box<dyn Any>
 converts and reboxes:
 
 ```rust,ignore
-// rust/src/element.rs
-pub fn map<N: 'static>(self, wrap: impl Fn(M) -> N + Send + Sync + 'static) -> Element<N>
+// rust/src/widget.rs
+pub fn map<N: 'static>(self, wrap: impl Fn(M) -> N + Send + Sync + 'static) -> Widget<N>
 where
     M: 'static,
 {
@@ -353,7 +353,7 @@ where
         }
     });
     raw.map_messages(&wrap);
-    Element::from_raw(raw)
+    Widget::from_raw(raw)
 }
 ```
 
@@ -370,16 +370,16 @@ pub(crate) fn map(&mut self, wrap: &MessageMap) {
 }
 ```
 
-The walk itself is in `RawElement::map_messages`:
+The walk itself is in `RawWidget::map_messages`:
 
 ```rust,ignore
-// rust/src/element.rs
+// rust/src/widget.rs
 pub(crate) fn map_messages(&mut self, wrap: &MessageMap) {
     match &mut self.kind {
-        ElementKind::Widget(widget) => widget.map_messages(wrap),
-        ElementKind::Pager(props) => props.on_select.map(wrap),
-        ElementKind::List(props) => props.map_messages(wrap),
-        ElementKind::Column | ElementKind::Row | ElementKind::Spacer | ElementKind::Scroll(_) => {}
+        WidgetKind::Leaf(widget) => widget.map_messages(wrap),
+        WidgetKind::Pager(props) => props.on_select.map(wrap),
+        WidgetKind::List(props) => props.map_messages(wrap),
+        WidgetKind::Column | WidgetKind::Row | WidgetKind::Spacer | WidgetKind::Scroll(_) => {}
     }
     for child in &mut self.children {
         child.map_messages(wrap);
@@ -389,36 +389,36 @@ pub(crate) fn map_messages(&mut self, wrap: &MessageMap) {
 
 Three details are worth noticing.
 
-**The match is exhaustive.** There is no `_ =>` arm. A new `ElementKind` that carries a handler
+**The match is exhaustive.** There is no `_ =>` arm. A new `WidgetKind` that carries a handler
 cannot be added without the compiler stopping here. For widgets the same guarantee comes from the
 `WidgetProps` trait: every widget must implement `map_messages` (chapter 3).
 
 **Lists are mapped lazily.** A list does not hold its rows; it holds a closure that builds a row on
 demand. `ListProps::map_messages` in `rust/src/widgets/list.rs` replaces that closure with one that
 builds the row and then maps it. So rows built long after `map` returned still produce the parent's
-messages. The test `mapping_also_covers_rows_a_list_builds_later` in `element.rs` checks this.
+messages. The test `mapping_also_covers_rows_a_list_builds_later` in `widget.rs` checks this.
 
 **Nesting composes.** Mapping twice wraps twice; a click three components deep runs three small
 closures, each doing one downcast. The `Err(other) => other` branch is defensive: it lets a message
 that is not of type `M` pass through unchanged instead of being lost.
 
-A cost to be aware of: `map` is eager for everything except list rows. It visits every element of
+A cost to be aware of: `map` is eager for everything except list rows. It visits every widget of
 the child's subtree and allocates one new `Arc` per set handler, on every render. For ordinary
 screens that is negligible next to building the tree.
 
 ## Rough edges
 
-- `RawElement::container` and `RawElement::leaf` have identical bodies. The two names document
+- `RawWidget::container` and `RawWidget::leaf` have identical bodies. The two names document
   intent at the call site but nothing enforces the difference.
-- `ElementKind` derives `PartialEq`, and for `List` that goes through a hand-written
+- `WidgetKind` derives `PartialEq`, and for `List` that goes through a hand-written
   `ListProps::eq` which compares the key closure with `Arc::ptr_eq`. Two lists built by two calls
-  to `view` are therefore never equal as *elements*. The engine does not compare elements (it
-  compares the node trees built from them), so this only affects tests that compare `RawElement`s.
+  to `view` are therefore never equal as *widgets*. The engine does not compare widgets (it
+  compares the node trees built from them), so this only affects tests that compare `RawWidget`s.
 - A failed downcast in `AnyApp::update` drops the message without a log line.
 
 ## Where this lives
 
-- `rust/src/element.rs`: `Element`, `RawElement`, `ElementKind`, `style_builder!`,
+- `rust/src/widget.rs`: `Widget`, `RawWidget`, `WidgetKind`, `style_builder!`,
   `text_builder!`, and two tests that exercise `map` end to end.
 - `rust/src/message.rs`: `Message`, `Handler`, `MessageMap`. The whole file is under a hundred lines and
   worth reading in full.

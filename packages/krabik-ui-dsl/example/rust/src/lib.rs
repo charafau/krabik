@@ -20,7 +20,7 @@ use krabik_ui_dsl::navigation::{Navigation, Route, ScreenTransition};
 use krabik_ui_dsl::presentation::{BottomSheet, Dialog};
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
 use krabik_ui_dsl::ui::{
-    Appearance, ColorScheme, DatePickerValue, DateValue, Element, Icon, TimeValue,
+    Appearance, ColorScheme, DatePickerValue, DateValue, Icon, TimeValue, Widget,
 };
 
 /// How long the Async page's pretend request takes.
@@ -295,7 +295,7 @@ impl Component for ShowcaseApp {
     type Msg = Msg;
 
     /// Not shown: with navigation, the first screen is the root.
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         pages::home()
     }
 
@@ -557,7 +557,7 @@ pub extern "system" fn Java_com_example_krabik_1ui_1dsl_ExampleBridge_install<'c
 #[cfg(test)]
 mod tests {
     use super::*;
-    use krabik_ui_dsl::widgets::Widget;
+    use krabik_ui_dsl::widgets::LeafWidget;
 
     fn app() -> ShowcaseApp {
         ShowcaseApp::new()
@@ -682,13 +682,13 @@ mod tests {
             .filter(|node| {
                 matches!(
                     node.kind,
-                    krabik_ui_dsl::tree::NodeKind::Widget(Widget::TabBar(_))
+                    krabik_ui_dsl::tree::NodeKind::Leaf(LeafWidget::TabBar(_))
                 )
             })
             .collect();
         assert_eq!(bars.len(), 2);
         for bar in bars {
-            let krabik_ui_dsl::tree::NodeKind::Widget(Widget::TabBar(props)) = &bar.kind else {
+            let krabik_ui_dsl::tree::NodeKind::Leaf(LeafWidget::TabBar(props)) = &bar.kind else {
                 continue;
             };
             assert!(!props.tabs.is_empty());
@@ -818,7 +818,7 @@ mod tests {
         );
         assert!(update.ops.iter().any(|op| matches!(
             op,
-            Op::Update(node) if matches!(&node.kind, NodeKind::Widget(Widget::TabBar(p)) if p.selected == 1)
+            Op::Update(node) if matches!(&node.kind, NodeKind::Leaf(LeafWidget::TabBar(p)) if p.selected == 1)
         )));
     }
 

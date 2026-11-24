@@ -47,7 +47,7 @@ impl Host<Android> for AndroidState {
         self.rows.item_of(id)
     }
 
-    fn render(&mut self, env: &mut Env<'_>, element: &crate::ui::RawElement) -> JniResult<()> {
+    fn render(&mut self, env: &mut Env<'_>, element: &crate::ui::RawWidget) -> JniResult<()> {
         AndroidState::render(self, env, element)
     }
 }

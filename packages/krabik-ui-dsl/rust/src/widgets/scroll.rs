@@ -2,8 +2,8 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder};
 use crate::message::Handler;
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 
 /// The axis a scroll container scrolls along.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -49,13 +49,13 @@ pub struct ScrollProps {
 ///
 /// Give it a bounded size (`.grow(1)`, a fixed height, or a parent-provided
 /// constraint) so its content can actually overflow.
-pub struct ScrollView<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct ScrollView<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> ScrollView<M> {
     /// Creates a vertical scroll container.
     pub fn new() -> Self {
         Self(
-            RawElement::container(ElementKind::Scroll(ScrollProps {
+            RawWidget::container(WidgetKind::Scroll(ScrollProps {
                 axis: Axis::Vertical,
                 refresh: Refresh::default(),
             })),
@@ -66,7 +66,7 @@ impl<M> ScrollView<M> {
     /// Creates a horizontal scroll container.
     pub fn horizontal() -> Self {
         Self(
-            RawElement::container(ElementKind::Scroll(ScrollProps {
+            RawWidget::container(WidgetKind::Scroll(ScrollProps {
                 axis: Axis::Horizontal,
                 refresh: Refresh::default(),
             })),
@@ -77,13 +77,13 @@ impl<M> ScrollView<M> {
     /// The axis the container scrolls along.
     pub fn axis(&self) -> Axis {
         match &self.0.kind {
-            ElementKind::Scroll(props) => props.axis,
+            WidgetKind::Scroll(props) => props.axis,
             _ => Axis::Vertical,
         }
     }
 
     /// Appends a child.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
@@ -97,7 +97,7 @@ impl<M> ScrollView<M> {
     where
         M: Clone + Send + Sync + 'static,
     {
-        if let ElementKind::Scroll(props) = &mut self.0.kind
+        if let WidgetKind::Scroll(props) = &mut self.0.kind
             && props.axis == Axis::Vertical
         {
             props.refresh.on_refresh = Handler::new(move |()| message.clone());
@@ -107,7 +107,7 @@ impl<M> ScrollView<M> {
 
     /// Shows the refresh indicator while `refreshing` is true.
     pub fn refreshing(mut self, refreshing: bool) -> Self {
-        if let ElementKind::Scroll(props) = &mut self.0.kind {
+        if let WidgetKind::Scroll(props) = &mut self.0.kind {
             props.refresh.refreshing = refreshing;
         }
         self
@@ -120,9 +120,9 @@ impl<M> Default for ScrollView<M> {
     }
 }
 
-impl<M> From<ScrollView<M>> for Element<M> {
+impl<M> From<ScrollView<M>> for Widget<M> {
     fn from(component: ScrollView<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 

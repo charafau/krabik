@@ -26,7 +26,7 @@ impl Component for Counter {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         Column::new()
             .child(Text::new(format!("Count: {}", self.count)))
             .child(Button::new("+1").on_click(Msg::Add))
@@ -185,7 +185,7 @@ Op::Update(node) => {
 ### Step 5: down to `setText`
 
 `update_view` (`rust/src/android/widgets/mod.rs`) calls `configure_view`, whose match sends a
-`Widget::Text` to `update_text` (`rust/src/android/widgets/text.rs`):
+`LeafWidget::Text` to `update_text` (`rust/src/android/widgets/text.rs`):
 
 ```rust,ignore
 // rust/src/android/widgets/text.rs (trimmed)
@@ -381,7 +381,7 @@ Op::Update(node) => {
 
 ```rust,ignore
 // rust/src/ios/widgets/mod.rs
-(Widget::Text(props), Content::Label(label)) => update_label(label, props),
+(LeafWidget::Text(props), Content::Label(label)) => update_label(label, props),
 ```
 
 `label` is the `Retained<UILabel>` kept in the `ViewHandle` since creation. No lookup, no

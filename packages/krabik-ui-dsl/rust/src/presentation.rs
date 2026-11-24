@@ -7,9 +7,9 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, RawElement};
 use crate::message::Handler;
 use crate::ui::Column;
+use crate::widget::{RawWidget, Widget};
 
 /// How a dialog button is styled and placed by the platform.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -138,7 +138,7 @@ pub struct BottomSheet<M = ()> {
     /// What to tell the application when the user swipes the sheet away or
     /// taps outside it. The application should stop returning the sheet.
     pub on_dismiss: Handler<()>,
-    content: RawElement,
+    content: RawWidget,
     marker: PhantomData<fn() -> M>,
 }
 
@@ -151,7 +151,7 @@ impl<M> BottomSheet<M> {
             .width_percent(1.0);
         Self {
             on_dismiss: Handler::none(),
-            content: Element::from(content).into_raw(),
+            content: Widget::from(content).into_raw(),
             marker: PhantomData,
         }
     }
@@ -166,13 +166,13 @@ impl<M> BottomSheet<M> {
     }
 
     /// Appends content to the sheet.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.content.children.push(child.into().into_raw());
         self
     }
 
     /// The sheet's content tree.
-    pub(crate) fn into_content(self) -> RawElement {
+    pub(crate) fn into_content(self) -> RawWidget {
         self.content
     }
 

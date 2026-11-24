@@ -15,7 +15,7 @@ small platform entry points that call `set_app_factory`; those are in
 ```rust
 use krabik_ui_dsl::app::{App, Component};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{Button, Column, Element, Text};
+use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
 
 #[derive(Clone)]
 enum Msg {
@@ -36,7 +36,7 @@ impl Component for Counter {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         Column::new()
             .child(Text::new(format!("{}", self.count)))
             .child(Button::new("+1").on_click(Msg::Add))
@@ -109,8 +109,8 @@ could not be used in the crate's own tests.
 
 ```rust,ignore
 // rust/src/ui.rs
-pub(crate) use crate::element::ElementKind;
-pub use crate::element::{Element, RawElement};
+pub(crate) use crate::widget::WidgetKind;
+pub use crate::widget::{Widget, RawWidget};
 pub use crate::message::Handler;
 pub use crate::style::*;
 pub use crate::widgets::*;
@@ -135,7 +135,7 @@ pub trait Component {
     fn update(&mut self, msg: Self::Msg) -> Command<Self::Msg>;
 
     /// Describes the UI for the current state.
-    fn view(&self) -> Element<Self::Msg>;
+    fn view(&self) -> Widget<Self::Msg>;
 }
 
 pub trait App: Component + Send + 'static {
@@ -184,19 +184,19 @@ removed:
 ```rust,ignore
 // rust/src/app.rs
 pub(crate) trait AnyApp: Send {
-    fn view(&self) -> RawElement;
+    fn view(&self) -> RawWidget;
     fn update(&mut self, message: Message) -> Jobs;
     fn subscriptions(&self) -> Vec<Subscription<()>>;
     fn navigation(&self) -> Option<Vec<Route>>;
-    fn scaffold(&self) -> Option<(RawElement, Chrome)>;
-    fn screen(&self, key: &str) -> Option<(RawElement, Chrome)>;
+    fn scaffold(&self) -> Option<(RawWidget, Chrome)>;
+    fn screen(&self, key: &str) -> Option<(RawWidget, Chrome)>;
     fn dialog(&self) -> Option<Dialog>;
     fn sheet(&self) -> Option<BottomSheet>;
     fn back(&self) -> Option<Message>;
 }
 
 impl<A: App> AnyApp for A {
-    fn view(&self) -> RawElement {
+    fn view(&self) -> RawWidget {
         Component::view(self).into_raw()
     }
 
@@ -212,7 +212,7 @@ impl<A: App> AnyApp for A {
         App::navigation(self).map(|navigation| navigation.routes)
     }
 
-    fn screen(&self, key: &str) -> Option<(RawElement, Chrome)> {
+    fn screen(&self, key: &str) -> Option<(RawWidget, Chrome)> {
         App::screen(self, key).map(Scaffold::erase)
     }
 
@@ -248,8 +248,8 @@ one line that calls the typed hook and erases the result:
 
 | Typed | Erased | By |
 |---|---|---|
-| `Element<Msg>` | `RawElement` | `Element::into_raw` |
-| `Scaffold<Msg>` | `(RawElement, Chrome)` | `Scaffold::erase` |
+| `Widget<Msg>` | `RawWidget` | `Widget::into_raw` |
+| `Scaffold<Msg>` | `(RawWidget, Chrome)` | `Scaffold::erase` |
 | `Dialog<Msg>` | `Dialog` (that is, `Dialog<()>`) | `Dialog::erase` |
 | `BottomSheet<Msg>` | `BottomSheet<()>` | `BottomSheet::erase` |
 | `Msg` (from `back`) | `Box<dyn Any>` | `Box::new` |
@@ -384,7 +384,7 @@ defined in this file.
 // rust/src/scaffold.rs
 pub struct Scaffold<M = ()> {
     pub app_bar: Option<AppBar<M>>,
-    pub body: Element<M>,
+    pub body: Widget<M>,
     pub bottom_navigation: Option<BottomNavigation<M>>,
     pub floating_action_button: Option<Fab<M>>,
     pub drawer: Option<Drawer<M>>,
@@ -397,7 +397,7 @@ pub struct Scaffold<M = ()> {
 | app bar            [action]    |  AppBar: title, subtitle, actions
 +--------------------------------+
 |                                |
-|  body                          |  Element<M>: rendered by the widget
+|  body                          |  Widget<M>: rendered by the widget
 |  (Rust-rendered widgets)       |  tree in this screen's host
 |                                |
 |                        ( + )   |  Fab
@@ -436,14 +436,14 @@ Scaffold::new()
 The second form is how chrome becomes state-driven: the snackbar is in the scaffold exactly while
 `self.deleted` is true.
 
-A body alone is also a screen: `impl<M> From<Element<M>> for Scaffold<M>` lets a hook return
+A body alone is also a screen: `impl<M> From<Widget<M>> for Scaffold<M>` lets a hook return
 `Some(self.page().into())`.
 
 ### `Scaffold::erase` and `Chrome`
 
 ```rust,ignore
 // rust/src/scaffold.rs
-pub(crate) fn erase(self) -> (RawElement, Chrome) {
+pub(crate) fn erase(self) -> (RawWidget, Chrome) {
     let chrome = Chrome {
         app_bar: self.app_bar.map(AppBar::erase),
         bottom_navigation: self.bottom_navigation.map(BottomNavigation::erase),
@@ -579,7 +579,7 @@ The struct doc says "up to three buttons". Nothing in the builder enforces that 
 // rust/src/presentation.rs
 pub struct BottomSheet<M = ()> {
     pub on_dismiss: Handler<()>,
-    content: RawElement,
+    content: RawWidget,
     marker: PhantomData<fn() -> M>,
 }
 
@@ -587,19 +587,19 @@ pub fn new() -> Self {
     let content = Column::<M>::new().padding(20).spacing(12).width_percent(1.0);
     Self {
         on_dismiss: Handler::none(),
-        content: Element::from(content).into_raw(),
+        content: Widget::from(content).into_raw(),
         marker: PhantomData,
     }
 }
 
-pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
     self.content.children.push(child.into().into_raw());
     self
 }
 ```
 
 A sheet is half chrome, half content. The surface, corners, dimming and drag handle are native.
-The content is an ordinary element tree: a padded `Column` that `child` appends to. The session
+The content is an ordinary widget tree: a padded `Column` that `child` appends to. The session
 renders that content into its own host (`HostKind::Sheet`) through a normal runtime, and the
 native sheet asks `Runtime::content_height` how tall to be (chapter 7).
 
@@ -608,14 +608,14 @@ application is expected to clear the state that makes `sheet()` return `Some`; i
 session presents the sheet again (chapter 8).
 
 `BottomSheet` has two conversions out of the typed form: `erase` (keeps the handler, used by
-`sync` and `sheet_dismissed`) and `into_content` (keeps only the element, used by `render_all`).
+`sync` and `sheet_dismissed`) and `into_content` (keeps only the widget, used by `render_all`).
 
 ## `style.rs`
 
 This file holds every value type shared by widgets. Most are plain data with obvious meanings:
 `Length` (`Auto`, `Points`, `Percent`), `EdgeInsets`, `Align`, `Justify`, `FontWeight`,
 `TextAlign`, `Border`, `CornerRadii`, `Gradient`, `Animation`, `Transition`, `AnimationCurve`,
-`Icon`, and `Style`, the struct every element carries. Chapters 4 to 6 used them. Three things
+`Icon`, and `Style`, the struct every widget carries. Chapters 4 to 6 used them. Three things
 deserve an explanation here.
 
 ### `Color` and `ColorScheme`
@@ -662,7 +662,7 @@ The life of a colour:
 1. **In the application** it is written as a number, a named constant or an explicit pair. Every
    builder that takes a colour accepts `impl Into<Color>`, so `.background(0xFF21_96F3)` compiles
    through `From<u32>`.
-2. **In the element tree** it is stored unresolved.
+2. **In the widget tree** it is stored unresolved.
 3. **In `Runtime::build`**, `tree::resolve_colors` replaces every colour in the node tree with
    `color.resolve(scheme)`: a pair whose two values are both the one for the current appearance.
 4. **In the diff**, a colour that resolved differently from last time makes its node unequal and
@@ -691,7 +691,7 @@ renderers stay ignorant of schemes. And it is testable on a laptop
 (`a_new_color_scheme_updates_only_the_nodes_whose_colors_change`).
 
 **Rough edge.** `argb()` on a colour that has *not* been resolved returns the light value without
-complaint. Inside the renderers that cannot happen. Anyone reading a colour from an element (not a
+complaint. Inside the renderers that cannot happen. Anyone reading a colour from a widget (not a
 node), for instance in a new piece of chrome, would get the light value in dark mode. Chrome
 carries no colours today, so the question has not come up.
 
@@ -753,9 +753,9 @@ used by chrome (app bar actions, bottom navigation, floating button, drawer item
 application code          boundary                    session / engine
 ----------------          --------                    ----------------
 Button::on_click(Msg)   -- Handler::new ----------->  Handler<()>
-Element<Msg>            -- Element::into_raw ------>  RawElement
+Widget<Msg>            -- Widget::into_raw ------>  RawWidget
 child.view().map(f)     -- Handler::map (MessageMap) ---->  handlers, wrapped
-Scaffold<Msg>           -- Scaffold::erase -------->  (RawElement, Chrome)
+Scaffold<Msg>           -- Scaffold::erase -------->  (RawWidget, Chrome)
 Dialog<Msg>             -- Dialog::erase ---------->  Dialog
 BottomSheet<Msg>        -- BottomSheet::erase ----->  BottomSheet
 App::back() -> Msg      -- Box::new --------------->  Message

@@ -335,12 +335,12 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::element::Element;
     use crate::engine::measure::ApproximateMeasure;
     use crate::engine::tree::NodeKind;
     use crate::host::NodeEvent;
     use crate::ui::{Column, List, Row as RowWidget, Switch, Text, TextField};
-    use crate::widgets::Widget;
+    use crate::widget::Widget;
+    use crate::widgets::LeafWidget;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {
@@ -361,7 +361,7 @@ mod tests {
     }
 
     /// A screen with one recycled list over `items`.
-    fn screen(items: &Items) -> Element<Msg> {
+    fn screen(items: &Items) -> Widget<Msg> {
         let snapshot = Arc::new(items.lock().unwrap().clone());
         let indices: Arc<Vec<usize>> = Arc::new((0..snapshot.len()).collect());
         Column::new()
@@ -432,11 +432,11 @@ mod tests {
         }
     }
 
-    fn widget_of(binder: &Binder, holder: u32, matches: impl Fn(&Widget) -> bool) -> NodeId {
+    fn widget_of(binder: &Binder, holder: u32, matches: impl Fn(&LeafWidget) -> bool) -> NodeId {
         let row = binder.row(&holder).expect("the holder is bound");
         tree::preorder(&row.tree)
             .into_iter()
-            .find(|node| matches!(&node.kind, NodeKind::Widget(widget) if matches(widget)))
+            .find(|node| matches!(&node.kind, NodeKind::Leaf(widget) if matches(widget)))
             .expect("the row has the widget")
             .id
     }
@@ -467,7 +467,7 @@ mod tests {
 
         // The switch's handler is found by its id, and the id leads back to
         // the item.
-        let switch = widget_of(&binder, 1, |widget| matches!(widget, Widget::Switch(_)));
+        let switch = widget_of(&binder, 1, |widget| matches!(widget, LeafWidget::Switch(_)));
         let message = binder
             .actions(switch)
             .and_then(|actions| actions.message(&NodeEvent::Toggle(true)))
@@ -484,8 +484,12 @@ mod tests {
         bind(&mut binder, &mut runtime, 1, list, 0);
         bind(&mut binder, &mut runtime, 2, list, 1);
 
-        let first = widget_of(&binder, 1, |widget| matches!(widget, Widget::TextField(_)));
-        let second = widget_of(&binder, 2, |widget| matches!(widget, Widget::TextField(_)));
+        let first = widget_of(&binder, 1, |widget| {
+            matches!(widget, LeafWidget::TextField(_))
+        });
+        let second = widget_of(&binder, 2, |widget| {
+            matches!(widget, LeafWidget::TextField(_))
+        });
         assert_ne!(first, second);
 
         // Typing in the second row is reported for the second item.
@@ -510,7 +514,7 @@ mod tests {
             Bind::Unchanged { .. }
         ));
         // The handlers are still there after the shortcut.
-        let switch = widget_of(&binder, 1, |widget| matches!(widget, Widget::Switch(_)));
+        let switch = widget_of(&binder, 1, |widget| matches!(widget, LeafWidget::Switch(_)));
         assert!(binder.actions(switch).is_some());
     }
 
@@ -520,7 +524,7 @@ mod tests {
         let (mut runtime, list) = rendered(&items);
         let mut binder = Binder::default();
         bind(&mut binder, &mut runtime, 1, list, 0);
-        let switch = widget_of(&binder, 1, |widget| matches!(widget, Widget::Switch(_)));
+        let switch = widget_of(&binder, 1, |widget| matches!(widget, LeafWidget::Switch(_)));
 
         items.lock().unwrap()[0].1 = true;
         runtime.update(&screen(&items), Size::new(320.0, 640.0));
@@ -539,7 +543,7 @@ mod tests {
         let (mut runtime, list) = rendered(&items);
         let mut binder = Binder::default();
         bind(&mut binder, &mut runtime, 1, list, 0);
-        let old = widget_of(&binder, 1, |widget| matches!(widget, Widget::Switch(_)));
+        let old = widget_of(&binder, 1, |widget| matches!(widget, LeafWidget::Switch(_)));
 
         let Bind::Changed(pending) = binder.begin(&mut runtime, &1, list, 1, 320.0) else {
             panic!("another item is a change");
@@ -568,7 +572,7 @@ mod tests {
         let mut binder = Binder::default();
         bind(&mut binder, &mut runtime, 1, list, 0);
         bind(&mut binder, &mut runtime, 2, list, 1);
-        let switch = widget_of(&binder, 2, |widget| matches!(widget, Widget::Switch(_)));
+        let switch = widget_of(&binder, 2, |widget| matches!(widget, LeafWidget::Switch(_)));
 
         // The user flipped the switch in the second row; the application
         // left its state alone, so the row's description is the same.
@@ -591,7 +595,7 @@ mod tests {
         let (mut runtime, list) = rendered(&items);
         let mut binder = Binder::default();
         bind(&mut binder, &mut runtime, 1, list, 1);
-        let switch = widget_of(&binder, 1, |widget| matches!(widget, Widget::Switch(_)));
+        let switch = widget_of(&binder, 1, |widget| matches!(widget, LeafWidget::Switch(_)));
 
         items.lock().unwrap().pop();
         runtime.update(&screen(&items), Size::new(320.0, 640.0));
@@ -611,7 +615,9 @@ mod tests {
         let (mut runtime, list) = rendered(&items);
         let mut binder = Binder::default();
         bind(&mut binder, &mut runtime, 1, list, 0);
-        let field = widget_of(&binder, 1, |widget| matches!(widget, Widget::TextField(_)));
+        let field = widget_of(&binder, 1, |widget| {
+            matches!(widget, LeafWidget::TextField(_))
+        });
         runtime.set_row_focus(list, 0, field, true);
 
         let row = binder
@@ -633,7 +639,7 @@ mod tests {
         bind(&mut binder, &mut runtime, 1, list, 0);
         assert_eq!(binder.rows().count(), 1);
 
-        let other: Element<Msg> = Column::new().child(Text::new("elsewhere")).into();
+        let other: Widget<Msg> = Column::new().child(Text::new("elsewhere")).into();
         runtime.update(&other, Size::new(320.0, 640.0));
         binder.prune(&runtime);
         assert_eq!(binder.rows().count(), 0);

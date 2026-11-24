@@ -151,7 +151,7 @@ it (`rust/src/scaffold.rs`):
 ```rust,ignore
 pub struct Scaffold<M = ()> {
     pub app_bar: Option<AppBar<M>>,
-    pub body: Element<M>,
+    pub body: Widget<M>,
     pub bottom_navigation: Option<BottomNavigation<M>>,
     pub floating_action_button: Option<Fab<M>>,
     pub drawer: Option<Drawer<M>>,
@@ -164,7 +164,7 @@ pub struct Scaffold<M = ()> {
   | app bar                        |  native: Toolbar / UINavigationBar
   +--------------------------------+
   |                                |
-  |  body                          |  an Element<Msg>, laid out and
+  |  body                          |  a Widget<Msg>, laid out and
   |                                |  drawn like everything so far
   |                      [ fab ]   |
   | [ snackbar                   ] |
@@ -173,7 +173,7 @@ pub struct Scaffold<M = ()> {
   +--------------------------------+
 ```
 
-The body is the kind of element you have been writing since chapter 1. Everything else is
+The body is the kind of widget you have been writing since chapter 1. Everything else is
 *chrome*: native controls that belong to the host, not to the widget tree. The reason for the
 split is that the platforms place, size and animate these themselves. An app bar extends under the
 status bar, shows a back arrow, animates its title during a push. A tab bar sits above the home
@@ -408,7 +408,7 @@ and the bar goes away while that screen is on top.
 The body is a scrolling column with the note's full text:
 
 ```rust,ignore
-fn detail_body(note: &Note) -> Element<Msg> {
+fn detail_body(note: &Note) -> Widget<Msg> {
     ScrollView::new()
         .width_percent(1.0)
         .height_percent(1.0)
@@ -472,7 +472,7 @@ use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::navigation::{Navigation, Route, ScreenTransition};
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
 use krabik_ui_dsl::ui::{
-    Align, Button, Color, Column, EdgeInsets, Element, List, Row, ScrollView, Text, TextField,
+    Align, Button, Color, Column, EdgeInsets, Widget, List, Row, ScrollView, Text, TextField,
 };
 
 /// The height the list reserves for each note.
@@ -532,7 +532,7 @@ impl Component for Composer {
         Command::none()
     }
 
-    fn view(&self) -> Element<ComposerMsg> {
+    fn view(&self) -> Widget<ComposerMsg> {
         Row::new()
             .width_percent(1.0)
             .spacing(8)
@@ -615,7 +615,7 @@ impl NotesApp {
     }
 
     /// The content of the list screen.
-    fn list_body(&self) -> Element<Msg> {
+    fn list_body(&self) -> Widget<Msg> {
         Column::new()
             .padding(16)
             .spacing(12)
@@ -665,7 +665,7 @@ impl Component for NotesApp {
     }
 
     /// Not shown: with navigation, the first screen is the root.
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         self.list_body()
     }
 }
@@ -710,7 +710,7 @@ impl App for NotesApp {
 // ----- View functions -------------------------------------------------------
 
 /// One note in the list.
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     Row::new()
         .width_percent(1.0)
         .height(ROW_HEIGHT)
@@ -729,7 +729,7 @@ fn note_row(note: &Note) -> Element<Msg> {
 }
 
 /// The content of the detail screen.
-fn detail_body(note: &Note) -> Element<Msg> {
+fn detail_body(note: &Note) -> Widget<Msg> {
     ScrollView::new()
         .width_percent(1.0)
         .height_percent(1.0)

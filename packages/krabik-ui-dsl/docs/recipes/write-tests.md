@@ -50,7 +50,7 @@ create the app and send it messages:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use krabik_ui_dsl::widgets::Widget;
+    use krabik_ui_dsl::widgets::LeafWidget;
 
     fn app() -> ShowcaseApp {
         ShowcaseApp::new()
@@ -72,7 +72,7 @@ mod tests {
 What you can call directly, because they are ordinary trait methods on your own type:
 
 - `app.update(msg)` from `Component`.
-- `app.view()` from `Component`, which returns an `Element<Msg>`.
+- `app.view()` from `Component`, which returns a `Widget<Msg>`.
 - `app.navigation()`, `app.screen(key)`, `app.dialog()`, `app.sheet()`, `app.back()` from `App`.
   `screen` returns the typed `Scaffold<Msg>`, so chrome is testable as data:
 
@@ -101,22 +101,22 @@ uses only public paths:
 
 ```rust
 use krabik_ui_dsl::tree::{self, NodeKind};
-use krabik_ui_dsl::ui::{Button, Column, Element, Text};
-use krabik_ui_dsl::widgets::Widget;
+use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
+use krabik_ui_dsl::widgets::LeafWidget;
 
-fn view(count: u32) -> Element {
+fn view(count: u32) -> Widget {
     Column::new()
         .child(Text::new(format!("Count: {count}")))
         .child(Button::new("+1").on_click(()))
         .into()
 }
 
-fn texts(element: &Element) -> Vec<String> {
+fn texts(element: &Widget) -> Vec<String> {
     let root = tree::build(element);
     tree::preorder(&root)
         .into_iter()
         .filter_map(|node| match &node.kind {
-            NodeKind::Widget(Widget::Text(props)) => Some(props.content.clone()),
+            NodeKind::Leaf(LeafWidget::Text(props)) => Some(props.content.clone()),
             _ => None,
         })
         .collect()
@@ -128,8 +128,8 @@ fn the_view_shows_the_count() {
 }
 ```
 
-`tree::build` takes a `&RawElement`; an `&Element<M>` works because `Element` dereferences to its
-untyped description (`impl Deref for Element` in `rust/src/element.rs`). `tree::preorder` returns
+`tree::build` takes a `&RawWidget`; an `&Widget<M>` works because `Widget` dereferences to its
+untyped description (`impl Deref for Widget` in `rust/src/widget.rs`). `tree::preorder` returns
 every node, parents before children.
 
 Keep logic out of `view` and you rarely need this. The minimal todo example tests methods such as
@@ -144,7 +144,7 @@ cargo test --manifest-path example/rust/Cargo.toml page_actions      # tests who
 
 ## Level 2: the engine
 
-The engine turns an element into a tree, lays it out, and diffs it against the previous tree into
+The engine turns a widget into a tree, lays it out, and diffs it against the previous tree into
 a list of `Op`s. All of it is deterministic and platform-free, given one thing: something that
 measures text.
 
@@ -169,7 +169,7 @@ When a test needs fully predictable numbers, implement `Measure` yourself. The l
         }
     }
 
-    fn layout(element: Element, viewport: Size) -> HashMap<NodeId, Rect> {
+    fn layout(element: Widget, viewport: Size) -> HashMap<NodeId, Rect> {
         let tree = tree::build(&element);
         let frames = compute(&tree, viewport, &FixedMeasure).frames;
         // ...
@@ -185,7 +185,7 @@ module (does text get the width its parent leaves?), `CountingMeasure` in
 
 `Runtime` (`rust/src/engine/runtime.rs`) is the engine's front door: it keeps the current tree and
 frames, and `update(&element, viewport)` returns the ops to apply. A test creates one and feeds it
-elements:
+widgets:
 
 ```rust,ignore
 // rust/src/engine/runtime.rs, tests
@@ -193,7 +193,7 @@ elements:
         Size::new(300.0, 600.0)
     }
 
-    fn screen(content: &str) -> Element {
+    fn screen(content: &str) -> Widget {
         Column::new()
             .child(Text::new(content))
             .child(Button::new("Click").on_click(()))
@@ -286,7 +286,7 @@ in [Debug a render](debug-a-render.md#step-3-which-ops-were-emitted).
             Op::Update(node) => {
                 assert_eq!(node.id, old.children[0].children[0].id);
                 assert!(
-                    matches!(&node.kind, NodeKind::Widget(Widget::Switch(props)) if props.checked)
+                    matches!(&node.kind, NodeKind::Leaf(LeafWidget::Switch(props)) if props.checked)
                 );
             }
             other => panic!("expected update, got {other:?}"),
@@ -295,7 +295,7 @@ in [Debug a render](debug-a-render.md#step-3-which-ops-were-emitted).
 ```
 
 Note how a node is addressed: `old.children[0].children[0]`. The tree always starts with a
-synthetic root (`ROOT_ID`), whose single child is the element you passed, whose children are its
+synthetic root (`ROOT_ID`), whose single child is the widget you passed, whose children are its
 children.
 
 ### Events
@@ -316,7 +316,7 @@ for it:
     fn a_handler_returns_the_message_it_was_given() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
         // The message is an ordinary value; here a string built at runtime.
-        let element: Element<String> = Column::new()
+        let element: Widget<String> = Column::new()
             .child(Button::new("Delete").on_click(format!("note:delete:{}", 2)))
             .into();
         runtime.update(&element, viewport());
@@ -504,7 +504,7 @@ in functions over token streams "so it can be unit-tested without a compiler in 
 
 ```rust,ignore
 // rust/macros/src/view.rs, tests
-    /// The expansion without the outer `Element::from(...)`, with whitespace
+    /// The expansion without the outer `Widget::from(...)`, with whitespace
     /// normalized so it can be compared with hand-written code.
     fn expanded(input: TokenStream) -> String { /* ... */ }
 
@@ -726,7 +726,7 @@ The suites live in each app's `ios/UITests/` directory, for example
 `example/ios/UITests/ShowcaseUITests.swift`. XCUITest runs in a separate process and sees the app
 only through accessibility, so everything is found by label and by element type.
 
-### Finding elements
+### Finding widgets
 
 | Rust | XCUITest query |
 |---|---|
@@ -753,7 +753,7 @@ absent", `ChecklistUITests` has `waitForAbsence`, built on an `exists == false` 
 expectation.
 
 **Scroll until hittable, not until it exists.** From the `open` helper: "Scrolls the catalog
-until the page button is hittable, then opens it." An element below the fold exists but cannot be
+until the page button is hittable, then opens it." A widget below the fold exists but cannot be
 tapped. `open` swipes up to eight times while `!button.isHittable`; `tapButton` swipes once.
 
 **The catalog keeps its scroll position.** `backToCatalog` taps Back, calls `scrollToTop()` (eight

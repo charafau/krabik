@@ -74,7 +74,7 @@ use crate::engine::measure::Measure;
 use crate::message::MessageMap;
 use crate::style::{Color, ColorScheme, FontWeight};
 
-/// Declares [`Widget`] from one table: a variant, its properties type and its
+/// Declares [`LeafWidget`] from one table: a variant, its properties type and its
 /// tag per line.
 macro_rules! widgets {
     ($($(#[$doc:meta])* $variant:ident($props:ty) = $tag:literal,)+) => {
@@ -85,11 +85,11 @@ macro_rules! widgets {
         /// variant makes the compiler point at each place that must handle
         /// it.
         #[derive(Clone, Debug, PartialEq)]
-        pub enum Widget {
+        pub enum LeafWidget {
             $($(#[$doc])* $variant($props),)+
         }
 
-        impl Widget {
+        impl LeafWidget {
             /// A stable tag mixed into node identifiers, so a node that
             /// changes widget type gets a new identity.
             pub(crate) fn tag(&self) -> u64 {
@@ -120,7 +120,7 @@ macro_rules! widgets {
 }
 
 // Tags must never be reused: they are part of a node's identity. The
-// containers in `ElementKind` use 1, 2, 3, 8, 9, 11 and 20 to 24, and 26
+// containers in `WidgetKind` use 1, 2, 3, 8, 9, 11 and 20 to 24, and 26
 // is a text that can be selected.
 widgets! {
     /// A run of text rendered by a native label.
@@ -155,9 +155,9 @@ widgets! {
     TabBar(TabBarProps) = 19,
 }
 
-impl Widget {
+impl LeafWidget {
     /// Re-wraps every message the widget can produce; see
-    /// [`Element::map`](crate::element::Element::map).
+    /// [`Widget::map`](crate::widget::Widget::map).
     pub(crate) fn map_messages(&mut self, wrap: &MessageMap) {
         self.props_mut().map_messages(wrap);
     }
@@ -184,7 +184,7 @@ impl Widget {
         if let Some(style) = self.text_style() {
             *style.size *= scale;
         }
-        if let Widget::Text(props) = self {
+        if let LeafWidget::Text(props) = self {
             props.letter_spacing *= scale;
             if let Some(line_height) = &mut props.line_height {
                 *line_height *= scale;
@@ -200,7 +200,7 @@ impl Widget {
 
 /// What every widget's properties provide to the framework.
 ///
-/// `Widget` forwards to this, so a new widget implements it once instead of
+/// `LeafWidget` forwards to this, so a new widget implements it once instead of
 /// adding an arm to each method. `#[derive(Widget)]` writes the
 /// implementation.
 pub(crate) trait WidgetProps: IntrinsicSize {
@@ -238,7 +238,7 @@ pub(crate) const CONTROL_WIDTH: f32 = 200.0;
 mod tests {
     use super::WIDGET_TAGS;
 
-    /// Tags used by the containers in `ElementKind::tag`.
+    /// Tags used by the containers in `WidgetKind::tag`.
     const CONTAINER_TAGS: [u64; 11] = [1, 2, 3, 8, 9, 11, 20, 21, 22, 23, 24];
 
     /// A tag is part of a node's identity. Two kinds sharing one would get

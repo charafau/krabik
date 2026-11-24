@@ -117,7 +117,7 @@ pub trait Component {
     fn update(&mut self, msg: Self::Msg) -> Command<Self::Msg>;
 
     /// Describes the UI for the current state.
-    fn view(&self) -> Element<Self::Msg>;
+    fn view(&self) -> Widget<Self::Msg>;
 }
 ```
 
@@ -137,7 +137,7 @@ Here is the counter, as it stands in `notes/rust/src/lib.rs` (the generated file
 ```rust
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{Button, Column, Element, Text};
+use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -173,7 +173,7 @@ impl Component for Counter {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(12)
@@ -194,15 +194,15 @@ Read `view` slowly, because every screen in this tutorial is written the same wa
 - `.child(...)` appends a child. `Text::new(...)` is a label; `.size(24).bold()` style it.
 - `Button::new("+1").on_click(Msg::Increment)` is the important line. The button does not get a
   callback. It gets a *value*: the message to send when it is pressed.
-- `.into()` converts the finished `Column` into an `Element<Msg>`, the type `view` returns.
+- `.into()` converts the finished `Column` into a `Widget<Msg>`, the type `view` returns.
 
 Every widget is a *builder*: a value you create with `new`, configure with chained methods, and
-hand to a parent with `child`. Nothing native exists yet when `view` returns. An `Element` is a
+hand to a parent with `child`. Nothing native exists yet when `view` returns. A `Widget` is a
 plain description, cheap to build and to throw away.
 
 ### Why messages are values
 
-`Element<Msg>` carries the message type as a type parameter. A `Button<Msg>` can only be given a
+`Widget<Msg>` carries the message type as a type parameter. A `Button<Msg>` can only be given a
 `Msg`, and a `Column<Msg>` only accepts children that send `Msg`. So the compiler checks every
 event in the app: you cannot attach a message from another screen by mistake, and when you add a
 variant to `Msg` the `match` in `update` stops compiling until you handle it.
@@ -272,7 +272,7 @@ Here is what happens from a tap to a changed label.
   +---------------------------------------------------------------+
   |  your app                                                     |
   |                                                               |
-  |     state ------ view(&self) ------> Element<Msg>             |
+  |     state ------ view(&self) ------> Widget<Msg>             |
   |       ^                                    |                  |
   |       |  update(&mut self, msg)            |                  |
   +-------|------------------------------------|------------------+
@@ -294,7 +294,7 @@ Here is what happens from a tap to a changed label.
 In words:
 
 1. At startup the framework creates your app with the factory and calls `view`.
-2. It turns the `Element` into its own tree, gives every node a stable identifier, computes a
+2. It turns the `Widget` into its own tree, gives every node a stable identifier, computes a
    frame for every node with Taffy, and creates the native views.
 3. The user taps "+1". The native button reports "the widget with this identifier was clicked".
 4. The framework finds that widget in the tree it built from your last `view`, takes the handler
@@ -321,7 +321,7 @@ Two design decisions are visible here.
 return, and no way to forget to refresh. This keeps apps simple. The cost is paid inside the
 engine: when the new tree is equal to the previous one, layout is skipped entirely, and when it
 differs only the differing nodes produce native calls. So write `view` as if it were free, and do
-not cache elements.
+not cache widgets.
 
 **Handlers are read from the latest tree, never pushed to native views.** The native button only
 knows its identifier. That is why two handlers compare equal whenever both are set
@@ -370,8 +370,8 @@ cargo test
 The first test drives the app exactly the way the framework does: it sends messages and looks at
 the state. The test module is a child of the file's module, so it can read the private `count`
 field directly. The second test calls `view` and inspects the description. `children()` is a
-method of `RawElement`, the untyped description an `Element` dereferences to
-(`rust/src/element.rs`). Chapter 9 shows how to look deeper into a view.
+method of `RawWidget`, the untyped description a `Widget` dereferences to
+(`rust/src/widget.rs`). Chapter 9 shows how to look deeper into a view.
 
 This is the main practical benefit of the architecture: almost all of an app's behaviour is in
 `update`, and `update` is testable in milliseconds. The real example apps do the same; see the
@@ -388,7 +388,7 @@ desktop only the platform-independent parts are built, and that is all a test ne
 ```rust
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{Button, Column, Element, Text};
+use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -424,7 +424,7 @@ impl Component for Counter {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(12)
@@ -447,7 +447,7 @@ its `impl Default`, the `hot_reload!` line and the two install functions.
   the runtime holds.
 - `rust/src/message.rs`: `Handler`, how a typed message is stored without the framework knowing
   its type.
-- `rust/src/element.rs`: `Element<M>` and `RawElement`.
+- `rust/src/widget.rs`: `Widget<M>` and `RawWidget`.
 - `rust/src/host/session.rs`: `Session::update` and `render_all`, the loop described above.
 - `example-todo-minimal/rust/src/lib.rs`: a complete small app in one file.
 

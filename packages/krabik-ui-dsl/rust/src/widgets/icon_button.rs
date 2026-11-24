@@ -2,9 +2,9 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::Handler;
 use crate::style::{Align, Color, EdgeInsets, Icon, IntoPoints, Justify};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Image, Row, Text};
 
 /// A button that shows an icon, alone or before a short text.
@@ -19,7 +19,7 @@ use crate::widgets::{Container, Image, Row, Text};
 /// [`text`](Self::text) asks for a visible label. The button is at least 44
 /// points in each direction, whatever the size of the icon.
 pub struct IconButton<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts,
 );
@@ -35,7 +35,7 @@ struct Parts {
 impl<M> IconButton<M> {
     /// Creates a button with the given icon and what it means.
     pub fn new(icon: Icon, label: impl Into<String>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.min_width = Some(44.0);
         shell.style.min_height = Some(44.0);
         shell.style.corner_radius = 22.0;
@@ -90,7 +90,7 @@ impl<M> IconButton<M> {
     }
 }
 
-impl<M: 'static> From<IconButton<M>> for Element<M> {
+impl<M: 'static> From<IconButton<M>> for Widget<M> {
     fn from(component: IconButton<M>) -> Self {
         let IconButton(shell, _, parts) = component;
         let icon = Image::<M>::icon(parts.icon)

@@ -3,9 +3,9 @@
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::Handler;
 use crate::style::{Color, EdgeInsets};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Column, Container, Divider, Text, TextField};
 
 /// A text field that offers the options matching what was typed.
@@ -23,7 +23,7 @@ use crate::widgets::{Column, Container, Divider, Text, TextField};
 /// The suggestions are part of the layout: they push what follows down
 /// instead of floating over it.
 pub struct Autocomplete<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts<M>,
 );
@@ -46,7 +46,7 @@ impl<M> Autocomplete<M> {
         value: impl Into<String>,
         options: impl IntoIterator<Item = impl Into<String>>,
     ) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.gap = 4.0;
         Self(
             shell,
@@ -103,7 +103,7 @@ fn suggestions<'a>(value: &str, options: &'a [String], limit: usize) -> Vec<&'a 
         .collect()
 }
 
-impl<M: 'static> From<Autocomplete<M>> for Element<M> {
+impl<M: 'static> From<Autocomplete<M>> for Widget<M> {
     fn from(component: Autocomplete<M>) -> Self {
         let Autocomplete(shell, _, parts) = component;
         let offered = suggestions(&parts.value, &parts.options, parts.limit);

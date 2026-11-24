@@ -3,10 +3,10 @@
 //! Everything an application needs to describe its interface is re-exported
 //! here; the definitions live in [`crate::widgets`] and [`crate::style`].
 
-pub(crate) use crate::element::ElementKind;
-pub use crate::element::{Element, RawElement};
 pub use crate::message::Handler;
 pub use crate::style::*;
+pub(crate) use crate::widget::WidgetKind;
+pub use crate::widget::{RawWidget, Widget};
 pub use crate::widgets::*;
 
 #[cfg(test)]
@@ -15,7 +15,7 @@ mod tests {
 
     #[test]
     fn components_convert_into_elements() {
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .spacing(8)
             .padding(16)
             .child(Text::new("Hello").bold())
@@ -26,13 +26,13 @@ mod tests {
         assert_eq!(element.style.gap, 8.0);
         assert_eq!(element.style.padding, EdgeInsets::all(16.0));
 
-        let ElementKind::Widget(Widget::Text(text)) = &element.children()[0].kind else {
+        let WidgetKind::Leaf(LeafWidget::Text(text)) = &element.children()[0].kind else {
             panic!("expected text");
         };
         assert_eq!(text.content, "Hello");
         assert_eq!(text.weight, FontWeight::Bold);
 
-        let ElementKind::Widget(Widget::Button(button)) = &element.children()[1].kind else {
+        let WidgetKind::Leaf(LeafWidget::Button(button)) = &element.children()[1].kind else {
             panic!("expected button");
         };
         assert_eq!(button.label, "Click");
@@ -41,22 +41,22 @@ mod tests {
 
     #[test]
     fn spacer_grows_by_default() {
-        let element: Element = Spacer::new().into();
+        let element: Widget = Spacer::new().into();
         assert_eq!(element.style.grow, 1.0);
         assert!(element.children().is_empty());
     }
 
     #[test]
     fn keys_are_kept_on_the_element() {
-        let element: Element = Text::new("a").key("first").into();
+        let element: Widget = Text::new("a").key("first").into();
         assert_eq!(element.key(), Some("first"));
     }
 
     #[test]
     fn switch_keeps_its_state_and_action() {
-        let element: Element = Switch::new(true).on_toggle(|_| ()).into();
+        let element: Widget = Switch::new(true).on_toggle(|_| ()).into();
 
-        let ElementKind::Widget(Widget::Switch(props)) = &element.kind else {
+        let WidgetKind::Leaf(LeafWidget::Switch(props)) = &element.kind else {
             panic!("expected switch");
         };
         assert!(props.checked);
@@ -65,13 +65,13 @@ mod tests {
 
     #[test]
     fn radio_group_keeps_options_and_selection() {
-        let element: Element = RadioGroup::new(["Small", "Medium", "Large"])
+        let element: Widget = RadioGroup::new(["Small", "Medium", "Large"])
             .selected(1)
             .on_select(|_| ())
             .spacing(12)
             .into();
 
-        let ElementKind::Widget(Widget::RadioGroup(props)) = &element.kind else {
+        let WidgetKind::Leaf(LeafWidget::RadioGroup(props)) = &element.kind else {
             panic!("expected radio group");
         };
         assert_eq!(props.options, ["Small", "Medium", "Large"]);
@@ -82,30 +82,30 @@ mod tests {
 
     #[test]
     fn an_icon_is_a_small_image_in_the_text_color() {
-        let element: Element = Image::icon(Icon::new().shared("add")).into();
-        let ElementKind::Widget(Widget::Image(props)) = &element.kind else {
+        let element: Widget = Image::icon(Icon::new().shared("add")).into();
+        let WidgetKind::Leaf(LeafWidget::Image(props)) = &element.kind else {
             panic!("expected an image");
         };
         assert_eq!(props.source, ImageSource::Icon(Icon::new().shared("add")));
         assert_eq!(props.tint, Some(Color::TEXT));
         // Unsized, it measures as 24 points square, with no measurer asked.
-        let size = Widget::Image(props.clone())
+        let size = LeafWidget::Image(props.clone())
             .intrinsic_size(None, &crate::engine::measure::ApproximateMeasure);
         assert_eq!((size.width, size.height), (24.0, 24.0));
 
-        let element: Element = Image::icon(Icon::new().sf("plus"))
+        let element: Widget = Image::icon(Icon::new().sf("plus"))
             .size(16)
             .tint(Color::ACCENT)
             .into();
         assert_eq!(element.style.width, Length::Points(16.0));
         assert_eq!(element.style.height, Length::Points(16.0));
-        let ElementKind::Widget(Widget::Image(props)) = &element.kind else {
+        let WidgetKind::Leaf(LeafWidget::Image(props)) = &element.kind else {
             panic!("expected an image");
         };
         assert_eq!(props.tint, Some(Color::ACCENT));
         // An ordinary image has no tint.
-        let element: Element = Image::new(ImageSource::asset("a.png")).into();
-        let ElementKind::Widget(Widget::Image(props)) = &element.kind else {
+        let element: Widget = Image::new(ImageSource::asset("a.png")).into();
+        let WidgetKind::Leaf(LeafWidget::Image(props)) = &element.kind else {
             panic!("expected an image");
         };
         assert_eq!(props.tint, None);
@@ -113,12 +113,12 @@ mod tests {
 
     #[test]
     fn a_wrap_is_a_row_that_wraps() {
-        let element: Element = Wrap::new()
+        let element: Widget = Wrap::new()
             .spacing(8)
             .run_spacing(4)
             .child(Text::new("a"))
             .into();
-        assert!(matches!(element.kind, ElementKind::Row));
+        assert!(matches!(element.kind, WidgetKind::Row));
         assert!(element.style.wrap);
         assert_eq!(element.style.gap, 8.0);
         assert_eq!(element.style.run_gap, Some(4.0));
@@ -126,14 +126,14 @@ mod tests {
 
     #[test]
     fn slider_step_is_optional() {
-        let element: Element = Slider::new(0.5).step(0.25).into();
-        let ElementKind::Widget(Widget::Slider(props)) = &element.kind else {
+        let element: Widget = Slider::new(0.5).step(0.25).into();
+        let WidgetKind::Leaf(LeafWidget::Slider(props)) = &element.kind else {
             panic!("expected slider");
         };
         assert_eq!(props.step, Some(0.25));
 
-        let element: Element = Slider::new(0.5).step(0.0).into();
-        let ElementKind::Widget(Widget::Slider(props)) = &element.kind else {
+        let element: Widget = Slider::new(0.5).step(0.0).into();
+        let WidgetKind::Leaf(LeafWidget::Slider(props)) = &element.kind else {
             panic!("expected slider");
         };
         assert_eq!(props.step, None);
@@ -152,8 +152,8 @@ mod tests {
 
     #[test]
     fn indeterminate_progress_is_a_spinner() {
-        let element: Element = ProgressIndicator::indeterminate().color(0xFF00_897B).into();
-        let ElementKind::Widget(Widget::Spinner(props)) = &element.kind else {
+        let element: Widget = ProgressIndicator::indeterminate().color(0xFF00_897B).into();
+        let WidgetKind::Leaf(LeafWidget::Spinner(props)) = &element.kind else {
             panic!("expected spinner");
         };
         assert_eq!(props.color, Color::fixed(0xFF00_897B));
@@ -206,11 +206,11 @@ mod tests {
 
     #[test]
     fn time_and_datetime_pickers_keep_their_ranges() {
-        let element: Element = DatePicker::time(TimeValue::new(10, 30))
+        let element: Widget = DatePicker::time(TimeValue::new(10, 30))
             .time_range(TimeValue::new(9, 0), TimeValue::new(17, 0))
             .on_change(|_| ())
             .into();
-        let ElementKind::Widget(Widget::DatePicker(props)) = &element.kind else {
+        let WidgetKind::Leaf(LeafWidget::DatePicker(props)) = &element.kind else {
             panic!("expected date picker");
         };
         assert_eq!(props.value, DatePickerValue::Time(TimeValue::new(10, 30)));
@@ -219,11 +219,11 @@ mod tests {
             Some((TimeValue::new(9, 0), TimeValue::new(17, 0)))
         );
 
-        let element: Element =
+        let element: Widget =
             DatePicker::date_time(DateValue::new(2026, 11, 12), TimeValue::new(10, 30))
                 .range(DateValue::new(2026, 11, 1), DateValue::new(2026, 11, 30))
                 .into();
-        let ElementKind::Widget(Widget::DatePicker(props)) = &element.kind else {
+        let WidgetKind::Leaf(LeafWidget::DatePicker(props)) = &element.kind else {
             panic!("expected date picker");
         };
         assert_eq!(
@@ -241,11 +241,11 @@ mod tests {
 
     #[test]
     fn tab_bar_keeps_tabs_selection_and_action() {
-        let element: Element = TabBar::new(["Day", "Week", "Month"])
+        let element: Widget = TabBar::new(["Day", "Week", "Month"])
             .selected(2)
             .on_select(|_| ())
             .into();
-        let ElementKind::Widget(Widget::TabBar(props)) = &element.kind else {
+        let WidgetKind::Leaf(LeafWidget::TabBar(props)) = &element.kind else {
             panic!("expected tab bar");
         };
         assert_eq!(props.tabs, ["Day", "Week", "Month"]);
@@ -255,14 +255,14 @@ mod tests {
 
     #[test]
     fn tabs_compose_a_bar_above_their_content() {
-        let element: Element = Tabs::new(["One", "Two"])
+        let element: Widget = Tabs::new(["One", "Two"])
             .selected(1)
             .on_select(|_| ())
             .child(Text::new("content"))
             .into();
 
         assert_eq!(element.children.len(), 2);
-        let ElementKind::Widget(Widget::TabBar(props)) = &element.children[0].kind else {
+        let WidgetKind::Leaf(LeafWidget::TabBar(props)) = &element.children[0].kind else {
             panic!("expected tab bar");
         };
         assert_eq!(props.tabs, ["One", "Two"]);
@@ -270,28 +270,28 @@ mod tests {
         assert!(props.on_select.is_set());
         assert!(matches!(
             element.children[1].kind,
-            ElementKind::Widget(Widget::Text(_))
+            WidgetKind::Leaf(LeafWidget::Text(_))
         ));
     }
 
     #[test]
     fn lists_keep_their_row_transition() {
-        let list: Element = List::new(vec!["a", "b"])
+        let list: Widget = List::new(vec!["a", "b"])
             .key(|value| value.to_string())
             .row(|value| Text::new(*value).into())
             .recycled()
             .row_transition(180)
             .into();
-        let ElementKind::List(props) = &list.kind else {
+        let WidgetKind::List(props) = &list.kind else {
             panic!("expected list");
         };
         assert_eq!(props.row_transition_ms, 180);
 
-        let plain: Element = List::new(vec!["a"])
+        let plain: Widget = List::new(vec!["a"])
             .key(|value| value.to_string())
             .row(|value| Text::new(*value).into())
             .into();
-        let ElementKind::List(props) = &plain.kind else {
+        let WidgetKind::List(props) = &plain.kind else {
             panic!("expected list");
         };
         assert_eq!(props.row_transition_ms, 0);
@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn style_builders_store_animations() {
-        let element: Element = Button::new("Animate")
+        let element: Widget = Button::new("Animate")
             .animate(320)
             .animation_curve(AnimationCurve::EaseOut)
             .into();
@@ -325,7 +325,7 @@ mod tests {
             Some(Animation::new(320).curve(AnimationCurve::EaseOut))
         );
 
-        let element: Element = Text::new("Fade")
+        let element: Widget = Text::new("Fade")
             .animation_curve(AnimationCurve::Linear)
             .into();
         assert_eq!(
@@ -336,7 +336,7 @@ mod tests {
 
     #[test]
     fn custom_curves_and_enter_exit_transitions_are_stored() {
-        let element: Element = Button::new("Motion")
+        let element: Widget = Button::new("Motion")
             .animation(Animation::new(400).curve(AnimationCurve::cubic_bezier(0.2, 0.9, 0.3, 1.0)))
             .animate_enter(200)
             .enter_curve(AnimationCurve::spring(0.7, 0.35))
@@ -359,31 +359,31 @@ mod tests {
 
     #[test]
     fn pager_and_tabs_view_keep_pages_and_selection() {
-        let pager: Element = Pager::new()
+        let pager: Widget = Pager::new()
             .selected(1)
             .on_select(|_| ())
             .child(Text::new("one"))
             .child(Text::new("two"))
             .into();
-        let ElementKind::Pager(props) = &pager.kind else {
+        let WidgetKind::Pager(props) = &pager.kind else {
             panic!("expected pager");
         };
         assert_eq!(props.selected, 1);
         assert!(props.on_select.is_set());
         assert_eq!(pager.children.len(), 2);
 
-        let tabs: Element = TabsView::new(["One", "Two"])
+        let tabs: Widget = TabsView::new(["One", "Two"])
             .selected(1)
             .on_select(|_| ())
             .child(Text::new("one"))
             .child(Text::new("two"))
             .into();
         assert_eq!(tabs.children.len(), 2);
-        let ElementKind::Widget(Widget::TabBar(bar)) = &tabs.children[0].kind else {
+        let WidgetKind::Leaf(LeafWidget::TabBar(bar)) = &tabs.children[0].kind else {
             panic!("expected tab bar");
         };
         assert_eq!(bar.selected, 1);
-        let ElementKind::Pager(pager) = &tabs.children[1].kind else {
+        let WidgetKind::Pager(pager) = &tabs.children[1].kind else {
             panic!("expected pager");
         };
         assert_eq!(pager.selected, 1);
@@ -403,12 +403,12 @@ mod tests {
 
     #[test]
     fn date_picker_keeps_its_mode_and_action() {
-        let element: Element = DatePicker::new(DateValue::new(2026, 11, 12))
+        let element: Widget = DatePicker::new(DateValue::new(2026, 11, 12))
             .mode(DatePickerMode::Inline)
             .on_change(|_| ())
             .into();
 
-        let ElementKind::Widget(Widget::DatePicker(props)) = &element.kind else {
+        let WidgetKind::Leaf(LeafWidget::DatePicker(props)) = &element.kind else {
             panic!("expected date picker");
         };
         assert_eq!(
@@ -429,7 +429,7 @@ mod tests {
         let items = ["a", "b"];
         let show_hint = true;
 
-        let from_macro: Element<Msg> = crate::view! {
+        let from_macro: Widget<Msg> = crate::view! {
             Column(padding: 16, spacing: 8) {
                 Text("Title", size: 20, bold)
                 Row {
@@ -455,7 +455,7 @@ mod tests {
         fn footer() -> Text<Msg> {
             Text::new("Footer")
         }
-        let by_hand: Element<Msg> = Column::new()
+        let by_hand: Widget<Msg> = Column::new()
             .padding(16)
             .spacing(8)
             .child(Text::new("Title").size(20).bold())
@@ -491,7 +491,7 @@ mod tests {
     /// the second constructor need nothing from it.
     #[test]
     fn the_view_macro_takes_text_styles_and_rich_text() {
-        let from_macro: Element = crate::view! {
+        let from_macro: Widget = crate::view! {
             Column {
                 Text(
                     "Title",
@@ -505,7 +505,7 @@ mod tests {
                 Text::rich([Span::new("a"), Span::new("b").bold()], size: 14)
             }
         };
-        let by_hand: Element = Column::new()
+        let by_hand: Widget = Column::new()
             .child(
                 Text::new("Title")
                     .weight(FontWeight::Medium)

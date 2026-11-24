@@ -50,9 +50,9 @@ for it to connect.
 
 | React Native | Here | Notes |
 |---|---|---|
-| React element (what JSX produces) | `Element<M>` (`rust/src/element.rs`) | Immutable description, rebuilt on every render. |
+| React element (what JSX produces) | `Widget<M>` (`rust/src/widget.rs`) | Immutable description, rebuilt on every render. |
 | JSX | `view!` macro | Both are syntax only. `view!` expands to builder calls. |
-| Function component | a `view` method or a plain function returning `Element<M>` | No component instance exists at run time. |
+| Function component | a `view` method or a plain function returning `Widget<M>` | No component instance exists at run time. |
 | Fiber | nothing | A `NodeId` hash stands in for it. |
 | Hooks state stored on the fiber | nothing | State is in the app struct. |
 | Shadow node (C++), with its Yoga node | `UiNode` (`rust/src/engine/tree.rs`), plus a Taffy node during layout | The tree that is laid out and diffed. |
@@ -353,7 +353,7 @@ More: [Building and CI](../platforms/06-building-and-ci.md),
 
 ## Where this lives
 
-- `rust/src/element.rs`, `rust/src/engine/tree.rs`: the description and the node tree.
+- `rust/src/widget.rs`, `rust/src/engine/tree.rs`: the description and the node tree.
 - `rust/src/engine/layout.rs`: the Taffy pass that plays Yoga's role.
 - `rust/src/engine/render.rs`: `Op`, the counterpart of mount instructions.
 - `rust/src/engine/runtime.rs`: render, commit and diff in one function.

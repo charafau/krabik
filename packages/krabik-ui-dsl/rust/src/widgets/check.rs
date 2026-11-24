@@ -2,17 +2,17 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder, text_builder};
 use crate::engine::geometry::Size;
 use crate::engine::measure::Measure;
 use crate::message::Handler;
 use crate::message::MessageMap;
 use crate::style::Color;
 use crate::style::FontWeight;
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder, text_builder};
 use crate::widgets::IntrinsicSize;
+use crate::widgets::LeafWidget;
 use crate::widgets::TextProps;
 use crate::widgets::TextStyleMut;
-use crate::widgets::Widget;
 use crate::widgets::WidgetProps;
 
 /// Platform-independent properties of a checkbox or radio button.
@@ -47,13 +47,13 @@ impl CheckProps {
 }
 
 /// A native checkbox with a text label.
-pub struct Checkbox<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Checkbox<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Checkbox<M> {
     /// Creates a checkbox with the given label and state.
     pub fn new(label: impl Into<String>, checked: bool) -> Self {
         let label = label.into();
-        let mut element = RawElement::leaf(ElementKind::Widget(Widget::Checkbox(CheckProps::new(
+        let mut element = RawWidget::leaf(WidgetKind::Leaf(LeafWidget::Checkbox(CheckProps::new(
             label.clone(),
             checked,
         ))));
@@ -63,7 +63,7 @@ impl<M> Checkbox<M> {
 
     /// Sets whether the checkbox is selected.
     pub fn checked(mut self, checked: bool) -> Self {
-        if let ElementKind::Widget(Widget::Checkbox(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::Checkbox(props)) = &mut self.0.kind {
             props.checked = checked;
         }
         self
@@ -74,16 +74,16 @@ impl<M> Checkbox<M> {
     where
         M: 'static,
     {
-        if let ElementKind::Widget(Widget::Checkbox(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::Checkbox(props)) = &mut self.0.kind {
             props.on_toggle = Handler::new(message);
         }
         self
     }
 }
 
-impl<M> From<Checkbox<M>> for Element<M> {
+impl<M> From<Checkbox<M>> for Widget<M> {
     fn from(component: Checkbox<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
@@ -91,13 +91,13 @@ impl<M> From<Checkbox<M>> for Element<M> {
 ///
 /// Radio buttons are independent controls; mutual exclusion is application
 /// state, usually a selected index rendered as one checked button.
-pub struct RadioButton<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct RadioButton<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> RadioButton<M> {
     /// Creates a radio button with the given label and state.
     pub fn new(label: impl Into<String>, checked: bool) -> Self {
         let label = label.into();
-        let mut element = RawElement::leaf(ElementKind::Widget(Widget::RadioButton(
+        let mut element = RawWidget::leaf(WidgetKind::Leaf(LeafWidget::RadioButton(
             CheckProps::new(label.clone(), checked),
         )));
         element.style.accessibility_label = Some(label);
@@ -106,7 +106,7 @@ impl<M> RadioButton<M> {
 
     /// Sets whether the radio button is selected.
     pub fn checked(mut self, checked: bool) -> Self {
-        if let ElementKind::Widget(Widget::RadioButton(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::RadioButton(props)) = &mut self.0.kind {
             props.checked = checked;
         }
         self
@@ -117,16 +117,16 @@ impl<M> RadioButton<M> {
     where
         M: 'static,
     {
-        if let ElementKind::Widget(Widget::RadioButton(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::RadioButton(props)) = &mut self.0.kind {
             props.on_toggle = Handler::new(message);
         }
         self
     }
 }
 
-impl<M> From<RadioButton<M>> for Element<M> {
+impl<M> From<RadioButton<M>> for Widget<M> {
     fn from(component: RadioButton<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 

@@ -53,7 +53,7 @@ first; the second is the next piece of work. "Here" says what exists today.
 | 6 | `shared_preferences`, `RestorationMixin` | nothing; state is lost when Android ends the process | key-value storage, and saving and restoring the application's state |
 | 7 | `TextEditingController`, `inputFormatters`, `Form` | `TextField` with keyboard type, IME action, secure and multiline | maximum length, selection and cursor control, formatters and validation helpers |
 | 8 | `PopupMenuButton`, `Tooltip`, `showGeneralDialog` | alert dialog, bottom sheet, snackbar, drawer; popup and context menus (`Menu`), tooltips | a full-screen modal, a free overlay, sub-menus |
-| 9 | `AnimationController`, `Hero`, `Transform` | implicit animation of frame and decoration, fade and scale on enter and exit, slide or fade between screens | explicit animations, shared-element transitions, rotate/scale/translate |
+| 9 | `AnimationController`, `Hero`, `Transform` | implicit animation of frame and decoration, fade and scale on enter and exit, slide or fade between screens | explicit animations, shared-widget transitions, rotate/scale/translate |
 | 10 | `Image` with `loadingBuilder`/`errorBuilder`, `Icon` | asset, URL and SVG images with caching; icons in the app bar, drawer and navigation, and in content with `Image::icon` | a placeholder and an error image |
 | 11 | `Semantics`, `Directionality` | `accessibility_label`; native controls bring their own semantics | roles, hints and actions; right-to-left layout |
 | 12 | `flutter_test` (`pumpWidget`, `tap`, `find`), golden tests | `update` and `view` are plain Rust; the framework's own tests drive a fake platform | a public way for an application's tests to tap a widget and read the result; image comparisons |
@@ -80,7 +80,7 @@ menus and the app bar's menu, `Dropdown`, `SegmentedControl`, tooltips, `RangeSl
 dismiss, drag to reorder and sticky headers.
 
 Not planned: `CustomPaint`, `Hero` and `AnimatedBuilder`. A canvas, a
-shared-element transition and a per-frame builder do not fit widgets that the
+shared-widget transition and a per-frame builder do not fit widgets that the
 platform draws and animates itself (decision 2).
 
 Smaller items that are not Flutter features, and the known rough edges, are in

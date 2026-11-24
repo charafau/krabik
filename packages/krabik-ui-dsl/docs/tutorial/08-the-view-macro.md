@@ -10,7 +10,7 @@ happens at run time: by the end you will be able to translate between the two fo
 Here is the note row as it stands, with builders:
 
 ```rust,ignore
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     Row::new()
         .width_percent(1.0)
         .height(ROW_HEIGHT)
@@ -40,7 +40,7 @@ fn note_row(note: &Note) -> Element<Msg> {
 and with `view!`:
 
 ```rust,ignore
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     view! {
         Row(
             width_percent: 1.0,
@@ -217,7 +217,7 @@ Column {
 
 This is how the pieces from chapter 4 fit in: view functions and mapped child components are
 embedded as they are. The expression must produce something `child` accepts, which is a widget
-builder or an `Element`.
+builder or a `Widget`.
 
 Two edges to know. A `{ ... }` block on its own, with no node before it, is rejected with "a
 `{ ... }` block here has no node to belong to". And a child that *is* capitalized is always read
@@ -257,13 +257,13 @@ expression. Two roots, or an `if` at the top, are errors with messages that say 
 
 ### The result
 
-`view!` produces an `Element`. The expansion ends by wrapping the root in
-`::krabik_ui_dsl::ui::Element::from(...)`, which replaces the `.into()` at the end of a builder
+`view!` produces a `Widget`. The expansion ends by wrapping the root in
+`::krabik_ui_dsl::ui::Widget::from(...)`, which replaces the `.into()` at the end of a builder
 chain. Two consequences:
 
 - The macro refers to the framework by the crate name `krabik_ui_dsl`. If you rename the
   dependency in `Cargo.toml`, the macro stops finding it.
-- The root must be something that converts into an `Element`. A `Scaffold`, a `Dialog` and a
+- The root must be something that converts into a `Widget`. A `Scaffold`, a `Dialog` and a
   `BottomSheet` do not, so they are still written with builders. Their *contents* can use the
   macro: `Scaffold::new().body(view! { ... })`.
 
@@ -324,7 +324,7 @@ use krabik_ui_dsl::navigation::{Navigation, Route, ScreenTransition};
 use krabik_ui_dsl::presentation::{BottomSheet, Dialog};
 use krabik_ui_dsl::scaffold::{AppBar, Drawer, DrawerItem, Fab, Scaffold, Snackbar};
 use krabik_ui_dsl::ui::{
-    Align, Button, Column, EdgeInsets, Element, Icon, List, Row, ScrollView, Text, TextField,
+    Align, Button, Column, EdgeInsets, Widget, Icon, List, Row, ScrollView, Text, TextField,
 };
 use krabik_ui_dsl::view;
 
@@ -400,7 +400,7 @@ impl Component for Composer {
         Command::none()
     }
 
-    fn view(&self) -> Element<ComposerMsg> {
+    fn view(&self) -> Widget<ComposerMsg> {
         view! {
             TextField(
                 self.draft.clone(),
@@ -529,7 +529,7 @@ impl NotesApp {
     }
 
     /// The content of the list screen.
-    fn list_body(&self) -> Element<Msg> {
+    fn list_body(&self) -> Widget<Msg> {
         view! {
             Column(padding: 16, spacing: 12, width_percent: 1.0, height_percent: 1.0) {
                 self.composer.view().map(Msg::Composer)
@@ -640,7 +640,7 @@ impl Component for NotesApp {
     }
 
     /// Not shown: with navigation, the first screen is the root.
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         self.list_body()
     }
 }
@@ -698,7 +698,7 @@ impl App for NotesApp {
 // ----- View functions -------------------------------------------------------
 
 /// One note in the list.
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     view! {
         Row(
             width_percent: 1.0,
@@ -727,7 +727,7 @@ fn note_row(note: &Note) -> Element<Msg> {
 }
 
 /// The content of the detail screen.
-fn detail_body(note: &Note) -> Element<Msg> {
+fn detail_body(note: &Note) -> Widget<Msg> {
     view! {
         ScrollView(width_percent: 1.0, height_percent: 1.0) {
             Column(padding: 16, spacing: 12, width_percent: 1.0, align_items: Align::Start) {

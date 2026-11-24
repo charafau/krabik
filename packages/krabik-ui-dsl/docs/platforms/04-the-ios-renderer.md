@@ -297,7 +297,7 @@ view.
 ```rust,ignore
 // rust/src/ios/host.rs (trimmed)
 let mut handle = match &node.kind {
-    NodeKind::Widget(widget) => self.create_widget(widget, node, &site),
+    NodeKind::Leaf(widget) => self.create_widget(widget, node, &site),
     NodeKind::Pager(props) => pager::create(props, node, &site),
     NodeKind::Scroll(props) => scroll::create(props, node, &site),
     NodeKind::Recycler(props) => create_recycler(props, node, &site),
@@ -377,14 +377,14 @@ with `objc2::define_class!`.
 ```rust,ignore
 // rust/src/ios/widgets/mod.rs (trimmed)
 match &node.kind {
-    NodeKind::Widget(widget) => match (widget, content) {
-        (Widget::Text(props), Content::Label(label)) => update_label(label, props),
-        (Widget::TextField(props), Content::Field(field)) => update_field(field, props),
-        (Widget::Button(props), Content::Button(button)) => update_button(button, props),
+    NodeKind::Leaf(widget) => match (widget, content) {
+        (LeafWidget::Text(props), Content::Label(label)) => update_label(label, props),
+        (LeafWidget::TextField(props), Content::Field(field)) => update_field(field, props),
+        (LeafWidget::Button(props), Content::Button(button)) => update_button(button, props),
         // ... one arm per widget
-        (Widget::Image(_), _) => {}
+        (LeafWidget::Image(_), _) => {}
         // The stored content does not belong to this widget.
-        (Widget::Text(_) | Widget::TextField(_) | /* every other variant */, _) => {}
+        (LeafWidget::Text(_) | LeafWidget::TextField(_) | /* every other variant */, _) => {}
     },
     NodeKind::Pager(props) => { /* scroll to the selected page */ }
     NodeKind::Root | NodeKind::Column | NodeKind::Row | NodeKind::Spacer
@@ -393,7 +393,7 @@ match &node.kind {
 ```
 
 The match pairs the widget kind with the stored content. The fall-through arm lists every
-variant by name instead of using `_`, so adding a `Widget` variant is a compile error here until
+variant by name instead of using `_`, so adding a `LeafWidget` variant is a compile error here until
 it gets an arm. A mismatch between kind and content means the node changed kind, which the engine
 handles by removing and recreating the node, so that arm does nothing.
 

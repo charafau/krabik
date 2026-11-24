@@ -464,7 +464,7 @@ use krabik_ui_dsl::navigation::{Navigation, Route, ScreenTransition};
 use krabik_ui_dsl::presentation::{BottomSheet, Dialog};
 use krabik_ui_dsl::scaffold::{AppBar, Drawer, DrawerItem, Fab, Scaffold, Snackbar};
 use krabik_ui_dsl::ui::{
-    Align, Button, Color, Column, EdgeInsets, Element, Icon, List, Row, ScrollView, Text,
+    Align, Button, Color, Column, EdgeInsets, Widget, Icon, List, Row, ScrollView, Text,
     TextField,
 };
 
@@ -525,7 +525,7 @@ impl Component for Composer {
         Command::none()
     }
 
-    fn view(&self) -> Element<ComposerMsg> {
+    fn view(&self) -> Widget<ComposerMsg> {
         TextField::new(self.draft.clone())
             .placeholder("Write a note")
             .on_change(ComposerMsg::Draft)
@@ -651,7 +651,7 @@ impl NotesApp {
     }
 
     /// The content of the list screen.
-    fn list_body(&self) -> Element<Msg> {
+    fn list_body(&self) -> Widget<Msg> {
         Column::new()
             .padding(16)
             .spacing(12)
@@ -764,7 +764,7 @@ impl Component for NotesApp {
     }
 
     /// Not shown: with navigation, the first screen is the root.
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         self.list_body()
     }
 }
@@ -822,7 +822,7 @@ impl App for NotesApp {
 // ----- View functions -------------------------------------------------------
 
 /// One note in the list.
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     Row::new()
         .width_percent(1.0)
         .height(ROW_HEIGHT)
@@ -841,7 +841,7 @@ fn note_row(note: &Note) -> Element<Msg> {
 }
 
 /// The content of the detail screen.
-fn detail_body(note: &Note) -> Element<Msg> {
+fn detail_body(note: &Note) -> Widget<Msg> {
     ScrollView::new()
         .width_percent(1.0)
         .height_percent(1.0)

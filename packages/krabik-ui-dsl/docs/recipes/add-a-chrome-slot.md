@@ -29,7 +29,7 @@ pub struct Scaffold<M = ()> {
     /// The native bar at the top, if the screen has one.
     pub app_bar: Option<AppBar<M>>,
     /// The content of the screen.
-    pub body: Element<M>,
+    pub body: Widget<M>,
     /// The native bottom navigation bar, if any.
     pub bottom_navigation: Option<BottomNavigation<M>>,
     /// The floating action button, if any.
@@ -47,7 +47,7 @@ The flow for every slot:
  App::screen(key) -> Scaffold<Msg>
         |  Scaffold::erase()            (rust/src/scaffold.rs)
         v
- (RawElement body, Chrome)              message type erased
+ (RawWidget body, Chrome)              message type erased
         |                 |
         v                 v
    Host::render      Session::sync_chrome   (rust/src/host/session.rs)

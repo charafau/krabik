@@ -2,7 +2,7 @@
 
 This chapter covers `rust/src/widgets/`: what one widget file contains, which parts
 `#[derive(Widget)]` writes and which are written by hand, how the `widgets!` table produces the
-`Widget` enum, and why a handful of widgets do not use the derive. After reading it you can open
+`LeafWidget` enum, and why a handful of widgets do not use the derive. After reading it you can open
 any file in the folder and tell the generated parts from the hand-written ones, and you know what
 adding a widget touches on the core side.
 
@@ -14,15 +14,15 @@ The macro's implementation (`rust/macros/src/widget.rs`) has its own chapter in
 A widget is a leaf of the tree that is drawn by one native view and has no children: text, a
 button, a text field, an image, a switch, a slider and so on. Containers (`Column`, `Row`,
 `ScrollView`, `Pager`, `List`) are *not* widgets in this sense. They live in the same folder
-because applications use them the same way, but in `ElementKind` they are separate variants
+because applications use them the same way, but in `WidgetKind` they are separate variants
 (chapter 2).
 
 Each widget is three things:
 
 1. A **properties struct** (`ButtonProps`): plain data, everything the native view needs to show.
    This is what ends up in the node tree and what the diff compares.
-2. A **builder** (`Button<M>`): the typed API an application calls. It wraps a `RawElement` and
-   disappears once the element is built.
+2. A **builder** (`Button<M>`): the typed API an application calls. It wraps a `RawWidget` and
+   disappears once the widget is built.
 3. An **intrinsic size**: how much room the widget wants when the style does not say.
 
 ## The shape of a widget file: `button.rs`
@@ -55,7 +55,7 @@ The attributes read as follows.
 
 On the struct:
 
-- `name = Button` is the name of the builder to generate. It is also the `Widget` variant the
+- `name = Button` is the name of the builder to generate. It is also the `LeafWidget` variant the
   builder wraps the properties in, unless `variant = Other` says otherwise.
 - `text` says the struct has `size`, `color` and `weight` fields and wants the shared `.size()`,
   `.color()` and `.bold()` methods.
@@ -92,12 +92,12 @@ impl ButtonProps {
 }
 
 /// A native button.
-pub struct Button<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Button<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Button<M> {
     pub fn new(label: impl Into<String>) -> Self {
         Self(
-            RawElement::leaf(ElementKind::Widget(Widget::Button(ButtonProps::new(label)))),
+            RawWidget::leaf(WidgetKind::Leaf(LeafWidget::Button(ButtonProps::new(label)))),
             PhantomData,
         )
     }
@@ -107,17 +107,17 @@ impl<M> Button<M> {
     where
         M: Clone + Send + Sync + 'static,
     {
-        if let ElementKind::Widget(Widget::Button(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::Button(props)) = &mut self.0.kind {
             props.on_click = Handler::new(move |()| message.clone());
         }
         self
     }
 }
 
-impl<M> From<Button<M>> for Element<M> { /* Element::from_raw(component.0) */ }
+impl<M> From<Button<M>> for Widget<M> { /* Widget::from_raw(component.0) */ }
 
-crate::element::style_builder!(Button);   // padding, width, background, key, ...
-crate::element::text_builder!(Button);    // size, color, bold, weight   (because of `text`)
+crate::widget::style_builder!(Button);   // padding, width, background, key, ...
+crate::widget::text_builder!(Button);    // size, color, bold, weight   (because of `text`)
 
 impl crate::widgets::WidgetProps for ButtonProps {
     fn map_messages(&mut self, wrap: &MessageMap) {
@@ -150,10 +150,10 @@ path segment, so `Color` and `crate::style::Color` are both colours, and a colou
 field declared as `Tint`, where `type Tint = Color`, is skipped silently. `#[widget(fixed_color)]`
 opts a field out.
 
-The setters all start with `if let ElementKind::Widget(Widget::Button(props)) = &mut self.0.kind`.
+The setters all start with `if let WidgetKind::Leaf(LeafWidget::Button(props)) = &mut self.0.kind`.
 The pattern always matches, because the builder's constructor is the only way to make a `Button`
-and it always puts a `Widget::Button` inside. The `if let` is there because the builder stores a
-general `RawElement`; the type system does not know which variant it holds.
+and it always puts a `LeafWidget::Button` inside. The `if let` is there because the builder stores a
+general `RawWidget`; the type system does not know which variant it holds.
 
 ### What is written by hand
 
@@ -274,14 +274,14 @@ same way and the application never sees an off-step value.
 The intrinsic size is one line: a slider fills the width it is given, or `CONTROL_WIDTH` (200
 points, from `widgets/mod.rs`) when the width is unbounded, and is 40 points tall.
 
-## The `widgets!` table and the `Widget` enum
+## The `widgets!` table and the `LeafWidget` enum
 
 `rust/src/widgets/mod.rs` declares all widgets in one place:
 
 ```rust,ignore
 // rust/src/widgets/mod.rs
 // Tags must never be reused: they are part of a node's identity. The
-// containers in `ElementKind` use 1, 2, 3, 8, 9, 11 and 20 to 24, and 26
+// containers in `WidgetKind` use 1, 2, 3, 8, 9, 11 and 20 to 24, and 26
 // is a text that can be selected.
 widgets! {
     /// A run of text rendered by a native label.
@@ -316,9 +316,9 @@ widgets! {
 `widgets!` is a `macro_rules!` macro defined a few lines above. From each line
 `Variant(Props) = tag` it generates:
 
-- the enum variant `Widget::Variant(Props)`;
-- an arm of `Widget::tag()` returning the number;
-- an arm of `Widget::props()` and `Widget::props_mut()` returning the properties as
+- the enum variant `LeafWidget::Variant(Props)`;
+- an arm of `LeafWidget::tag()` returning the number;
+- an arm of `LeafWidget::props()` and `LeafWidget::props_mut()` returning the properties as
   `&dyn WidgetProps`.
 
 The number is the identity tag from chapter 2. It is part of every node id, so it must be unique
@@ -327,7 +327,7 @@ structural kinds.
 
 ### Why one enum, matched exhaustively
 
-The rule in this codebase is: code that needs to treat widgets differently matches on `Widget`
+The rule in this codebase is: code that needs to treat widgets differently matches on `LeafWidget`
 with every variant listed and no `_ =>` arm. Adding a line to the table then makes the compiler
 stop at each such match. There are three kinds of places:
 
@@ -365,10 +365,10 @@ pub(crate) trait IntrinsicSize {
 }
 ```
 
-and `Widget` has four one-line methods that call them through `props()` / `props_mut()`:
+and `LeafWidget` has four one-line methods that call them through `props()` / `props_mut()`:
 
 ```rust,ignore
-impl Widget {
+impl LeafWidget {
     pub(crate) fn map_messages(&mut self, wrap: &MessageMap) { self.props_mut().map_messages(wrap); }
     pub(crate) fn intrinsic_size(&self, max_width: Option<f32>, measurer: &dyn Measure) -> Size {
         self.props().intrinsic_size(max_width, measurer)
@@ -382,8 +382,8 @@ Who calls them:
 
 | Method | Called from | Purpose |
 |---|---|---|
-| `map_messages` | `RawElement::map_messages` | `Element::map` (chapter 2) |
-| `text_style` | `RawElement::set_text_size` and friends | the `.size()`, `.color()`, `.bold()` builders |
+| `map_messages` | `RawWidget::map_messages` | `Widget::map` (chapter 2) |
+| `text_style` | `RawWidget::set_text_size` and friends | the `.size()`, `.color()`, `.bold()` builders |
 | `resolve_colors` | `tree::resolve_colors` | dark theme (chapter 4) |
 | `intrinsic_size` | `layout::content_size` | layout (chapter 5) |
 
@@ -412,7 +412,7 @@ pub fn on_toggle(mut self, message: impl Fn(bool) -> M + Send + Sync + 'static) 
 where
     M: 'static,
 {
-    if let ElementKind::Widget(Widget::Checkbox(props)) = &mut self.0.kind {
+    if let WidgetKind::Leaf(LeafWidget::Checkbox(props)) = &mut self.0.kind {
         props.on_toggle = Handler::new(message);
     }
     self
@@ -428,8 +428,8 @@ and stacks one such row per option.
 
 ### `progress.rs`: one builder, two widgets
 
-The reverse case. `ProgressIndicator::new(0.5)` builds a `Widget::Progress(ProgressProps)` and
-`ProgressIndicator::indeterminate()` builds a `Widget::Spinner(SpinnerProps)`. They are different
+The reverse case. `ProgressIndicator::new(0.5)` builds a `LeafWidget::Progress(ProgressProps)` and
+`ProgressIndicator::indeterminate()` builds a `LeafWidget::Spinner(SpinnerProps)`. They are different
 native views with different sizes (a bar that fills the width and is 6 points tall; a 24-point
 square), so they are two variants, but applications think of them as one widget with two modes. The
 `color` setter therefore matches on both:
@@ -437,8 +437,8 @@ square), so they are two variants, but applications think of them as one widget 
 ```rust,ignore
 // rust/src/widgets/progress.rs
 match &mut self.0.kind {
-    ElementKind::Widget(Widget::Progress(props)) => props.color = color,
-    ElementKind::Widget(Widget::Spinner(props)) => props.color = color,
+    WidgetKind::Leaf(LeafWidget::Progress(props)) => props.color = color,
+    WidgetKind::Leaf(LeafWidget::Spinner(props)) => props.color = color,
     _ => {}
 }
 ```
@@ -472,8 +472,8 @@ honours the colour.
 
 ### `pager.rs`: a container with a handler
 
-`Pager` has children (its pages) and so cannot be a `Widget`, which by definition is a leaf. It is
-`ElementKind::Pager(PagerProps)`. `PagerProps` holds `pages`, `selected` and `on_select`. The
+`Pager` has children (its pages) and so cannot be a `LeafWidget`, which by definition is a leaf. It is
+`WidgetKind::Pager(PagerProps)`. `PagerProps` holds `pages`, `selected` and `on_select`. The
 `pages` count is not set by the builder; `tree::build_node` fills it in from the number of
 children when it creates the node.
 
@@ -494,8 +494,8 @@ That is safe because the constructor is the only code that arranges those childr
 ### `list.rs`: generic, lazy, and converted late
 
 `List<T, M>` is the only builder with a second type parameter and the only one that is not a
-wrapper around a `RawElement`. It keeps its configuration in fields and builds the element in
-`From<List<T, M>> for Element<M>`:
+wrapper around a `RawWidget`. It keeps its configuration in fields and builds the widget in
+`From<List<T, M>> for Widget<M>`:
 
 ```rust,ignore
 // rust/src/widgets/list.rs
@@ -503,8 +503,8 @@ let key = list.key.expect("List::key must be set");
 let row = list.row.expect("List::row must be set");
 // ...
 let keys = { /* Arc<dyn Fn(usize) -> String>: index -> key(&items[index]) */ };
-let rows = { /* Arc<dyn Fn(usize) -> RawElement>: index -> row(&items[index]) */ };
-let mut element = RawElement::container(ElementKind::List(ListProps { /* ... */ keys, rows }));
+let rows = { /* Arc<dyn Fn(usize) -> RawWidget>: index -> row(&items[index]) */ };
+let mut element = RawWidget::container(WidgetKind::List(ListProps { /* ... */ keys, rows }));
 // A list is a scroll region: it grows into the space its flex parent
 // leaves and spans the cross axis.
 element.style.width = Length::Percent(1.0);
@@ -512,7 +512,7 @@ element.style.grow = 1.0;
 ```
 
 The conversion erases the item type `T`: the engine sees only "a function from an index to a key"
-and "a function from an index to a row element", plus a count. The items are held in an
+and "a function from an index to a row widget", plus a count. The items are held in an
 `Arc<Vec<T>>` captured by both closures, which is why the docs recommend passing an `Arc` to avoid
 copying the data on every render. How the engine uses these closures is the subject of chapter 4.
 
@@ -534,11 +534,11 @@ compares the configuration and `Arc::ptr_eq(&self.keys, &other.keys)`. It leaves
 only the axis), no handlers and no intrinsic size: a container is sized by its children. `spacing`
 on `Column` and `Row` writes `style.gap`. `Spacer::new` sets `style.grow = 1.0`.
 
-`Column::child` takes `impl Into<Element<M>>`. That bound is the whole type-safety story for
-messages: a `Button<Other>` does not convert into `Element<Msg>`, so it cannot be added to a
+`Column::child` takes `impl Into<Widget<M>>`. That bound is the whole type-safety story for
+messages: a `Button<Other>` does not convert into `Widget<Msg>`, so it cannot be added to a
 `Column<Msg>` without a `map`.
 
-`Wrap` is not a kind of its own: it builds an `ElementKind::Row` and sets `style.wrap`, which the
+`Wrap` is not a kind of its own: it builds a `WidgetKind::Row` and sets `style.wrap`, which the
 layout turns into flexbox wrapping. `Container` has a properties struct with two handlers,
 `on_tap` and `on_long_press`.
 
@@ -546,19 +546,19 @@ layout turns into flexbox wrapping. `Container` has a properties struct with two
 
 `divider.rs`, `card.rs`, `list_tile.rs`, `avatar.rs`, `badge.rs`, `chip.rs`, `icon_button.rs`,
 `expansion_tile.rs`, `stepper.rs`, `number_stepper.rs`, `search_bar.rs`, `autocomplete.rs` and
-`grid.rs` add no `Widget` variant and no native code. Each is a builder whose conversion into an
-`Element` assembles containers, texts and images. The engine and the renderers never learn that a
+`grid.rs` add no `LeafWidget` variant and no native code. Each is a builder whose conversion into an
+`Widget` assembles containers, texts and images. The engine and the renderers never learn that a
 chip exists; they see a container with a row in it.
 
-The simple ones (`Divider`, `Card`) are one element and are built eagerly, as `TabsView` is. The
+The simple ones (`Divider`, `Card`) are one widget and are built eagerly, as `TabsView` is. The
 others collect their parts and assemble on conversion, so the order of the builder calls does not
 matter:
 
 ```rust,ignore
 // rust/src/widgets/list_tile.rs (trimmed)
-pub struct ListTile<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>, Parts);
+pub struct ListTile<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>, Parts);
 
-impl<M: 'static> From<ListTile<M>> for Element<M> {
+impl<M: 'static> From<ListTile<M>> for Widget<M> {
     fn from(component: ListTile<M>) -> Self {
         let ListTile(shell, _, parts) = component;
         // ... build a row from parts.title, parts.leading, parts.trailing ...
@@ -569,8 +569,8 @@ impl<M: 'static> From<ListTile<M>> for Element<M> {
 style_builder!(ListTile);
 ```
 
-The first field is a *shell*: an element that exists only so `style_builder!` has a style and a
-key to write to. `finish` (`rust/src/element.rs`) moves both onto the assembled root. Two rules
+The first field is a *shell*: a widget that exists only so `style_builder!` has a style and a
+key to write to. `finish` (`rust/src/widget.rs`) moves both onto the assembled root. Two rules
 follow. The style the root needs (a chip's height and radius, a tile's minimum height) is set on
 the shell in `new`, where the application's own style calls replace it. And a style set on the
 assembled root inside `from` is lost, so nothing is set there.
@@ -596,7 +596,7 @@ Everything else is on the platform side, where the compiler will also point at e
 
 ## Where this lives
 
-- `rust/src/widgets/mod.rs`: `widgets!`, `Widget`, `WidgetProps`, `IntrinsicSize`,
+- `rust/src/widgets/mod.rs`: `widgets!`, `LeafWidget`, `WidgetProps`, `IntrinsicSize`,
   `TextStyleMut`, `CONTROL_WIDTH`.
 - `rust/src/widgets/button.rs`, `slider.rs`, `text.rs`, `text_field.rs`: derived widgets, good
   templates.

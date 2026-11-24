@@ -34,7 +34,7 @@ The Button page is built by `button_page` in `example/rust/src/pages.rs`:
 
 ```rust,ignore
 // example/rust/src/pages.rs
-fn button_page(app: &ShowcaseApp) -> Element<Msg> {
+fn button_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Button",
         "Clicks dispatch typed events; disabled buttons ignore input.",
@@ -95,7 +95,7 @@ session.node_event(cx, 2, NodeId(B), NodeEvent::Click)
 3. `actions_for::<P>(state, id)`:
    - `tree::find(host.runtime().tree(), id)` in `rust/src/engine/tree.rs` walks the tree stored by
      the last render and returns the node `#B`.
-   - `Actions::of(node)` in `rust/src/host/events.rs` matches `Widget::Button(props)` and clones
+   - `Actions::of(node)` in `rust/src/host/events.rs` matches `LeafWidget::Button(props)` and clones
      `props.on_click` into `actions.click`. Something is set, so it returns `Some(actions)`.
 4. `Actions::message(&NodeEvent::Click)` calls `self.click.message(())`.
 5. `Handler::message` in `rust/src/message.rs` runs the stored closure. That closure was created
@@ -142,7 +142,7 @@ The state is now `taps == 1`. Nothing has been told that anything changed.
 
 - `self.app.screen("home")`: `AnyApp::screen` calls `ShowcaseApp::screen`, which builds the body
   with `pages::screen(self, "home")` and an `AppBar`, and returns a `Scaffold<Msg>`.
-  `Scaffold::erase` in `rust/src/scaffold.rs` splits it into `(RawElement, Chrome)`. The loop keeps
+  `Scaffold::erase` in `rust/src/scaffold.rs` splits it into `(RawWidget, Chrome)`. The loop keeps
   the body.
 - `host.runtime_mut().set_color_scheme(self.scheme)`.
 - `host.render(cx, &element)`. This is the platform's `Host::render`; its first line calls
@@ -178,7 +178,7 @@ layout, no text measurement, no native call.
     `Style`. The children of the scroll node get `flex-shrink: 0`.
   - `compute_layout_with_measure` runs flexbox. For each leaf it calls the closure, which calls
     `taffy::compute_leaf_layout`, which calls `content_size`.
-  - `content_size` calls `Widget::intrinsic_size`, which forwards to the widget's
+  - `content_size` calls `LeafWidget::intrinsic_size`, which forwards to the widget's
     `IntrinsicSize` implementation in `rust/src/widgets/`. For the three texts that is
     `TextProps::intrinsic_size`, which calls `measurer.measure(text, constraints)`
     **[measure]**: the platform measures the string with the native font. For the three buttons it
@@ -272,7 +272,7 @@ control goes back to the platform's event loop.
                     tree::build_with_focus
                     tree::resolve_colors
                     layout::compute            engine/layout.rs
-                      Widget::intrinsic_size   widgets/*.rs
+                      LeafWidget::intrinsic_size   widgets/*.rs
                         [measure] Measure::measure     platform
                     Runtime::record_heights
                     render::diff -> [Update(#T)]
@@ -388,7 +388,7 @@ Msg::Note(index, text) => {
 
 ### Step 4: the main tree takes the fast path
 
-`Session::render_all` renders the main host: `self.app.view()` builds the screen's element, and
+`Session::render_all` renders the main host: `self.app.view()` builds the screen's widget, and
 `Host::render` calls `Runtime::update`.
 
 1. **Build.** `tree::build_with_focus` reaches the list. In `build_list`, the mode is `Recycled`

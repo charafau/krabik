@@ -15,7 +15,7 @@ use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
 use krabik_ui_dsl::ui::{
-    Align, Button, Checkbox, Color, Column, EdgeInsets, Element, List, Row, Spacer, Text, TextField,
+    Align, Button, Checkbox, Color, Column, EdgeInsets, List, Row, Spacer, Text, TextField, Widget,
 };
 use krabik_ui_dsl::view;
 
@@ -182,7 +182,7 @@ impl Component for MinimalTodoApp {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         let rows = self.visible_rows();
         let done = self.todos.iter().filter(|todo| todo.done).count();
 
@@ -240,7 +240,7 @@ impl App for MinimalTodoApp {
     }
 }
 
-fn todo_row(row: &TodoRow) -> Element<Msg> {
+fn todo_row(row: &TodoRow) -> Widget<Msg> {
     let id = row.id;
     view! {
         Row(

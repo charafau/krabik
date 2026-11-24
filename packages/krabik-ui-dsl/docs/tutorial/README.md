@@ -32,7 +32,7 @@ The project refers to the checkout by path, so keep the checkout where it is.
    of Notes.
 3. [Lists and state](03-lists-and-state.md): messages that carry data, what a key is and why a
    list needs one, `List` in its windowed and recycled modes, `item_height` and `revision`.
-4. [Components](04-components.md): a child component with its own messages, `Element::map`,
+4. [Components](04-components.md): a child component with its own messages, `Widget::map`,
    forwarding in `update`, and when a plain view function is the better tool.
 5. [Navigation and the scaffold](05-navigation-and-scaffold.md): the navigation stack as state
    that the platform mirrors, `Scaffold` and the app bar, back handling, and a second screen for

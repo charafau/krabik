@@ -37,8 +37,8 @@ no paint phase, no layer tree, no compositor and no raster thread anywhere in th
 
 Flutter keeps a widget tree, an element tree and a render-object tree. Here:
 
-- **`Element<M>`** is the description, the same idea as a Flutter `Widget`: an immutable value that
-  `view()` builds from scratch every time.
+- **`Widget<M>`** is the description, the same idea (and name) as a Flutter `Widget`: an immutable
+  value that `view()` builds from scratch every time.
 - **`UiNode`** is the description with an id attached to every node. The engine keeps the one from
   the last render and compares the next one with it.
 
@@ -108,7 +108,7 @@ message.
         |                           |                            |
         v                           v                            v
   BUILD   dirty subtrees      RENDER  components -> Fiber  view()   whole app
-          Widget -> Element           -> shadow nodes (C++)         -> Element -> UiNode
+          Widget -> Element           -> shadow nodes (C++)         -> Widget -> UiNode
         |                           |                            |
         v                           v                            v
   LAYOUT  RenderObjects       COMMIT  Yoga layout          LAYOUT   Taffy (skipped when
@@ -136,7 +136,7 @@ by the platform.
 | Concept | Flutter | React Native (new architecture) | krabik-ui-dsl |
 |---|---|---|---|
 | Language of the app | Dart | JavaScript / TypeScript | Rust |
-| UI description | `Widget` | React element (JSX) | `Element<M>` (`rust/src/element.rs`) |
+| UI description | `Widget` | React element (JSX) | `Widget<M>` (`rust/src/widget.rs`) |
 | Syntax sugar | none (constructors) | JSX | `view!` macro; expands to builder calls |
 | Where you write a piece of UI | `build(BuildContext)` | function component | `Component::view(&self)` |
 | Long-lived instance behind a description | `Element` | Fiber | none; a `NodeId` hash stands in for it |

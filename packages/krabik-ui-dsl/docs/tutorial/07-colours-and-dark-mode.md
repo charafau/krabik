@@ -136,7 +136,7 @@ Now use it. The note row gets the card colours and a hairline border:
 
 ```rust,ignore
 /// One note in the list.
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     Row::new()
         .width_percent(1.0)
         .height(ROW_HEIGHT)

@@ -2,11 +2,11 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::style::{Align, Color, EdgeInsets, Inset, Justify};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Stack, Text};
 
-/// A small mark on the top right corner of another element: a count, a
+/// A small mark on the top right corner of another widget: a count, a
 /// short label, or a dot.
 ///
 /// ```ignore
@@ -15,19 +15,19 @@ use crate::widgets::{Container, Stack, Text};
 /// ```
 ///
 /// A count of zero shows no mark, and one above 99 shows "99+". The mark
-/// sits a little outside the element, so leave it a few points of room.
+/// sits a little outside the widget, so leave it a few points of room.
 ///
 /// The badge is as large as its child. A column stretches its children to
 /// its width, which would put the mark at the far edge; in a column, wrap
 /// the badge in a [`Row`](crate::ui::Row).
 pub struct Badge<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts,
 );
 
 struct Parts {
-    child: RawElement,
+    child: RawWidget,
     mark: Mark,
     color: Color,
 }
@@ -40,8 +40,8 @@ enum Mark {
 
 impl<M> Badge<M> {
     /// Creates a badge on `child`, with no mark yet.
-    pub fn new(child: impl Into<Element<M>>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Stack);
+    pub fn new(child: impl Into<Widget<M>>) -> Self {
+        let mut shell = RawWidget::container(WidgetKind::Stack);
         shell.style.align_items = Align::Start;
         Self(
             shell,
@@ -83,10 +83,10 @@ impl<M> Badge<M> {
     }
 }
 
-impl<M: 'static> From<Badge<M>> for Element<M> {
+impl<M: 'static> From<Badge<M>> for Widget<M> {
     fn from(component: Badge<M>) -> Self {
         let Badge(shell, _, parts) = component;
-        let mut stack = Stack::<M>::new().child(Element::from_raw(parts.child));
+        let mut stack = Stack::<M>::new().child(Widget::from_raw(parts.child));
         let mark = match parts.mark {
             Mark::None => None,
             Mark::Dot => Some(

@@ -2,13 +2,13 @@
 
 use krabik_ui_dsl_macros::Widget;
 
-use crate::element::ElementKind;
 use crate::engine::geometry::{Constraints, Size};
 use crate::engine::measure::Measure;
 use crate::style::{Color, ColorScheme};
 use crate::style::{Font, FontWeight, IntoPoints, TextAlign};
+use crate::widget::WidgetKind;
 use crate::widgets::IntrinsicSize;
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 
 /// Platform-independent properties of a text node.
 #[derive(Clone, Debug, PartialEq, Widget)]
@@ -190,7 +190,7 @@ impl<M> Text<M> {
         let content: String = spans.iter().map(|span| span.text.as_str()).collect();
 
         let mut text = Self::new(content);
-        if let ElementKind::Widget(Widget::Text(props)) = &mut text.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::Text(props)) = &mut text.0.kind {
             props.spans = spans;
         }
         text
@@ -331,11 +331,11 @@ impl IntrinsicSize for TextProps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::{Element, Text};
+    use crate::ui::{Text, Widget};
 
-    fn props(element: Element) -> TextProps {
+    fn props(element: Widget) -> TextProps {
         match element.into_raw().kind {
-            ElementKind::Widget(Widget::Text(props)) => props,
+            WidgetKind::Leaf(LeafWidget::Text(props)) => props,
             _ => panic!("expected text"),
         }
     }

@@ -2,9 +2,9 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::Handler;
 use crate::style::{Align, Color, EdgeInsets, Icon};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Column, Container, Image, Row, Text};
 
 /// A header row that shows or hides the content under it.
@@ -19,7 +19,7 @@ use crate::widgets::{Column, Container, Image, Row, Text};
 /// Whether it is open is the application's state: `on_toggle` only reports
 /// the tap on the header. The content fades in when it opens.
 pub struct ExpansionTile<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts,
 );
@@ -29,14 +29,14 @@ struct Parts {
     subtitle: Option<String>,
     expanded: bool,
     on_toggle: Handler<()>,
-    children: Vec<RawElement>,
+    children: Vec<RawWidget>,
 }
 
 impl<M> ExpansionTile<M> {
     /// Creates a closed tile with the given title.
     pub fn new(title: impl Into<String>) -> Self {
         Self(
-            RawElement::container(ElementKind::Column),
+            RawWidget::container(WidgetKind::Column),
             PhantomData,
             Parts {
                 title: title.into(),
@@ -70,13 +70,13 @@ impl<M> ExpansionTile<M> {
     }
 
     /// Appends a piece of the content.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.2.children.push(child.into().into_raw());
         self
     }
 }
 
-impl<M: 'static> From<ExpansionTile<M>> for Element<M> {
+impl<M: 'static> From<ExpansionTile<M>> for Widget<M> {
     fn from(component: ExpansionTile<M>) -> Self {
         let ExpansionTile(shell, _, parts) = component;
         let mut texts = Column::<M>::new()
@@ -118,7 +118,7 @@ impl<M: 'static> From<ExpansionTile<M>> for Element<M> {
                 .animate_enter(150)
                 .key("body");
             for child in parts.children {
-                body = body.child(Element::from_raw(child));
+                body = body.child(Widget::from_raw(child));
             }
             column = column.child(body);
         }

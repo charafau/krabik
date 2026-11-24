@@ -7,7 +7,7 @@ use crate::render::RenderNode;
 use crate::style::Color;
 use crate::tree::NodeKind;
 use crate::ui::{Border, EdgeInsets, Gradient, GradientDirection, dim_color};
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 use jni::errors::Result as JniResult;
 use jni::objects::JObject;
 use jni::sys::{jint, jlong};
@@ -55,7 +55,7 @@ pub(crate) fn apply_style(
         ..border
     });
     let elevation = if enabled { node.style.elevation } else { 0.0 };
-    let ripple = matches!(node.kind, NodeKind::Widget(Widget::Button(_)));
+    let ripple = matches!(node.kind, NodeKind::Leaf(LeafWidget::Button(_)));
     let animation = animate
         .then_some(node.style.animation.as_ref())
         .flatten()

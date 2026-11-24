@@ -3,15 +3,15 @@
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use crate::element::{Element, ElementKind, RawElement};
 use crate::style::{IntoPoints, Length};
+use crate::widget::{RawWidget, Widget, WidgetKind};
 use crate::widgets::{Column, List, Row};
 
 /// Derives the key of one item.
 type KeyBuilder<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;
 
-/// Builds the element of one item.
-type CellBuilder<T> = Arc<dyn Fn(&T) -> RawElement + Send + Sync>;
+/// Builds the widget of one item.
+type CellBuilder<T> = Arc<dyn Fn(&T) -> RawWidget + Send + Sync>;
 
 /// A scrolling grid: a [`List`] with a fixed number of equally wide items
 /// on every line.
@@ -30,7 +30,7 @@ type CellBuilder<T> = Arc<dyn Fn(&T) -> RawElement + Send + Sync>;
 /// unless [`cell_height`](Self::cell_height) fixes it. Like a list it needs
 /// a bounded area.
 pub struct Grid<T, M = ()> {
-    shell: RawElement,
+    shell: RawWidget,
     message: PhantomData<fn() -> M>,
     items: Arc<Vec<T>>,
     columns: usize,
@@ -47,7 +47,7 @@ impl<T: Send + Sync + 'static, M> Grid<T, M> {
     ///
     /// Pass an `Arc<Vec<_>>` to avoid copying the data on every rebuild.
     pub fn new(items: impl Into<Arc<Vec<T>>>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Column);
+        let mut shell = RawWidget::container(WidgetKind::Column);
         shell.style.width = Length::Percent(1.0);
         shell.style.grow = 1.0;
         Self {
@@ -100,8 +100,8 @@ impl<T: Send + Sync + 'static, M> Grid<T, M> {
         self
     }
 
-    /// Builds the element of one item. Called only for visible items.
-    pub fn cell(mut self, cell: impl Fn(&T) -> Element<M> + Send + Sync + 'static) -> Self {
+    /// Builds the widget of one item. Called only for visible items.
+    pub fn cell(mut self, cell: impl Fn(&T) -> Widget<M> + Send + Sync + 'static) -> Self {
         self.cell = Some(Arc::new(move |item| cell(item).into_raw()));
         self
     }
@@ -126,7 +126,7 @@ impl<T: Send + Sync + 'static, M> Grid<T, M> {
     }
 }
 
-impl<T: Send + Sync + 'static, M: 'static> From<Grid<T, M>> for Element<M> {
+impl<T: Send + Sync + 'static, M: 'static> From<Grid<T, M>> for Widget<M> {
     fn from(grid: Grid<T, M>) -> Self {
         let key = grid.key.expect("Grid::key must be set");
         let cell = grid.cell.expect("Grid::cell must be set");
@@ -168,7 +168,7 @@ impl<T: Send + Sync + 'static, M: 'static> From<Grid<T, M>> for Element<M> {
                         .min_width(0)
                         .key(format!("cell-{column}"));
                     if let Some(item) = items.get(start + column) {
-                        slot = slot.child(Element::from_raw(cell(item)));
+                        slot = slot.child(Widget::from_raw(cell(item)));
                     }
                     row = row.child(slot);
                 }
@@ -183,14 +183,14 @@ impl<T: Send + Sync + 'static, M: 'static> From<Grid<T, M>> for Element<M> {
         if let Some(revision) = grid.revision {
             list = list.revision(revision);
         }
-        let mut raw = Element::from(list).into_raw();
+        let mut raw = Widget::from(list).into_raw();
         raw.style = grid.shell.style;
-        Element::from_raw(raw)
+        Widget::from_raw(raw)
     }
 }
 
-impl<T: Send + Sync + 'static> From<Grid<T, ()>> for RawElement {
+impl<T: Send + Sync + 'static> From<Grid<T, ()>> for RawWidget {
     fn from(grid: Grid<T, ()>) -> Self {
-        Element::from(grid).into_raw()
+        Widget::from(grid).into_raw()
     }
 }

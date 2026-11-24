@@ -119,7 +119,7 @@ pub fn map<N: Send + 'static>(self, wrap: impl Fn(M) -> N + Send + Sync + 'stati
 ```
 
 The child's job is handed a sink that downcasts to the child's type, wraps, and passes on. This
-is the mirror image of `Element::map` in chapter 2, which wraps the *handlers* of a child's view.
+is the mirror image of `Widget::map` in chapter 2, which wraps the *handlers* of a child's view.
 
 `Command` is deliberately not `#[must_use]`. Inside `update` the return type already forces the
 command to be returned. The only place a command is routinely dropped is a unit test that calls

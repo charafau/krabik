@@ -13,7 +13,7 @@ use crate::layout::LayoutResult;
 use crate::render::RenderNode;
 use crate::tree;
 use crate::tree::{NodeId, RecyclerProps, UiNode};
-use crate::ui::{AnimationCurve, RawElement};
+use crate::ui::{AnimationCurve, RawWidget};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
@@ -478,8 +478,8 @@ impl RecyclerDataSource {
 }
 
 impl IosState {
-    /// The element of one recycled row, or `None` when the item vanished.
-    pub(crate) fn row_element(&self, list: NodeId, index: usize) -> Option<RawElement> {
+    /// The widget of one recycled row, or `None` when the item vanished.
+    pub(crate) fn row_element(&self, list: NodeId, index: usize) -> Option<RawWidget> {
         let source = self.runtime.row_source(list)?;
         (index < source.item_count).then(|| (source.rows)(index))
     }

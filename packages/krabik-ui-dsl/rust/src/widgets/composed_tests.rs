@@ -7,10 +7,10 @@ use crate::engine::tree::{NodeKind, UiNode};
 use crate::host::{Actions, NodeEvent};
 use crate::ui::*;
 
-/// A built and laid out element.
+/// A built and laid out widget.
 struct Built(Runtime);
 
-fn build<M: 'static>(element: impl Into<Element<M>>) -> Built {
+fn build<M: 'static>(element: impl Into<Widget<M>>) -> Built {
     let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
     runtime.update(&element.into(), Size::new(320.0, 600.0));
     Built(runtime)
@@ -35,7 +35,7 @@ impl Built {
         self.nodes()
             .into_iter()
             .filter_map(|node| match &node.kind {
-                NodeKind::Widget(Widget::Text(props)) => Some(props.content.clone()),
+                NodeKind::Leaf(LeafWidget::Text(props)) => Some(props.content.clone()),
                 _ => None,
             })
             .collect()
@@ -44,7 +44,7 @@ impl Built {
     fn text(&self, content: &str) -> &UiNode {
         self.nodes()
             .into_iter()
-            .find(|node| matches!(&node.kind, NodeKind::Widget(Widget::Text(props)) if props.content == content))
+            .find(|node| matches!(&node.kind, NodeKind::Leaf(LeafWidget::Text(props)) if props.content == content))
             .unwrap_or_else(|| panic!("no text {content:?}"))
     }
 
@@ -237,7 +237,7 @@ fn a_search_bar_clears_through_on_change() {
         built
             .nodes()
             .into_iter()
-            .find(|node| matches!(node.kind, NodeKind::Widget(Widget::TextField(_))))
+            .find(|node| matches!(node.kind, NodeKind::Leaf(LeafWidget::TextField(_))))
             .expect("the field")
             .clone()
     };
@@ -303,12 +303,12 @@ fn an_autocomplete_offers_matches_and_reports_the_picked_one() {
 
 #[test]
 fn the_button_looks_are_styles_of_the_same_button() {
-    let filled: Element = Button::filled("Save").into();
+    let filled: Widget = Button::filled("Save").into();
     assert_eq!(filled.style.background, Some(Color::ACCENT));
-    let outlined: Element = Button::outlined("Cancel").into();
+    let outlined: Widget = Button::outlined("Cancel").into();
     assert!(outlined.style.border.is_some() && outlined.style.background.is_none());
     // A style method after the look replaces what the look set.
-    let custom: Element = Button::filled("Delete").background(0xFFD3_2F2F).into();
+    let custom: Widget = Button::filled("Delete").background(0xFFD3_2F2F).into();
     assert_eq!(custom.style.background, Some(Color::fixed(0xFFD3_2F2F)));
 }
 
@@ -443,9 +443,9 @@ fn a_segmented_control_shares_its_width_and_reports_the_other_segments() {
 
 #[test]
 fn a_tooltip_gives_a_layout_node_a_view() {
-    let plain: Element = Row::new().into();
+    let plain: Widget = Row::new().into();
     assert!(!plain.style.needs_view());
-    let explained: Element = Row::new().tooltip("Search every note").into();
+    let explained: Widget = Row::new().tooltip("Search every note").into();
     assert_eq!(
         explained.style.tooltip.as_deref(),
         Some("Search every note")

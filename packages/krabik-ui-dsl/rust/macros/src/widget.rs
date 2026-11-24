@@ -65,7 +65,7 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
     let variant = &config.variant;
     // The pattern every setter uses to reach its properties.
     let access = quote! {
-        crate::element::ElementKind::Widget(crate::widgets::Widget::#variant(props))
+        crate::widget::WidgetKind::Leaf(crate::widgets::LeafWidget::#variant(props))
     };
 
     let mut new_params = Vec::new();
@@ -182,7 +182,7 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
     });
     let text_builder = config
         .text
-        .then(|| quote! { crate::element::text_builder!(#name); });
+        .then(|| quote! { crate::widget::text_builder!(#name); });
 
     Ok(quote! {
         impl #props {
@@ -194,7 +194,7 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
 
         #(#[doc = #about])*
         pub struct #name<M = ()>(
-            pub(crate) crate::element::RawElement,
+            pub(crate) crate::widget::RawWidget,
             pub(crate) ::core::marker::PhantomData<fn() -> M>,
         );
 
@@ -202,8 +202,8 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
             #[doc = #new_doc]
             pub fn new(#(#new_params),*) -> Self {
                 Self(
-                    crate::element::RawElement::leaf(crate::element::ElementKind::Widget(
-                        crate::widgets::Widget::#variant(#props::new(#(#new_args),*)),
+                    crate::widget::RawWidget::leaf(crate::widget::WidgetKind::Leaf(
+                        crate::widgets::LeafWidget::#variant(#props::new(#(#new_args),*)),
                     )),
                     ::core::marker::PhantomData,
                 )
@@ -212,13 +212,13 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
             #(#methods)*
         }
 
-        impl<M> From<#name<M>> for crate::element::Element<M> {
+        impl<M> From<#name<M>> for crate::widget::Widget<M> {
             fn from(component: #name<M>) -> Self {
-                crate::element::Element::from_raw(component.0)
+                crate::widget::Widget::from_raw(component.0)
             }
         }
 
-        crate::element::style_builder!(#name);
+        crate::widget::style_builder!(#name);
         #text_builder
 
         impl crate::widgets::WidgetProps for #props {
@@ -504,11 +504,13 @@ mod tests {
         assert!(code.contains("label : label . into ()"));
         assert!(code.contains("count : 3"));
         assert!(code.contains("pub fn count (mut self , count : u32) -> Self"));
-        assert!(code.contains("crate :: widgets :: Widget :: Badge (BadgeProps :: new (label))"));
         assert!(
-            code.contains("impl < M > From < Badge < M >> for crate :: element :: Element < M >")
+            code.contains("crate :: widgets :: LeafWidget :: Badge (BadgeProps :: new (label))")
         );
-        assert!(code.contains("crate :: element :: style_builder ! (Badge) ;"));
+        assert!(
+            code.contains("impl < M > From < Badge < M >> for crate :: widget :: Widget < M >")
+        );
+        assert!(code.contains("crate :: widget :: style_builder ! (Badge) ;"));
         assert!(!code.contains("text_builder"));
     }
 
@@ -562,8 +564,8 @@ mod tests {
         assert!(code.contains("pub fn ellipsis (mut self) -> Self"));
         assert!(code.contains("props . ellipsis = true"));
         assert!(code.contains("placeholder : impl Into < String >"));
-        assert!(code.contains("crate :: widgets :: Widget :: Other (props)"));
-        assert!(code.contains("crate :: element :: text_builder ! (Thing) ;"));
+        assert!(code.contains("crate :: widgets :: LeafWidget :: Other (props)"));
+        assert!(code.contains("crate :: widget :: text_builder ! (Thing) ;"));
         assert!(code.contains("fn text_style"));
         assert!(code.contains("self . color = self . color . resolve (scheme) ;"));
     }

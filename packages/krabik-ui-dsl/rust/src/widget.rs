@@ -1,8 +1,8 @@
-//! The declarative UI description: [`RawElement`] and the builder macros every
+//! The declarative UI description: [`RawWidget`] and the builder macros every
 //! widget uses for the shared layout and decoration methods.
 
 use crate::style::{FontWeight, Style};
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 use crate::widgets::{Axis, ContainerProps, ListProps, PagerProps, ScrollProps};
 use std::borrow::Cow;
 use std::marker::PhantomData;
@@ -10,9 +10,9 @@ use std::sync::Arc;
 
 use crate::message::{Message, MessageMap};
 
-/// The component-specific part of an [`RawElement`].
+/// The component-specific part of an [`RawWidget`].
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum ElementKind {
+pub(crate) enum WidgetKind {
     Column,
     Row,
     Spacer,
@@ -21,13 +21,13 @@ pub(crate) enum ElementKind {
     /// A box around its content that can be tapped.
     Container(ContainerProps),
     Pager(PagerProps),
-    /// A leaf widget; see [`Widget`].
-    Widget(Widget),
+    /// A leaf widget; see [`LeafWidget`].
+    Leaf(LeafWidget),
     Scroll(ScrollProps),
     List(ListProps),
 }
 
-impl ElementKind {
+impl WidgetKind {
     /// A stable tag used when hashing node identifiers.
     ///
     /// The scroll axis is part of the tag: switching it rebuilds the subtree,
@@ -44,8 +44,8 @@ impl ElementKind {
             Self::Pager(_) => 20,
             // A text that can be selected is set up differently from the
             // start, so changing that builds the view again.
-            Self::Widget(Widget::Text(props)) if props.selectable => 26,
-            Self::Widget(widget) => widget.tag(),
+            Self::Leaf(LeafWidget::Text(props)) if props.selectable => 26,
+            Self::Leaf(widget) => widget.tag(),
             Self::Scroll(props) => match props.axis {
                 Axis::Vertical if props.refresh.is_enabled() => 22,
                 Axis::Vertical => 8,
@@ -60,22 +60,22 @@ impl ElementKind {
 /// A piece of UI that reports events as messages of type `M`.
 ///
 /// Widgets such as [`Column`](crate::ui::Column) and [`Text`](crate::ui::Text)
-/// convert into an `Element`, so they can be nested with `child` and returned
+/// convert into a `Widget`, so they can be nested with `child` and returned
 /// from a component's `view`.
-pub struct Element<M = ()> {
-    raw: RawElement,
+pub struct Widget<M = ()> {
+    raw: RawWidget,
     message: PhantomData<fn() -> M>,
 }
 
-impl<M> Element<M> {
-    pub(crate) fn from_raw(raw: RawElement) -> Self {
+impl<M> Widget<M> {
+    pub(crate) fn from_raw(raw: RawWidget) -> Self {
         Self {
             raw,
             message: PhantomData,
         }
     }
 
-    pub(crate) fn into_raw(self) -> RawElement {
+    pub(crate) fn into_raw(self) -> RawWidget {
         self.raw
     }
 
@@ -85,7 +85,7 @@ impl<M> Element<M> {
     /// ```ignore
     /// self.counter.view().map(Msg::Counter)
     /// ```
-    pub fn map<N: 'static>(self, wrap: impl Fn(M) -> N + Send + Sync + 'static) -> Element<N>
+    pub fn map<N: 'static>(self, wrap: impl Fn(M) -> N + Send + Sync + 'static) -> Widget<N>
     where
         M: 'static,
     {
@@ -98,51 +98,51 @@ impl<M> Element<M> {
             }
         });
         raw.map_messages(&wrap);
-        Element::from_raw(raw)
+        Widget::from_raw(raw)
     }
 }
 
-/// The message type is only a marker, so an element can be read as its
+/// The message type is only a marker, so a widget can be read as its
 /// untyped description.
-impl<M> std::ops::Deref for Element<M> {
-    type Target = RawElement;
+impl<M> std::ops::Deref for Widget<M> {
+    type Target = RawWidget;
 
-    fn deref(&self) -> &RawElement {
+    fn deref(&self) -> &RawWidget {
         &self.raw
     }
 }
 
-impl<M> Clone for Element<M> {
+impl<M> Clone for Widget<M> {
     fn clone(&self) -> Self {
         Self::from_raw(self.raw.clone())
     }
 }
 
-impl<M> PartialEq for Element<M> {
+impl<M> PartialEq for Widget<M> {
     fn eq(&self, other: &Self) -> bool {
         self.raw == other.raw
     }
 }
 
-impl<M> std::fmt::Debug for Element<M> {
+impl<M> std::fmt::Debug for Widget<M> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.raw.fmt(formatter)
     }
 }
 
-/// The untyped description behind an [`Element`]: what the engine builds,
+/// The untyped description behind an [`Widget`]: what the engine builds,
 /// lays out and diffs. Handlers inside it already produce erased messages.
 #[derive(Clone, Debug, PartialEq)]
-pub struct RawElement {
-    pub(crate) kind: ElementKind,
+pub struct RawWidget {
+    pub(crate) kind: WidgetKind,
     pub(crate) style: Style,
     pub(crate) key: Option<Cow<'static, str>>,
-    pub(crate) children: Vec<RawElement>,
+    pub(crate) children: Vec<RawWidget>,
 }
 
-impl RawElement {
-    /// Creates a container element.
-    pub(crate) fn container(kind: ElementKind) -> Self {
+impl RawWidget {
+    /// Creates a container widget.
+    pub(crate) fn container(kind: WidgetKind) -> Self {
         Self {
             kind,
             style: Style::default(),
@@ -151,8 +151,8 @@ impl RawElement {
         }
     }
 
-    /// Creates a leaf element.
-    pub(crate) fn leaf(kind: ElementKind) -> Self {
+    /// Creates a leaf widget.
+    pub(crate) fn leaf(kind: WidgetKind) -> Self {
         Self {
             kind,
             style: Style::default(),
@@ -161,25 +161,25 @@ impl RawElement {
         }
     }
 
-    /// The children of the element.
-    pub fn children(&self) -> &[RawElement] {
+    /// The children of the widget.
+    pub fn children(&self) -> &[RawWidget] {
         &self.children
     }
 
-    /// The key that identifies the element among its siblings.
+    /// The key that identifies the widget among its siblings.
     pub fn key(&self) -> Option<&str> {
         self.key.as_deref()
     }
 
-    /// Re-wraps every message this subtree can produce; see [`Element::map`].
+    /// Re-wraps every message this subtree can produce; see [`Widget::map`].
     pub(crate) fn map_messages(&mut self, wrap: &MessageMap) {
         match &mut self.kind {
-            ElementKind::Widget(widget) => widget.map_messages(wrap),
-            ElementKind::Pager(props) => props.on_select.map(wrap),
-            ElementKind::Container(props) => props.map_messages(wrap),
-            ElementKind::Scroll(props) => props.refresh.on_refresh.map(wrap),
-            ElementKind::List(props) => props.map_messages(wrap),
-            ElementKind::Column | ElementKind::Row | ElementKind::Spacer | ElementKind::Stack => {}
+            WidgetKind::Leaf(widget) => widget.map_messages(wrap),
+            WidgetKind::Pager(props) => props.on_select.map(wrap),
+            WidgetKind::Container(props) => props.map_messages(wrap),
+            WidgetKind::Scroll(props) => props.refresh.on_refresh.map(wrap),
+            WidgetKind::List(props) => props.map_messages(wrap),
+            WidgetKind::Column | WidgetKind::Row | WidgetKind::Spacer | WidgetKind::Stack => {}
         }
         for child in &mut self.children {
             child.map_messages(wrap);
@@ -187,17 +187,17 @@ impl RawElement {
     }
 }
 
-/// Puts a builder's own style and key on the element it assembled from other
+/// Puts a builder's own style and key on the widget it assembled from other
 /// widgets.
 ///
-/// Such a builder keeps a shell element only for the shared style methods to
+/// Such a builder keeps a shell widget only for the shared style methods to
 /// write to. The style the assembled root needs is therefore set on the
 /// shell when the builder is created, where the application can replace it.
-pub(crate) fn finish<M>(shell: RawElement, built: impl Into<Element<M>>) -> Element<M> {
+pub(crate) fn finish<M>(shell: RawWidget, built: impl Into<Widget<M>>) -> Widget<M> {
     let mut raw = built.into().into_raw();
     raw.style = shell.style;
     raw.key = shell.key;
-    Element::from_raw(raw)
+    Widget::from_raw(raw)
 }
 
 /// Adds the shared style builder methods to a component.
@@ -205,9 +205,9 @@ macro_rules! style_builder {
     ($component:ident) => {
         /// A widget that sends no messages can be used as an untyped
         /// description directly, which is what the engine consumes.
-        impl From<$component<()>> for $crate::element::RawElement {
+        impl From<$component<()>> for $crate::widget::RawWidget {
             fn from(component: $component<()>) -> Self {
-                $crate::element::Element::from(component).into_raw()
+                $crate::widget::Widget::from(component).into_raw()
             }
         }
 
@@ -477,18 +477,18 @@ macro_rules! text_builder {
     };
 }
 
-impl RawElement {
+impl RawWidget {
     fn text_style(&mut self) -> Option<crate::widgets::TextStyleMut<'_>> {
         match &mut self.kind {
-            ElementKind::Widget(widget) => widget.text_style(),
-            ElementKind::Column
-            | ElementKind::Row
-            | ElementKind::Spacer
-            | ElementKind::Stack
-            | ElementKind::Container(_)
-            | ElementKind::Pager(_)
-            | ElementKind::Scroll(_)
-            | ElementKind::List(_) => None,
+            WidgetKind::Leaf(widget) => widget.text_style(),
+            WidgetKind::Column
+            | WidgetKind::Row
+            | WidgetKind::Spacer
+            | WidgetKind::Stack
+            | WidgetKind::Container(_)
+            | WidgetKind::Pager(_)
+            | WidgetKind::Scroll(_)
+            | WidgetKind::List(_) => None,
         }
     }
 
@@ -538,8 +538,8 @@ mod tests {
         Reset,
     }
 
-    /// Every click message the element can produce, in tree order.
-    fn click_messages<M: Clone + 'static>(element: &Element<M>) -> Vec<M> {
+    /// Every click message the widget can produce, in tree order.
+    fn click_messages<M: Clone + 'static>(element: &Widget<M>) -> Vec<M> {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
         runtime.update(element, Size::new(320.0, 640.0));
         tree::preorder(runtime.tree())
@@ -552,11 +552,11 @@ mod tests {
 
     #[test]
     fn a_child_view_is_lifted_into_its_parents_messages() {
-        let child: Element<ChildMsg> = Column::new()
+        let child: Widget<ChildMsg> = Column::new()
             .child(Text::new("child"))
             .child(Button::new("+1").on_click(ChildMsg::Increment))
             .into();
-        let parent: Element<ParentMsg> = Column::new()
+        let parent: Widget<ParentMsg> = Column::new()
             .child(child.map(ParentMsg::Child))
             .child(Button::new("Reset").on_click(ParentMsg::Reset))
             .into();
@@ -569,11 +569,11 @@ mod tests {
 
     #[test]
     fn a_container_tap_is_lifted_too() {
-        let child: Element<ChildMsg> = crate::ui::Container::new()
+        let child: Widget<ChildMsg> = crate::ui::Container::new()
             .on_tap(ChildMsg::Increment)
             .child(Text::new("child"))
             .into();
-        let parent: Element<ParentMsg> = Column::new().child(child.map(ParentMsg::Child)).into();
+        let parent: Widget<ParentMsg> = Column::new().child(child.map(ParentMsg::Child)).into();
 
         assert_eq!(
             click_messages(&parent),
@@ -583,7 +583,7 @@ mod tests {
 
     #[test]
     fn mapping_also_covers_rows_a_list_builds_later() {
-        let list: Element<ChildMsg> = List::new(Arc::new(vec![0usize, 1, 2]))
+        let list: Widget<ChildMsg> = List::new(Arc::new(vec![0usize, 1, 2]))
             .item_height(40)
             .key(|index| index.to_string())
             .row(|index| {
@@ -591,7 +591,7 @@ mod tests {
                 Button::new("Pick").on_click(ChildMsg::Pick(index)).into()
             })
             .into();
-        let parent: Element<ParentMsg> = Column::new()
+        let parent: Widget<ParentMsg> = Column::new()
             .height(400)
             .child(list.map(ParentMsg::Child))
             .into();

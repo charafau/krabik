@@ -21,7 +21,7 @@ use crate::render::{Op, RenderNode};
 use crate::runtime::Runtime;
 use crate::tree::{NodeId, NodeKind};
 use crate::ui::{Animation, EdgeInsets};
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 use block2::RcBlock;
 use objc2::MainThreadMarker;
 use objc2::rc::{Retained, Weak};
@@ -209,7 +209,7 @@ impl IosState {
         }
     }
 
-    pub(crate) fn render(&mut self, element: &crate::ui::RawElement) {
+    pub(crate) fn render(&mut self, element: &crate::ui::RawWidget) {
         let update = self.runtime.update(element, self.viewport);
         let Some(root) = self.root.load() else {
             return;
@@ -332,7 +332,7 @@ impl IosState {
                 }
                 // Image updates can start downloads, which needs the state
                 // itself, so they are handled separately from `update_content`.
-                if let NodeKind::Widget(Widget::Image(props)) = &node.kind {
+                if let NodeKind::Leaf(LeafWidget::Image(props)) = &node.kind {
                     let view = match views.get(&node.id) {
                         Some(handle) => match &handle.content {
                             Content::Image(image) => Some(image.clone()),
@@ -454,7 +454,7 @@ impl IosState {
             mtm,
         };
         let mut handle = match &node.kind {
-            NodeKind::Widget(widget) => self.create_widget(widget, node, &site),
+            NodeKind::Leaf(widget) => self.create_widget(widget, node, &site),
             NodeKind::Pager(props) => pager::create(props, node, &site),
             NodeKind::Container(_) => container::create(node, &site),
             NodeKind::Scroll(props) => scroll::create(props, node, &site),

@@ -6,10 +6,10 @@ use krabik_ui_dsl::presentation::{BottomSheet, Dialog};
 use krabik_ui_dsl::scaffold::{Drawer, DrawerItem, Fab, Scaffold, Snackbar};
 use krabik_ui_dsl::ui::{
     Align, AnimationCurve, Appearance, Button, Checkbox, Color, ColorScheme, Column, Container,
-    DatePicker, DatePickerMode, DateValue, EdgeInsets, Element, Font, FontWeight, Gradient, Icon,
-    Image, ImageScale, ImageSource, Justify, List, Pager, ProgressIndicator, RadioButton,
-    RadioGroup, Row, ScrollView, Slider, Spacer, Span, Switch, TabBar, Tabs, TabsView, Text,
-    TextAlign, TextField, TimeValue,
+    DatePicker, DatePickerMode, DateValue, EdgeInsets, Font, FontWeight, Gradient, Icon, Image,
+    ImageScale, ImageSource, Justify, List, Pager, ProgressIndicator, RadioButton, RadioGroup, Row,
+    ScrollView, Slider, Spacer, Span, Switch, TabBar, Tabs, TabsView, Text, TextAlign, TextField,
+    TimeValue, Widget,
 };
 
 use krabik_ui_dsl::ui::Stack;
@@ -44,7 +44,7 @@ macro_rules! body {
     };
 }
 
-fn page(title: &str, subtitle: &str, body: Vec<Element<Msg>>) -> Element<Msg> {
+fn page(title: &str, subtitle: &str, body: Vec<Widget<Msg>>) -> Widget<Msg> {
     let mut column = Column::new()
         .padding(24)
         .spacing(14)
@@ -171,7 +171,7 @@ pub(crate) fn title(key: &str) -> &'static str {
 }
 
 /// Builds the content for one navigation screen.
-pub(crate) fn screen(app: &ShowcaseApp, key: &str) -> Option<Element<Msg>> {
+pub(crate) fn screen(app: &ShowcaseApp, key: &str) -> Option<Widget<Msg>> {
     Some(match key {
         "home" => home(),
         "text" => text_page(),
@@ -231,7 +231,7 @@ fn page_button(label: &'static str, action: &'static str) -> Button<Msg> {
     Button::new(label).on_click(message).width_percent(1.0)
 }
 
-pub(crate) fn home() -> Element<Msg> {
+pub(crate) fn home() -> Widget<Msg> {
     let catalog: [(&str, &[(&str, &str)]); 9] = [
         (
             "Text & layout",
@@ -352,7 +352,7 @@ pub(crate) fn home() -> Element<Msg> {
 }
 
 /// A page of `widgets_demo` in the standard scrolling frame.
-fn widgets_page(app: &ShowcaseApp, key: &str) -> Option<Element<Msg>> {
+fn widgets_page(app: &ShowcaseApp, key: &str) -> Option<Widget<Msg>> {
     let (title, subtitle) = match key {
         "layout-extras" => (
             "Wrap & position",
@@ -384,7 +384,7 @@ fn widgets_page(app: &ShowcaseApp, key: &str) -> Option<Element<Msg>> {
     Some(page(title, subtitle, body))
 }
 
-fn text_page() -> Element<Msg> {
+fn text_page() -> Widget<Msg> {
     page(
         "Text",
         "Sizes, weights, styles, spacing, colors, alignment and truncation.",
@@ -512,7 +512,7 @@ fn text_page() -> Element<Msg> {
     )
 }
 
-fn button_page(app: &ShowcaseApp) -> Element<Msg> {
+fn button_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Button",
         "Clicks dispatch typed events; disabled buttons ignore input.",
@@ -530,7 +530,7 @@ fn button_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn container_page(app: &ShowcaseApp) -> Element<Msg> {
+fn container_page(app: &ShowcaseApp) -> Widget<Msg> {
     let last = match app.container_last {
         Some(name) => format!("Last tapped: {name} ({} taps)", app.container_taps),
         None => "Nothing tapped yet.".to_string(),
@@ -598,7 +598,7 @@ fn container_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn stack_page() -> Element<Msg> {
+fn stack_page() -> Widget<Msg> {
     const WHITE: Color = Color::fixed(0xFFFF_FFFF);
     page(
         "Stack",
@@ -644,7 +644,7 @@ fn stack_page() -> Element<Msg> {
     )
 }
 
-fn text_field_page(app: &ShowcaseApp) -> Element<Msg> {
+fn text_field_page(app: &ShowcaseApp) -> Widget<Msg> {
     let submitted = if app.submitted.is_empty() {
         "Press return to submit.".to_string()
     } else {
@@ -668,7 +668,7 @@ fn text_field_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn switch_page(app: &ShowcaseApp) -> Element<Msg> {
+fn switch_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Switch",
         "Booleans are simple: the app stores the state and the switch reflects it.",
@@ -696,7 +696,7 @@ fn switch_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn checkbox_page(app: &ShowcaseApp) -> Element<Msg> {
+fn checkbox_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Checkbox",
         "Independent checkboxes, each with its own toggle action.",
@@ -721,7 +721,7 @@ fn checkbox_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn radio_buttons_page(app: &ShowcaseApp) -> Element<Msg> {
+fn radio_buttons_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Radio buttons",
         "These are independent controls: the application owns the mutual exclusion.",
@@ -737,7 +737,7 @@ fn radio_buttons_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn radio_group_page(app: &ShowcaseApp) -> Element<Msg> {
+fn radio_group_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Radio group",
         "The group owns the selection and reports the chosen index with one event.",
@@ -802,7 +802,7 @@ pub(crate) fn sheet(app: &ShowcaseApp) -> BottomSheet<Msg> {
     sheet.child(Button::new("Close").on_click(Msg::CloseSheet))
 }
 
-fn date_picker_page(app: &ShowcaseApp) -> Element<Msg> {
+fn date_picker_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Date picker",
         "Compact fields open the platform picker; inline calendars stay visible.",
@@ -852,7 +852,7 @@ fn date_picker_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn tabs_page(app: &ShowcaseApp) -> Element<Msg> {
+fn tabs_page(app: &ShowcaseApp) -> Widget<Msg> {
     let content = match app.tab {
         0 => "Overview: the first tab is selected by default.",
         1 => "Details: the app owns the selected index.",
@@ -877,9 +877,9 @@ fn tabs_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn animations_page(app: &ShowcaseApp) -> Element<Msg> {
+fn animations_page(app: &ShowcaseApp) -> Widget<Msg> {
     let open = app.animations;
-    let extra: Element<Msg> = if open {
+    let extra: Widget<Msg> = if open {
         Text::new("Entered with a fade and scale.")
             .color(COLOR_ACCENT)
             .animate_enter(220)
@@ -932,7 +932,7 @@ fn animations_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn animation_decoration_page(app: &ShowcaseApp) -> Element<Msg> {
+fn animation_decoration_page(app: &ShowcaseApp) -> Widget<Msg> {
     let alt = app.decoration_alt;
     page(
         "Decoration",
@@ -988,7 +988,7 @@ fn animation_decoration_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn animation_enter_exit_page(app: &ShowcaseApp) -> Element<Msg> {
+fn animation_enter_exit_page(app: &ShowcaseApp) -> Widget<Msg> {
     let mut cards = Column::new()
         .animate(320)
         .animation_curve(AnimationCurve::spring(0.75, 0.3))
@@ -1047,9 +1047,9 @@ fn animation_enter_exit_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn animation_curves_page(app: &ShowcaseApp) -> Element<Msg> {
+fn animation_curves_page(app: &ShowcaseApp) -> Widget<Msg> {
     let wide = app.curves_alt;
-    let bar = |label: &'static str, color: Color, curve: AnimationCurve| -> Element<Msg> {
+    let bar = |label: &'static str, color: Color, curve: AnimationCurve| -> Widget<Msg> {
         Column::new()
             .spacing(6)
             .width_percent(1.0)
@@ -1090,7 +1090,7 @@ fn animation_curves_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn page_transitions_page() -> Element<Msg> {
+fn page_transitions_page() -> Widget<Msg> {
     page(
         "Page transitions",
         "Each screen chooses the native transition used when it is pushed.",
@@ -1110,7 +1110,7 @@ fn page_transitions_page() -> Element<Msg> {
     )
 }
 
-fn transition_demo_page(key: &'static str) -> Element<Msg> {
+fn transition_demo_page(key: &'static str) -> Widget<Msg> {
     let (title, detail) = match key {
         "transition-fade" => ("Fade", "Pushed with a cross-fade transition."),
         "transition-none" => ("Instant", "Pushed with no animation."),
@@ -1126,7 +1126,7 @@ fn transition_demo_page(key: &'static str) -> Element<Msg> {
     )
 }
 
-fn bottom_sheet_page(app: &ShowcaseApp) -> Element<Msg> {
+fn bottom_sheet_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Bottom sheet",
         "A Rust button asks the session to present a platform-native bottom sheet.",
@@ -1150,7 +1150,7 @@ fn bottom_sheet_page(app: &ShowcaseApp) -> Element<Msg> {
 pub(crate) const DRAWER_SECTIONS: [&str; 3] = ["Inbox", "Archive", "Settings"];
 
 /// Work that does not block the UI: a slow request and a clock.
-fn async_page(app: &ShowcaseApp) -> Element<Msg> {
+fn async_page(app: &ShowcaseApp) -> Widget<Msg> {
     let status = match (app.loading, app.loaded) {
         (true, _) => "Loading…".to_string(),
         (false, Some(items)) => format!("Loaded {items} items"),
@@ -1199,7 +1199,7 @@ fn async_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn scaffold_page(app: &ShowcaseApp) -> Element<Msg> {
+fn scaffold_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Scaffold",
         "A screen's native chrome: app bar, floating action button, snackbar and drawer.",
@@ -1243,9 +1243,9 @@ pub(crate) fn scaffold_chrome(app: &ShowcaseApp, scaffold: Scaffold<Msg>) -> Sca
         }))
 }
 
-fn pager_page(app: &ShowcaseApp) -> Element<Msg> {
+fn pager_page(app: &ShowcaseApp) -> Widget<Msg> {
     let selected = app.pager_page.min(2);
-    let card = |title: &'static str, body: &'static str, color: Color| -> Element<Msg> {
+    let card = |title: &'static str, body: &'static str, color: Color| -> Widget<Msg> {
         Column::new()
             .background(color)
             .padding(20)
@@ -1274,9 +1274,9 @@ fn pager_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn tabs_view_page(app: &ShowcaseApp) -> Element<Msg> {
+fn tabs_view_page(app: &ShowcaseApp) -> Widget<Msg> {
     let selected = app.tabs_view.min(2);
-    let page_body = |title: &'static str, detail: &'static str, color: Color| -> Element<Msg> {
+    let page_body = |title: &'static str, detail: &'static str, color: Color| -> Widget<Msg> {
         Column::new()
             .background(color)
             .padding(20)
@@ -1319,7 +1319,7 @@ fn tabs_view_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn bottom_navigation_page(app: &ShowcaseApp) -> Element<Msg> {
+fn bottom_navigation_page(app: &ShowcaseApp) -> Widget<Msg> {
     let content = match app.bottom_dest.min(2) {
         0 => "Home destination",
         1 => "Search destination",
@@ -1349,7 +1349,7 @@ pub(crate) fn bottom_navigation(app: &ShowcaseApp) -> BottomNavigation<Msg> {
     .on_select(Msg::BottomDest)
 }
 
-fn toolbar_page(app: &ShowcaseApp) -> Element<Msg> {
+fn toolbar_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Toolbar",
         "The native app bar is configured on the Scaffold, not by page content.",
@@ -1371,7 +1371,7 @@ fn toolbar_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn slider_page(app: &ShowcaseApp) -> Element<Msg> {
+fn slider_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Slider",
         "Continuous sliders report every change; stepped sliders quantize the value.",
@@ -1400,7 +1400,7 @@ fn slider_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn progress_page(app: &ShowcaseApp) -> Element<Msg> {
+fn progress_page(app: &ShowcaseApp) -> Widget<Msg> {
     page(
         "Progress",
         "A determinate bar driven by application state.",
@@ -1421,7 +1421,7 @@ fn progress_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn spinner_page() -> Element<Msg> {
+fn spinner_page() -> Widget<Msg> {
     page(
         "Spinner",
         "An indeterminate indicator for work whose end is not known.",
@@ -1436,7 +1436,7 @@ fn spinner_page() -> Element<Msg> {
     )
 }
 
-fn image_page() -> Element<Msg> {
+fn image_page() -> Widget<Msg> {
     page(
         "Image",
         "Bundled assets load immediately; remote images load from a URL.",
@@ -1470,7 +1470,7 @@ fn image_page() -> Element<Msg> {
     )
 }
 
-fn scroll_page() -> Element<Msg> {
+fn scroll_page() -> Widget<Msg> {
     let mut vertical = Column::new().spacing(8).width_percent(1.0);
     for index in 1..=20 {
         vertical = vertical.child(
@@ -1526,7 +1526,7 @@ fn scroll_page() -> Element<Msg> {
     )
 }
 
-fn list_page(app: &ShowcaseApp) -> Element<Msg> {
+fn list_page(app: &ShowcaseApp) -> Widget<Msg> {
     let items = app.list_items.clone();
     let mut column = Column::new()
         .padding(24)
@@ -1560,7 +1560,7 @@ fn list_page(app: &ShowcaseApp) -> Element<Msg> {
 /// A scroll view and a recycled list, each with the platform's own
 /// pull-to-refresh. The indicator stays for as long as the app says the
 /// refresh is going on.
-fn refresh_page(app: &ShowcaseApp) -> Element<Msg> {
+fn refresh_page(app: &ShowcaseApp) -> Widget<Msg> {
     let rows: Vec<String> = (1..=app.refresh_list_count * 5)
         .map(|index| format!("Message {index}"))
         .collect();
@@ -1624,7 +1624,7 @@ fn refresh_page(app: &ShowcaseApp) -> Element<Msg> {
         .into()
 }
 
-fn recycled_list_page(app: &ShowcaseApp) -> Element<Msg> {
+fn recycled_list_page(app: &ShowcaseApp) -> Widget<Msg> {
     let items = app.recycled_items.clone();
     let alt = app.recycled_alt;
     Column::new()
@@ -1687,7 +1687,7 @@ fn recycled_list_page(app: &ShowcaseApp) -> Element<Msg> {
         .into()
 }
 
-fn layouts_page() -> Element<Msg> {
+fn layouts_page() -> Widget<Msg> {
     page(
         "Layouts",
         "Rows, columns and spacers compose with flexbox.",
@@ -1717,7 +1717,7 @@ fn layouts_page() -> Element<Msg> {
     )
 }
 
-fn environment_page(app: &ShowcaseApp) -> Element<Msg> {
+fn environment_page(app: &ShowcaseApp) -> Widget<Msg> {
     let appearance = match app.color_scheme {
         ColorScheme::Light => "light",
         ColorScheme::Dark => "dark",
@@ -1765,7 +1765,7 @@ fn environment_page(app: &ShowcaseApp) -> Element<Msg> {
     )
 }
 
-fn styling_page() -> Element<Msg> {
+fn styling_page() -> Widget<Msg> {
     page(
         "Styling",
         "Backgrounds, gradients, borders, radii, opacity and elevation.",

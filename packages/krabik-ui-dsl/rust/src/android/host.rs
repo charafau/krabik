@@ -79,7 +79,7 @@ impl AndroidState {
     pub(crate) fn render(
         &mut self,
         env: &mut Env<'_>,
-        element: &crate::ui::RawElement,
+        element: &crate::ui::RawWidget,
     ) -> JniResult<()> {
         let update = self.runtime.update(element, self.viewport);
 
@@ -329,7 +329,7 @@ impl AndroidState {
             node: node.id,
         };
         let view = match &node.kind {
-            NodeKind::Widget(widget) => create_widget(env, &site, widget)?,
+            NodeKind::Leaf(widget) => create_widget(env, &site, widget)?,
             NodeKind::Pager(_) => pager::create(env, &site)?,
             NodeKind::Container(_) => container::create(env, &site)?,
             NodeKind::Scroll(props) => create_scroll(

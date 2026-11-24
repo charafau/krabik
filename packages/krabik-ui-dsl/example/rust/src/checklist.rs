@@ -6,7 +6,7 @@
 use krabik_ui_dsl::app::Component;
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::ui::{
-    Align, Button, Column, EdgeInsets, Element, Row, ScrollView, Spacer, Switch, Text, TextField,
+    Align, Button, Column, EdgeInsets, Row, ScrollView, Spacer, Switch, Text, TextField, Widget,
 };
 
 use crate::pages::{COLOR_DONE, COLOR_MUTED, COLOR_SURFACE, COLOR_TEXT, caption};
@@ -86,7 +86,7 @@ impl Checklist {
         )
     }
 
-    fn task_row(&self, index: usize, task: &Task) -> Element<Msg> {
+    fn task_row(&self, index: usize, task: &Task) -> Widget<Msg> {
         let title = if task.done {
             format!("✓ {}", task.title)
         } else {
@@ -111,7 +111,7 @@ impl Checklist {
     }
 
     /// One note row with a delete button whose action is built at runtime.
-    fn note_row(&self, index: usize, note: &str) -> Element<Msg> {
+    fn note_row(&self, index: usize, note: &str) -> Widget<Msg> {
         Row::new()
             .width_percent(1.0)
             .spacing(8)
@@ -144,7 +144,7 @@ impl Component for Checklist {
     type Msg = Msg;
 
     /// Builds the checklist page.
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         let mut column = Column::new()
             .padding(24)
             .spacing(12)

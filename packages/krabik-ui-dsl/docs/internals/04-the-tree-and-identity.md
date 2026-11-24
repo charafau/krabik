@@ -1,6 +1,6 @@
 # 4. The tree and identity
 
-This chapter covers `rust/src/engine/tree.rs`: how a `RawElement` becomes a tree of `UiNode`s, how
+This chapter covers `rust/src/engine/tree.rs`: how a `RawWidget` becomes a tree of `UiNode`s, how
 each node gets an identifier that survives a rebuild, which nodes get a native view, and how a
 `List` turns into either a windowed scroll container or a native recycler. After reading it you
 will be able to predict the node tree and its ids for a given `view()`, and you will know what the
@@ -8,7 +8,7 @@ list code caches and when it throws the cache away.
 
 ## Why a second tree
 
-The element tree from `view()` is a description with no memory. The engine needs three things it
+The widget tree from `view()` is a description with no memory. The engine needs three things it
 does not have:
 
 - an **identifier** per node, so the platform can keep a map from id to native view and the diff
@@ -35,19 +35,19 @@ pub enum NodeKind {
     Row,
     Spacer,
     Pager(PagerProps),
-    Widget(Widget),
+    Leaf(LeafWidget),
     Scroll(ScrollProps),
     Recycler(RecyclerProps),
 }
 ```
 
-Compare `NodeKind` with `ElementKind` from chapter 2. Two differences:
+Compare `NodeKind` with `WidgetKind` from chapter 2. Two differences:
 
-- There is a `Root`, which no element produces. It is added by the builder.
-- There is no `List`. A list element becomes either a `Scroll` node with children or a `Recycler`
-  node without. `Recycler` has no element counterpart.
+- There is a `Root`, which no widget produces. It is added by the builder.
+- There is no `List`. A list widget becomes either a `Scroll` node with children or a `Recycler`
+  node without. `Recycler` has no widget counterpart.
 
-`Widget` is the same enum in both. The node holds a clone of the element's properties.
+`LeafWidget` is the same enum in both. The node holds a clone of the widget's properties.
 
 `UiNode` derives `PartialEq`. Comparing two trees with `==` compares ids, kinds (and so every
 widget property), styles and children, recursively. The runtime's fast path (chapter 7) is that one
@@ -70,8 +70,8 @@ fn root_style() -> Style {
 }
 ```
 
-The root fills the viewport and has exactly one child: the application's top element. It exists so
-that the application's top element can be anything (a `Column` with its own size, a bare `Text`)
+The root fills the viewport and has exactly one child: the application's top widget. It exists so
+that the application's top widget can be anything (a `Column` with its own size, a bare `Text`)
 and still has a parent to be laid out in. The root has no native view; it stands for the platform's
 root view. `UiNode::empty()` is also the "previous tree" of the very first render, so the first
 diff creates everything.
@@ -106,7 +106,7 @@ An id is a 64-bit FNV-1a hash of three things:
 1. **The parent's id.** So an id encodes the whole path from the root. Two buttons in different
    columns differ even if both are "child 0".
 2. **The kind's tag** (chapter 2). A `Text` and a `Button` at the same position get different ids.
-3. **The key, if the element has one; otherwise the position among its siblings.** Note the
+3. **The key, if the widget has one; otherwise the position among its siblings.** Note the
    "otherwise": a keyed node's position is not hashed at all.
 
 The function is pure. Building the same description twice gives the same ids, with no state kept
@@ -156,7 +156,7 @@ with `duplicate element key`. Release builds do not check.
 
 Two limits to state plainly:
 
-- Identity never crosses parents. Moving a keyed element from one column to another gives it a new
+- Identity never crosses parents. Moving a keyed widget from one column to another gives it a new
   id, because the parent's id is in the hash.
 - Ids are hashes, and nothing detects a collision between two different paths. With 64 bits and
   the few hundred nodes of a screen the chance is negligible, but it is a probability, not a
@@ -167,28 +167,28 @@ Two limits to state plainly:
 There are five public entry points (`build`, `build_with`, `build_with_measurements`,
 `build_with_focus`, `build_at`). The first four are the same function with more or fewer arguments
 filled in with empty defaults; the runtime calls `build_with_focus`, the others exist for tests.
-All of them create a root, then call `build_node` on the application's element.
+All of them create a root, then call `build_node` on the application's widget.
 
 ```rust,ignore
 // rust/src/engine/tree.rs
-fn build_node(element: &RawElement, parent: NodeId, index: usize, cx: &mut BuildContext) -> UiNode {
+fn build_node(element: &RawWidget, parent: NodeId, index: usize, cx: &mut BuildContext) -> UiNode {
     let id = node_id(parent, index, element.key(), element.kind.tag());
 
-    if let ElementKind::List(props) = &element.kind {
+    if let WidgetKind::List(props) = &element.kind {
         return build_list(element, id, props, cx);
     }
 
     let kind = match &element.kind {
-        ElementKind::Column => NodeKind::Column,
-        ElementKind::Row => NodeKind::Row,
-        ElementKind::Spacer => NodeKind::Spacer,
-        ElementKind::Pager(props) => NodeKind::Pager(PagerProps {
+        WidgetKind::Column => NodeKind::Column,
+        WidgetKind::Row => NodeKind::Row,
+        WidgetKind::Spacer => NodeKind::Spacer,
+        WidgetKind::Pager(props) => NodeKind::Pager(PagerProps {
             pages: element.children.len(),
             ..props.clone()
         }),
-        ElementKind::Widget(widget) => NodeKind::Widget(widget.clone()),
-        ElementKind::Scroll(props) => NodeKind::Scroll(*props),
-        ElementKind::List(_) => unreachable!("lists are expanded before the node kind match"),
+        WidgetKind::Leaf(widget) => NodeKind::Leaf(widget.clone()),
+        WidgetKind::Scroll(props) => NodeKind::Scroll(*props),
+        WidgetKind::List(_) => unreachable!("lists are expanded before the node kind match"),
     };
 
     let children = build_children(element, id, cx);
@@ -224,7 +224,7 @@ impl NodeKind {
     pub fn is_native(&self) -> bool {
         matches!(
             self,
-            Self::Widget(_) | Self::Container(_) | Self::Pager(_) | Self::Scroll(_) | Self::Recycler(_)
+            Self::Leaf(_) | Self::Container(_) | Self::Pager(_) | Self::Scroll(_) | Self::Recycler(_)
         )
     }
 }
@@ -303,7 +303,7 @@ Root                                (platform root view)
 
 ## Lists
 
-A `List` is the one element that does not map to one node. `build_list` has two outcomes.
+A `List` is the one widget that does not map to one node. `build_list` has two outcomes.
 
 ### Recycled lists
 
@@ -334,12 +334,12 @@ construct the node by hand, such as `stamping_reaches_nested_recyclers`.
 
 ### Building one recycled row: `build_at` and `row_root`
 
-When the platform needs row `index` of list `list`, it calls the row closure to get a `RawElement`
+When the platform needs row `index` of list `list`, it calls the row closure to get a `RawWidget`
 and builds it as its own small tree:
 
 ```rust,ignore
 // rust/src/engine/tree.rs
-pub fn build_at(element: &RawElement, root: NodeId) -> (UiNode, BuildInfo)
+pub fn build_at(element: &RawWidget, root: NodeId) -> (UiNode, BuildInfo)
 
 pub(crate) fn row_root(list: NodeId, index: usize) -> NodeId {
     let mixed = list.0.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (index as u64);
@@ -419,7 +419,7 @@ Each row is wrapped in a `Column` whose key is the item's key:
 
 ```rust,ignore
 // rust/src/engine/tree.rs, in build_fixed_rows
-let mut row = RawElement::container(ElementKind::Column);
+let mut row = RawWidget::container(WidgetKind::Column);
 row.style.width = Length::Percent(1.0);
 row.style.height = Length::Points(height);
 row.key = Some(Cow::Owned((props.keys)(index)));
@@ -627,7 +627,7 @@ separate mechanism in the runtime (chapter 7).
 // rust/src/engine/tree.rs
 pub(crate) fn resolve_colors(node: &mut UiNode, scheme: crate::style::ColorScheme) {
     node.style.resolve_colors(scheme);
-    if let NodeKind::Widget(widget) = &mut node.kind {
+    if let NodeKind::Leaf(widget) = &mut node.kind {
         widget.resolve_colors(scheme);
     }
     for child in &mut node.children {

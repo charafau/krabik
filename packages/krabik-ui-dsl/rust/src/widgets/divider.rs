@@ -2,8 +2,8 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder};
 use crate::style::{Color, IntoPoints, Length};
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 
 /// A thin line that separates content.
 ///
@@ -16,12 +16,12 @@ use crate::style::{Color, IntoPoints, Length};
 ///     .child(Divider::new().indent(16))
 ///     .child(Text::new("Archive"))
 /// ```
-pub struct Divider<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Divider<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Divider<M> {
     /// Creates a horizontal line, one point thick, in [`Color::OUTLINE`].
     pub fn new() -> Self {
-        let mut element = RawElement::leaf(ElementKind::Column);
+        let mut element = RawWidget::leaf(WidgetKind::Column);
         element.style.height = Length::Points(1.0);
         element.style.background = Some(Color::OUTLINE);
         Self(element, PhantomData)
@@ -74,9 +74,9 @@ impl<M> Default for Divider<M> {
     }
 }
 
-impl<M> From<Divider<M>> for Element<M> {
+impl<M> From<Divider<M>> for Widget<M> {
     fn from(component: Divider<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 

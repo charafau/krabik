@@ -7,7 +7,7 @@ will not catch.
 
 They assume you know the vocabulary. If a term is unfamiliar, the tutorial in
 [`../tutorial/`](../tutorial/) introduces the public API, the chapters in
-[`../internals/`](../internals/README.md) explain the engine (elements, the tree, layout, the
+[`../internals/`](../internals/README.md) explain the engine (widgets, the tree, layout, the
 diff, the session), and those in [`../platforms/`](../platforms/README.md) explain how Rust
 reaches Android and iOS.
 

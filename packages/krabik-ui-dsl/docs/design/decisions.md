@@ -54,9 +54,9 @@ them back.
 **Why.** With strings, a typo is a button that does nothing, found at run time. With an enum the
 compiler checks every event, a `match` tells you when a case is missing, and payloads are real
 values instead of text to parse. It also makes components possible: a child has its own message
-type, and the parent lifts it with `Element::map`.
+type, and the parent lifts it with `Widget::map`.
 
-**How it stays out of the engine.** `Element<M>` is generic, but nothing below it is. Each handler
+**How it stays out of the engine.** `Widget<M>` is generic, but nothing below it is. Each handler
 is stored as `Handler<A>`, a shared closure from the event's payload (`A`) to a boxed
 `dyn Any`. The box is opened again only in `AnyApp::update`, which knows the application's
 message type. So the tree, the diff, the session and both renderers are compiled once, not once
@@ -73,8 +73,8 @@ generating constants would have kept the parsing.
 
 ## 4. One list of widgets, matched without a catch-all
 
-**Decision.** Every leaf widget is a variant of one `Widget` enum. Every place that treats widgets
-differently is a `match` with no `_ =>` arm.
+**Decision.** Every leaf widget is a variant of one `LeafWidget` enum. Every place that treats
+widgets differently is a `match` with no `_ =>` arm.
 
 **Before.** The description and the node tree each had their own enum with the same variants,
 copied by hand, and the platform files matched on them in about a dozen places with catch-all
@@ -260,6 +260,22 @@ with an `feGaussianBlur` filter is drawn by the same renderer on both platforms 
 feature), and a `Stack` puts content over it. A frosted panel over live content (the iOS
 material, on purpose) would be a widget of its own with platform-specific looks, in the spirit of
 the "platform-specific extensions" item in the backlog, and not a style value.
+
+## 13. What `view` returns is a `Widget`
+
+**Decision.** The description type is `Widget<M>` (with `RawWidget` and `WidgetKind` behind it),
+and the enum of leaf widgets is `LeafWidget`.
+
+**Before.** The description was `Element<M>`, wrapping a `RawElement`, and the leaf enum was
+`Widget`.
+
+**Why.** The framework is meant to read like Flutter, and in Flutter what `build` returns is a
+`Widget`. The old name was also a trap: Flutter's `Element` is the long-lived object behind a
+widget, which this framework does not have (a computed `NodeId` stands in for it). The leaf enum
+was renamed to free the name.
+
+**Cost.** Every application changes `Element<Msg>` to `Widget<Msg>`. There is no alias for the
+old name; the framework is not published yet.
 
 ## Limits to keep in mind
 

@@ -8,7 +8,7 @@ use crate::runtime::Runtime;
 use crate::scaffold::{Chrome, Snackbar};
 use crate::style::Appearance;
 use crate::tree::NodeId;
-use crate::ui::RawElement;
+use crate::ui::RawWidget;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2::runtime::NSObject;
@@ -55,7 +55,7 @@ impl Host<Ios> for IosState {
     fn render(
         &mut self,
         _mtm: &mut MainThreadMarker,
-        element: &RawElement,
+        element: &RawWidget,
     ) -> Result<(), Infallible> {
         IosState::render(self, element);
         Ok(())

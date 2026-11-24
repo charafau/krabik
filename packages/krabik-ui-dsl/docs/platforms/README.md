@@ -6,7 +6,7 @@ and the procedural macros. After reading it you can open any file under `rust/sr
 `rust/src/ios/`, `shared/`, `rust/macros/`, an app's `android/` or `ios/` folder, or the CI
 workflow, and know what it is for and why it has the shape it has.
 
-The platform-independent engine (elements, the node tree, layout, the diff, the runtime and the
+The platform-independent engine (widgets, the node tree, layout, the diff, the runtime and the
 session) is covered in [`../internals/`](../internals/). This part only repeats, in one paragraph
 where needed, what an `Op`, a host, a session and a controller are.
 

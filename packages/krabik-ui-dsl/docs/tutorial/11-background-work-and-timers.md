@@ -181,7 +181,7 @@ use std::time::Duration;
 
 use krabik_ui_dsl::app::{App, Component};
 use krabik_ui_dsl::command::{Command, Subscription};
-use krabik_ui_dsl::ui::{Button, Column, Element, ProgressIndicator, Switch, Text};
+use krabik_ui_dsl::ui::{Button, Column, Widget, ProgressIndicator, Switch, Text};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
@@ -232,7 +232,7 @@ impl Component for Feed {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         let mut column = Column::new()
             .padding(24)
             .spacing(12)

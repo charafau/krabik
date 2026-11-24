@@ -2,16 +2,16 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder, text_builder};
 use crate::engine::geometry::Size;
 use crate::engine::measure::Measure;
 use crate::message::Handler;
 use crate::message::MessageMap;
 use crate::style::Color;
 use crate::style::FontWeight;
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder, text_builder};
 use crate::widgets::IntrinsicSize;
+use crate::widgets::LeafWidget;
 use crate::widgets::TextStyleMut;
-use crate::widgets::Widget;
 use crate::widgets::WidgetProps;
 use std::fmt;
 
@@ -210,13 +210,13 @@ impl DatePickerProps {
 /// The value kind is chosen by the constructor: [`DatePicker::new`] for a
 /// date, [`DatePicker::time`] for a time, and [`DatePicker::date_time`] for
 /// both. The reported event matches the kind.
-pub struct DatePicker<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct DatePicker<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> DatePicker<M> {
     /// Creates a compact date picker with the given date.
     pub fn new(value: DateValue) -> Self {
         Self(
-            RawElement::leaf(ElementKind::Widget(Widget::DatePicker(
+            RawWidget::leaf(WidgetKind::Leaf(LeafWidget::DatePicker(
                 DatePickerProps::new(DatePickerValue::Date(value)),
             ))),
             PhantomData,
@@ -226,7 +226,7 @@ impl<M> DatePicker<M> {
     /// Creates a compact time picker with the given time.
     pub fn time(value: TimeValue) -> Self {
         Self(
-            RawElement::leaf(ElementKind::Widget(Widget::DatePicker(
+            RawWidget::leaf(WidgetKind::Leaf(LeafWidget::DatePicker(
                 DatePickerProps::new(DatePickerValue::Time(value)),
             ))),
             PhantomData,
@@ -236,7 +236,7 @@ impl<M> DatePicker<M> {
     /// Creates a compact date-and-time picker.
     pub fn date_time(date: DateValue, time: TimeValue) -> Self {
         Self(
-            RawElement::leaf(ElementKind::Widget(Widget::DatePicker(
+            RawWidget::leaf(WidgetKind::Leaf(LeafWidget::DatePicker(
                 DatePickerProps::new(DatePickerValue::DateTime { date, time }),
             ))),
             PhantomData,
@@ -245,7 +245,7 @@ impl<M> DatePicker<M> {
 
     /// Chooses between the compact field and the inline picker.
     pub fn mode(mut self, mode: DatePickerMode) -> Self {
-        if let ElementKind::Widget(Widget::DatePicker(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::DatePicker(props)) = &mut self.0.kind {
             props.mode = mode;
         }
         self
@@ -253,7 +253,7 @@ impl<M> DatePicker<M> {
 
     /// Sets inclusive date bounds.
     pub fn range(mut self, min: DateValue, max: DateValue) -> Self {
-        if let ElementKind::Widget(Widget::DatePicker(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::DatePicker(props)) = &mut self.0.kind {
             props.date_range = Some((min, max));
         }
         self
@@ -261,7 +261,7 @@ impl<M> DatePicker<M> {
 
     /// Sets inclusive time bounds.
     pub fn time_range(mut self, min: TimeValue, max: TimeValue) -> Self {
-        if let ElementKind::Widget(Widget::DatePicker(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::DatePicker(props)) = &mut self.0.kind {
             props.time_range = Some((min, max));
         }
         self
@@ -275,16 +275,16 @@ impl<M> DatePicker<M> {
     where
         M: 'static,
     {
-        if let ElementKind::Widget(Widget::DatePicker(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::DatePicker(props)) = &mut self.0.kind {
             props.on_change = Handler::new(message);
         }
         self
     }
 }
 
-impl<M> From<DatePicker<M>> for Element<M> {
+impl<M> From<DatePicker<M>> for Widget<M> {
     fn from(component: DatePicker<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 

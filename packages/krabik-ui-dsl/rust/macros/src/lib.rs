@@ -43,11 +43,11 @@ use proc_macro::TokenStream;
 /// * A `{ ... }` block after a node adds children with `.child(...)`.
 /// * Capitalized names are builders. Anything else inside a block, such as
 ///   `self.footer()` or `row(item)`, is ordinary Rust that produces an
-///   element and is added as a child too.
+///   widget and is added as a child too.
 /// * `if`, `if let`, `for` and `match` work as in Rust, with nodes in their
 ///   bodies.
 ///
-/// The result is an `Element`.
+/// The result is a `Widget`.
 #[proc_macro]
 pub fn view(input: TokenStream) -> TokenStream {
     view::expand(input.into())
@@ -61,7 +61,7 @@ pub fn view(input: TokenStream) -> TokenStream {
 /// own modules through `crate::`. See the guide chapter on adding a widget.
 ///
 /// On the struct: `#[widget(name = Slider)]` names the builder (and the
-/// `Widget` variant, unless `variant = ...` says otherwise), `about = "..."`
+/// `LeafWidget` variant, unless `variant = ...` says otherwise), `about = "..."`
 /// documents it, `new = "..."` documents its constructor, and `text` adds
 /// the shared `size`, `color` and `bold` setters.
 ///

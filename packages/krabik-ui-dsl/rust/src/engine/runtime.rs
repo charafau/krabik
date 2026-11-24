@@ -12,7 +12,7 @@ use crate::measure::Measure;
 use crate::render::{self, Op, Renderer};
 use crate::style::ColorScheme;
 use crate::tree::{self, BuildInfo, ListExtent, ListMeasurements, NodeId, ROOT_ID, UiNode};
-use crate::ui::{ListProps, RawElement};
+use crate::ui::{ListProps, RawWidget};
 
 /// The result of rebuilding the UI: the used size and the operations to apply.
 #[derive(Clone, Debug, Default)]
@@ -148,7 +148,7 @@ impl Runtime {
     }
 
     /// Rebuilds the tree from `element` and returns the batch to apply.
-    pub fn update(&mut self, element: &RawElement, viewport: Size) -> Update {
+    pub fn update(&mut self, element: &RawWidget, viewport: Size) -> Update {
         // A viewport change relayouts every node; animating that would make a
         // rotation or split-screen resize look like a deliberate transition.
         let suppress_animation = self.viewport != viewport;
@@ -270,7 +270,7 @@ impl Runtime {
     }
 
     /// Builds the tree for `element` with the current scroll and focus state.
-    fn build(&mut self, element: &RawElement, viewport: Size) -> (UiNode, BuildInfo) {
+    fn build(&mut self, element: &RawWidget, viewport: Size) -> (UiNode, BuildInfo) {
         let (mut tree, info) = tree::build_with_focus(
             element,
             &self.scroll_offsets,
@@ -498,7 +498,7 @@ impl Runtime {
 
     /// Builds one recycled row with its own root id.
     #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
-    pub(crate) fn build_subtree(&self, element: &RawElement, root: NodeId) -> UiNode {
+    pub(crate) fn build_subtree(&self, element: &RawWidget, root: NodeId) -> UiNode {
         let mut tree = tree::build_at(element, root).0;
         tree::resolve_colors(&mut tree, self.scheme);
         tree::scale_text(&mut tree, self.text_scale);
@@ -519,7 +519,7 @@ impl Runtime {
     /// Rebuilds the tree and applies the resulting batch in one call.
     pub fn render(
         &mut self,
-        element: &RawElement,
+        element: &RawWidget,
         viewport: Size,
         renderer: &mut dyn Renderer,
     ) -> Size {
@@ -566,8 +566,8 @@ mod tests {
     use crate::measure::ApproximateMeasure;
     use crate::render::RecordingRenderer;
     use crate::tree::NodeKind;
-    use crate::ui::Element;
-    use crate::widgets::Widget;
+    use crate::ui::Widget;
+    use crate::widgets::LeafWidget;
     use std::sync::Arc;
 
     use crate::ui::{
@@ -585,7 +585,7 @@ mod tests {
         Size::new(300.0, 600.0)
     }
 
-    fn screen(content: &str) -> Element {
+    fn screen(content: &str) -> Widget {
         Column::new()
             .child(Text::new(content))
             .child(Button::new("Click").on_click(()))
@@ -607,7 +607,7 @@ mod tests {
     #[test]
     fn content_height_ignores_the_viewport_height() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .padding(10)
             .child(Text::new("one"))
             .child(Text::new("two"))
@@ -696,7 +696,7 @@ mod tests {
         let button = runtime.tree().children[0]
             .children
             .iter()
-            .find(|node| matches!(node.kind, NodeKind::Widget(Widget::Button(_))))
+            .find(|node| matches!(node.kind, NodeKind::Leaf(LeafWidget::Button(_))))
             .unwrap();
 
         assert!(actions(&runtime, button.id).click.is_set());
@@ -706,7 +706,7 @@ mod tests {
     #[test]
     fn containers_report_taps() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .child(
                 Container::new()
                     .on_tap(())
@@ -739,7 +739,7 @@ mod tests {
 
     #[test]
     fn scroll_containers_and_lists_report_a_pull_to_refresh() {
-        let screen = |refreshable: bool, refreshing: bool| -> Element {
+        let screen = |refreshable: bool, refreshing: bool| -> Widget {
             let mut scroll = ScrollView::new().height(200).child(Text::new("Content"));
             let mut list = List::new(Arc::new(vec![0usize, 1, 2]))
                 .item_height(40)
@@ -792,7 +792,7 @@ mod tests {
     #[test]
     fn text_fields_report_changes_only() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .child(TextField::new("").placeholder("Name").on_change(|_| ()))
             .into();
         runtime.update(&element, viewport());
@@ -805,7 +805,7 @@ mod tests {
     #[test]
     fn switches_report_toggles() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .child(Switch::new(false).on_toggle(|_| ()))
             .into();
         runtime.update(&element, viewport());
@@ -817,7 +817,7 @@ mod tests {
     #[test]
     fn a_container_reports_taps_and_long_presses_apart() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
-        let element: Element<&'static str> = Column::new()
+        let element: Widget<&'static str> = Column::new()
             .child(Container::new().on_tap("open").on_long_press("menu"))
             .child(Container::new().on_long_press("only"))
             .into();
@@ -847,7 +847,7 @@ mod tests {
     fn a_handler_returns_the_message_it_was_given() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
         // The message is an ordinary value; here a string built at runtime.
-        let element: Element<String> = Column::new()
+        let element: Widget<String> = Column::new()
             .child(Button::new("Delete").on_click(format!("note:delete:{}", 2)))
             .into();
         runtime.update(&element, viewport());
@@ -888,7 +888,7 @@ mod tests {
             }
         }
 
-        let element: Element = Column::new()
+        let element: Widget = Column::new()
             .width_percent(1.0)
             .child(Text::new("a long text"))
             .into();
@@ -912,7 +912,7 @@ mod tests {
         );
     }
 
-    fn list_element(count: usize) -> Element {
+    fn list_element(count: usize) -> Widget {
         List::new(Arc::new(
             (0..count)
                 .map(|index| format!("Row {index}"))
@@ -983,7 +983,7 @@ mod tests {
     #[test]
     fn a_list_is_windowed_for_its_own_height() {
         /// Some lines of text above a list that takes the rest.
-        fn screen(lines: usize) -> Element {
+        fn screen(lines: usize) -> Widget {
             let items = Arc::new((0..500).collect::<Vec<usize>>());
             let mut column = Column::new().height_percent(1.0);
             for line in 0..lines {
@@ -1003,7 +1003,7 @@ mod tests {
         fn list(runtime: &Runtime) -> (usize, f32) {
             let rows = tree::preorder(runtime.tree())
                 .into_iter()
-                .filter(|node| matches!(&node.kind, NodeKind::Widget(Widget::Text(_))))
+                .filter(|node| matches!(&node.kind, NodeKind::Leaf(LeafWidget::Text(_))))
                 .count();
             let id = *runtime.lists.keys().next().expect("the screen has a list");
             (rows, runtime.frames()[&id].height)
@@ -1036,7 +1036,7 @@ mod tests {
 
     #[test]
     fn a_replaced_list_tells_the_native_view_to_start_again() {
-        fn list(revision: u64) -> Element {
+        fn list(revision: u64) -> Widget {
             List::new(Arc::new(
                 (0..200)
                     .map(|index| format!("row {index}"))
@@ -1072,7 +1072,7 @@ mod tests {
 
     #[test]
     fn variable_rows_are_measured_and_scrollable() {
-        let element: Element = List::new(Arc::new(
+        let element: Widget = List::new(Arc::new(
             (0..200)
                 // The number makes every item, and so every key, different.
                 .map(|index| format!("{}{index}", "word ".repeat(1 + index % 5)))
@@ -1111,7 +1111,7 @@ mod tests {
 
     #[test]
     fn a_focused_row_stays_materialized_while_scrolling() {
-        let element: Element = List::new(Arc::new(
+        let element: Widget = List::new(Arc::new(
             (0..100)
                 .map(|index| format!("Row {index}"))
                 .collect::<Vec<_>>(),
@@ -1173,7 +1173,7 @@ mod tests {
 
     #[test]
     fn a_viewport_change_suppresses_layout_animations() {
-        let element: Element = Text::new("animated")
+        let element: Widget = Text::new("animated")
             .height_percent(0.5)
             .animate(300)
             .into();
@@ -1196,7 +1196,7 @@ mod tests {
 
     #[test]
     fn a_different_list_on_the_same_node_resets_the_scroll() {
-        let element = |prefix: &str| -> Element {
+        let element = |prefix: &str| -> Widget {
             List::new(Arc::new(
                 (0..100)
                     .map(|index| format!("{prefix}{index}"))
@@ -1234,7 +1234,7 @@ mod tests {
     #[test]
     fn a_measured_height_patches_the_cached_prefix() {
         let count = 100;
-        let element: Element = List::new(Arc::new((0..count).collect::<Vec<usize>>()))
+        let element: Widget = List::new(Arc::new((0..count).collect::<Vec<usize>>()))
             .revision(1)
             .buffer(0)
             .key(|index| format!("Row {index}"))
@@ -1323,7 +1323,7 @@ mod tests {
 
     #[test]
     fn an_unchanged_render_still_takes_over_the_new_handlers() {
-        fn counter(step: i32) -> Element<i32> {
+        fn counter(step: i32) -> Widget<i32> {
             Column::new()
                 .child(Button::new("Add").on_click(step))
                 .into()
@@ -1344,7 +1344,7 @@ mod tests {
 
     #[test]
     fn a_new_text_scale_updates_the_texts_and_lays_them_out_again() {
-        fn page() -> Element {
+        fn page() -> Widget {
             Column::new()
                 .align_items(crate::style::Align::Start)
                 .child(Text::new("Hello").line_height(20).letter_spacing(1))
@@ -1355,7 +1355,7 @@ mod tests {
             [index]
             .kind
         {
-            NodeKind::Widget(Widget::Text(props)) => props.clone(),
+            NodeKind::Leaf(LeafWidget::Text(props)) => props.clone(),
             other => panic!("expected text, got {other:?}"),
         };
         let height = |runtime: &Runtime| {
@@ -1397,7 +1397,7 @@ mod tests {
     #[test]
     fn a_new_color_scheme_updates_only_the_nodes_whose_colors_change() {
         use crate::style::Color;
-        fn page() -> Element {
+        fn page() -> Widget {
             Column::new()
                 .background(Color::adaptive(0xFFFF_FFFF, 0xFF00_0000))
                 .child(Text::new("Adaptive"))
@@ -1408,7 +1408,7 @@ mod tests {
             .children[index]
             .kind
         {
-            NodeKind::Widget(Widget::Text(props)) => props.color.argb(),
+            NodeKind::Leaf(LeafWidget::Text(props)) => props.color.argb(),
             other => panic!("expected text, got {other:?}"),
         };
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));

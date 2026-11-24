@@ -3,9 +3,9 @@
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::Handler;
 use crate::style::{Align, Color, EdgeInsets, FontWeight, Justify};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Row, Text};
 
 /// Two to five options side by side, of which one is picked.
@@ -19,7 +19,7 @@ use crate::widgets::{Container, Row, Text};
 /// The segments share the width equally. For views that are swiped between,
 /// use [`TabsView`](crate::ui::TabsView); this is for a setting.
 pub struct SegmentedControl<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts<M>,
 );
@@ -33,7 +33,7 @@ struct Parts<M> {
 impl<M> SegmentedControl<M> {
     /// Creates a control over the given options, with the first picked.
     pub fn new(options: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        let mut shell = RawElement::container(ElementKind::Row);
+        let mut shell = RawWidget::container(WidgetKind::Row);
         shell.style.padding = EdgeInsets::all(2.0);
         shell.style.gap = 2.0;
         shell.style.corner_radius = 9.0;
@@ -62,7 +62,7 @@ impl<M> SegmentedControl<M> {
     }
 }
 
-impl<M: 'static> From<SegmentedControl<M>> for Element<M> {
+impl<M: 'static> From<SegmentedControl<M>> for Widget<M> {
     fn from(component: SegmentedControl<M>) -> Self {
         let SegmentedControl(shell, _, parts) = component;
         let mut row = Row::<M>::new();

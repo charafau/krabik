@@ -844,7 +844,6 @@ mod tests {
     use crate::app::{App, Component};
     use crate::command::testing::Inline;
     use crate::command::{Command, Subscription};
-    use crate::element::{Element, RawElement};
     use crate::engine::geometry::Size;
     use crate::engine::measure::ApproximateMeasure;
     use crate::engine::render::Op;
@@ -855,7 +854,8 @@ mod tests {
     use crate::scaffold::{AppBar, Drawer, DrawerItem, Fab, Scaffold};
     use crate::style::Icon;
     use crate::ui::{Button, Column, Switch, Text};
-    use crate::widgets::Widget;
+    use crate::widget::{RawWidget, Widget};
+    use crate::widgets::LeafWidget;
 
     /// Records what the session asks the platform to do.
     type Log = Rc<RefCell<Vec<String>>>;
@@ -904,7 +904,7 @@ mod tests {
         fn row_of(&self, _id: NodeId) -> Option<(NodeId, usize)> {
             None
         }
-        fn render(&mut self, _cx: &mut (), element: &RawElement) -> Result<(), Infallible> {
+        fn render(&mut self, _cx: &mut (), element: &RawWidget) -> Result<(), Infallible> {
             let update = self.runtime.update(element, Size::new(320.0, 640.0));
             self.updated = update
                 .ops
@@ -1095,7 +1095,7 @@ mod tests {
     impl Component for TestApp {
         type Msg = Msg;
 
-        fn view(&self) -> Element<Msg> {
+        fn view(&self) -> Widget<Msg> {
             Column::new()
                 .background(crate::style::Color::BACKGROUND)
                 .into()
@@ -1321,7 +1321,7 @@ mod tests {
     fn the_color_scheme_reaches_every_host() {
         use crate::style::{Color, ColorScheme};
         use crate::tree::NodeKind;
-        use crate::widgets::Widget;
+        use crate::widgets::LeafWidget;
         let (mut session, _app, _log) = session(State {
             stack: vec!["home"],
             ..State::default()
@@ -1335,7 +1335,7 @@ mod tests {
             .values()
             .find(|host| matches!(host.kind, HostKind::Screen(_)))
             .expect("screen host");
-        let NodeKind::Widget(Widget::Text(text)) =
+        let NodeKind::Leaf(LeafWidget::Text(text)) =
             &screen.runtime.tree().children[0].children[0].kind
         else {
             panic!("expected the text");
@@ -1613,7 +1613,7 @@ mod tests {
     fn switch_of(session: &Session<Fake>, host: u64) -> NodeId {
         tree::preorder(session.hosts[&host].runtime.tree())
             .into_iter()
-            .find(|node| matches!(node.kind, NodeKind::Widget(Widget::Switch(_))))
+            .find(|node| matches!(node.kind, NodeKind::Leaf(LeafWidget::Switch(_))))
             .expect("the screen has a switch")
             .id
     }
@@ -1657,7 +1657,7 @@ mod tests {
         let (mut session, _app, _log) = on_home(State::default());
         let button = tree::preorder(session.hosts[&1].runtime.tree())
             .into_iter()
-            .find(|node| matches!(node.kind, NodeKind::Widget(Widget::Button(_))))
+            .find(|node| matches!(node.kind, NodeKind::Leaf(LeafWidget::Button(_))))
             .unwrap()
             .id;
 
@@ -1755,7 +1755,7 @@ mod tests {
     impl Component for Single {
         type Msg = Msg;
 
-        fn view(&self) -> Element<Msg> {
+        fn view(&self) -> Widget<Msg> {
             Text::new("unused").into()
         }
 
@@ -1790,7 +1790,7 @@ mod tests {
         let texts: Vec<String> = tree::preorder(session.hosts[&MAIN_HOST].runtime.tree())
             .into_iter()
             .filter_map(|node| match &node.kind {
-                NodeKind::Widget(Widget::Text(props)) => Some(props.content.clone()),
+                NodeKind::Leaf(LeafWidget::Text(props)) => Some(props.content.clone()),
                 _ => None,
             })
             .collect();
@@ -2096,13 +2096,13 @@ mod tests {
     /// What the fixture shows, and the message of its button.
     #[cfg(feature = "hot-reload")]
     fn fixture_screen(session: &Session<Fake>) -> (String, Message) {
-        use crate::element::ElementKind;
-        use crate::widgets::Widget;
+        use crate::widget::WidgetKind;
+        use crate::widgets::LeafWidget;
         let view = session.app.view();
-        let ElementKind::Widget(Widget::Text(text)) = &view.children[0].kind else {
+        let WidgetKind::Leaf(LeafWidget::Text(text)) = &view.children[0].kind else {
             panic!("the first child is a text");
         };
-        let ElementKind::Widget(Widget::Button(button)) = &view.children[1].kind else {
+        let WidgetKind::Leaf(LeafWidget::Button(button)) = &view.children[1].kind else {
             panic!("the second child is a button");
         };
         (

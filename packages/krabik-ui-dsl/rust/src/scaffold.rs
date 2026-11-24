@@ -16,9 +16,9 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, RawElement};
 use crate::message::Handler;
 use crate::ui::Icon;
+use crate::widget::{RawWidget, Widget};
 use crate::widgets::Column;
 
 pub use crate::navigation::{BottomNavItem, BottomNavigation};
@@ -28,7 +28,7 @@ pub struct Scaffold<M = ()> {
     /// The native bar at the top, if the screen has one.
     pub app_bar: Option<AppBar<M>>,
     /// The content of the screen.
-    pub body: Element<M>,
+    pub body: Widget<M>,
     /// The native bottom navigation bar, if any.
     pub bottom_navigation: Option<BottomNavigation<M>>,
     /// The floating action button, if any.
@@ -53,7 +53,7 @@ impl<M> Scaffold<M> {
     }
 
     /// Sets the content of the screen.
-    pub fn body(mut self, body: impl Into<Element<M>>) -> Self {
+    pub fn body(mut self, body: impl Into<Widget<M>>) -> Self {
         self.body = body.into();
         self
     }
@@ -95,7 +95,7 @@ impl<M> Scaffold<M> {
 
     /// Splits the screen into what the widget tree renders and what the
     /// native controller shows. The handlers inside are already erased.
-    pub(crate) fn erase(self) -> (RawElement, Chrome) {
+    pub(crate) fn erase(self) -> (RawWidget, Chrome) {
         let chrome = Chrome {
             app_bar: self.app_bar.map(AppBar::erase),
             bottom_navigation: self.bottom_navigation.map(BottomNavigation::erase),
@@ -114,8 +114,8 @@ impl<M> Default for Scaffold<M> {
 }
 
 /// Content on its own is a screen with no chrome.
-impl<M> From<Element<M>> for Scaffold<M> {
-    fn from(body: Element<M>) -> Self {
+impl<M> From<Widget<M>> for Scaffold<M> {
+    fn from(body: Widget<M>) -> Self {
         Self::new().body(body)
     }
 }
@@ -516,9 +516,9 @@ mod tests {
 
     #[test]
     fn content_alone_is_a_screen_without_chrome() {
-        let scaffold: Scaffold<Msg> = Element::from(Text::new("Hello")).into();
+        let scaffold: Scaffold<Msg> = Widget::from(Text::new("Hello")).into();
         let (body, chrome) = scaffold.erase();
-        assert_eq!(body, Element::<Msg>::from(Text::new("Hello")).into_raw());
+        assert_eq!(body, Widget::<Msg>::from(Text::new("Hello")).into_raw());
         assert_eq!(chrome, Chrome::default());
     }
 

@@ -14,8 +14,8 @@ use jni::objects::JObject;
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::ui::{
-    Align, Button, Checkbox, Color, Column, EdgeInsets, Element, List, ProgressIndicator,
-    RadioButton, Row, Slider, Spacer, Switch, Text, TextField,
+    Align, Button, Checkbox, Color, Column, EdgeInsets, List, ProgressIndicator, RadioButton, Row,
+    Slider, Spacer, Switch, Text, TextField, Widget,
 };
 
 const COLOR_TEXT: Color = Color::adaptive(0xFF20_2125, 0xFFE8_EAED);
@@ -255,7 +255,7 @@ impl Component for TodoApp {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         let rows = self.visible_rows();
         let done = self.todos.iter().filter(|todo| todo.done).count();
 
@@ -366,7 +366,7 @@ impl Component for TodoApp {
 impl App for TodoApp {}
 
 /// One recycled row: a checkbox, a priority chip and a delete button.
-fn todo_row(row: &TodoRow) -> Element<Msg> {
+fn todo_row(row: &TodoRow) -> Widget<Msg> {
     let id = row.id;
     Row::new()
         .width_percent(1.0)

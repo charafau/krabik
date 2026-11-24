@@ -2,17 +2,17 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder};
 use crate::message::Handler;
 use crate::style::IntoPoints;
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 
 /// A vertical container.
-pub struct Column<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Column<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Column<M> {
     /// Creates an empty column.
     pub fn new() -> Self {
-        Self(RawElement::container(ElementKind::Column), PhantomData)
+        Self(RawWidget::container(WidgetKind::Column), PhantomData)
     }
 
     /// Sets the space between children.
@@ -22,7 +22,7 @@ impl<M> Column<M> {
     }
 
     /// Appends a child.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
@@ -34,19 +34,19 @@ impl<M> Default for Column<M> {
     }
 }
 
-impl<M> From<Column<M>> for Element<M> {
+impl<M> From<Column<M>> for Widget<M> {
     fn from(component: Column<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
 /// A horizontal container.
-pub struct Row<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Row<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Row<M> {
     /// Creates an empty row.
     pub fn new() -> Self {
-        Self(RawElement::container(ElementKind::Row), PhantomData)
+        Self(RawWidget::container(WidgetKind::Row), PhantomData)
     }
 
     /// Sets the space between children.
@@ -56,7 +56,7 @@ impl<M> Row<M> {
     }
 
     /// Appends a child.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
@@ -68,9 +68,9 @@ impl<M> Default for Row<M> {
     }
 }
 
-impl<M> From<Row<M>> for Element<M> {
+impl<M> From<Row<M>> for Widget<M> {
     fn from(component: Row<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
@@ -87,12 +87,12 @@ impl<M> From<Row<M>> for Element<M> {
 ///
 /// It needs a width to wrap at, which it has wherever a column would stretch
 /// it. Each line is as tall as its tallest child.
-pub struct Wrap<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Wrap<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Wrap<M> {
     /// Creates an empty wrapping row.
     pub fn new() -> Self {
-        let mut element = RawElement::container(ElementKind::Row);
+        let mut element = RawWidget::container(WidgetKind::Row);
         element.style.wrap = true;
         // A child keeps its own height in a line that is taller.
         element.style.align_items = crate::style::Align::Start;
@@ -113,7 +113,7 @@ impl<M> Wrap<M> {
     }
 
     /// Appends a child.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
@@ -125,9 +125,9 @@ impl<M> Default for Wrap<M> {
     }
 }
 
-impl<M> From<Wrap<M>> for Element<M> {
+impl<M> From<Wrap<M>> for Widget<M> {
     fn from(component: Wrap<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
@@ -153,16 +153,16 @@ impl<M> From<Wrap<M>> for Element<M> {
 ///             .child(Text::new("Caption").color(Color::fixed(0xFFFF_FFFF))),
 ///     )
 /// ```
-pub struct Stack<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Stack<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Stack<M> {
     /// Creates an empty stack.
     pub fn new() -> Self {
-        Self(RawElement::container(ElementKind::Stack), PhantomData)
+        Self(RawWidget::container(WidgetKind::Stack), PhantomData)
     }
 
     /// Adds a child on top of the ones added before.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
@@ -174,19 +174,19 @@ impl<M> Default for Stack<M> {
     }
 }
 
-impl<M> From<Stack<M>> for Element<M> {
+impl<M> From<Stack<M>> for Widget<M> {
     fn from(component: Stack<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
 /// Empty space that grows to fill the available room.
-pub struct Spacer<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Spacer<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Spacer<M> {
     /// Creates a spacer that grows into the remaining space.
     pub fn new() -> Self {
-        let mut element = RawElement::leaf(ElementKind::Spacer);
+        let mut element = RawWidget::leaf(WidgetKind::Spacer);
         element.style.grow = 1.0;
         Self(element, PhantomData)
     }
@@ -198,9 +198,9 @@ impl<M> Default for Spacer<M> {
     }
 }
 
-impl<M> From<Spacer<M>> for Element<M> {
+impl<M> From<Spacer<M>> for Widget<M> {
     fn from(component: Spacer<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
@@ -242,19 +242,19 @@ impl ContainerProps {
 /// It usually has one child. More than one are laid out as in a
 /// [`Column`]. A control inside it, such as a [`Button`](crate::ui::Button),
 /// keeps its own taps; the container receives the ones that land elsewhere.
-pub struct Container<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Container<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Container<M> {
     /// Creates an empty container.
     pub fn new() -> Self {
         Self(
-            RawElement::container(ElementKind::Container(ContainerProps::default())),
+            RawWidget::container(WidgetKind::Container(ContainerProps::default())),
             PhantomData,
         )
     }
 
     /// Appends a child.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
@@ -264,7 +264,7 @@ impl<M> Container<M> {
     where
         M: Clone + Send + Sync + 'static,
     {
-        if let ElementKind::Container(props) = &mut self.0.kind {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
             props.on_tap = Handler::new(move |()| message.clone());
         }
         self
@@ -273,7 +273,7 @@ impl<M> Container<M> {
     /// Sets the erased tap handler; for widgets that are built from a
     /// container.
     pub(crate) fn handler(mut self, on_tap: Handler<()>) -> Self {
-        if let ElementKind::Container(props) = &mut self.0.kind {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
             props.on_tap = on_tap;
         }
         self
@@ -284,7 +284,7 @@ impl<M> Container<M> {
     where
         M: Clone + Send + Sync + 'static,
     {
-        if let ElementKind::Container(props) = &mut self.0.kind {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
             props.on_long_press = Handler::new(move |()| message.clone());
         }
         self
@@ -297,9 +297,9 @@ impl<M> Default for Container<M> {
     }
 }
 
-impl<M> From<Container<M>> for Element<M> {
+impl<M> From<Container<M>> for Widget<M> {
     fn from(component: Container<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 

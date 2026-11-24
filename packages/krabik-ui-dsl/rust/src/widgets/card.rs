@@ -2,9 +2,9 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder};
 use crate::message::Handler;
 use crate::style::{Color, EdgeInsets};
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 use crate::widgets::ContainerProps;
 
 /// A rounded, slightly raised surface around related content.
@@ -19,12 +19,12 @@ use crate::widgets::ContainerProps;
 ///     .child(Text::new(&note.title).bold())
 ///     .child(Text::new(&note.summary).color(Color::SECONDARY_TEXT))
 /// ```
-pub struct Card<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Card<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Card<M> {
     /// Creates an empty card.
     pub fn new() -> Self {
-        let mut element = RawElement::container(ElementKind::Container(ContainerProps::default()));
+        let mut element = RawWidget::container(WidgetKind::Container(ContainerProps::default()));
         element.style.background = Some(Color::SURFACE);
         element.style.corner_radius = 12.0;
         element.style.padding = EdgeInsets::all(16.0);
@@ -33,7 +33,7 @@ impl<M> Card<M> {
     }
 
     /// Appends a child. Children are laid out as in a column.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
@@ -49,7 +49,7 @@ impl<M> Card<M> {
     where
         M: Clone + Send + Sync + 'static,
     {
-        if let ElementKind::Container(props) = &mut self.0.kind {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
             props.on_tap = Handler::new(move |()| message.clone());
         }
         self
@@ -62,9 +62,9 @@ impl<M> Default for Card<M> {
     }
 }
 
-impl<M> From<Card<M>> for Element<M> {
+impl<M> From<Card<M>> for Widget<M> {
     fn from(component: Card<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 

@@ -66,7 +66,7 @@ If you do not, read the four rules after it.
 | `.aspect_ratio(1.5)`       | `aspect-ratio`               | none              |
 
 These methods exist on every widget, containers and leaves alike. They are written once, in the
-`style_builder!` macro in `rust/src/element.rs`, and every widget invokes it.
+`style_builder!` macro in `rust/src/widget.rs`, and every widget invokes it.
 
 **Rule 1: a node is as big as its content unless you say otherwise.** A `Text` is as wide and as
 tall as the platform measures its string. A `Column` is as tall as its children stacked up. To say
@@ -102,7 +102,7 @@ size methods accept both integers and floats (`.padding(16)` and `.padding(16.0)
 
 ```rust,ignore
 pub fn new() -> Self {
-    let mut element = RawElement::leaf(ElementKind::Spacer);
+    let mut element = RawWidget::leaf(WidgetKind::Spacer);
     element.style.grow = 1.0;
     Self(element, PhantomData)
 }
@@ -129,7 +129,7 @@ does that.
 
 The engine wraps whatever `view` returns in a synthetic root node that fills the viewport
 (`root_style` in `rust/src/engine/tree.rs` sets its width and height to 100%). The root lays its
-single child out as a column with the default `Align::Stretch`, so your top-level element is as
+single child out as a column with the default `Align::Stretch`, so your top-level widget is as
 wide as the screen but only as *tall* as its content. A page that should fill the screen, for
 example because something at the bottom should grow, says so with `.height_percent(1.0)`.
 
@@ -323,7 +323,7 @@ and their curves). This tutorial does not use them; the showcase pages `animatio
 ## Text styling
 
 Widgets that show text (`Text`, `Button`, `TextField`, `Checkbox`, `RadioButton`, `RadioGroup`)
-share four more methods, from the `text_builder!` macro in `rust/src/element.rs`:
+share four more methods, from the `text_builder!` macro in `rust/src/widget.rs`:
 
 ```rust,ignore
 Text::new("Notes").size(30).bold().color(Color::TEXT)
@@ -695,7 +695,7 @@ diff sees that the field's value changed, and the native field is updated.
 ```rust
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{Align, Button, Color, Column, Element, Row, ScrollView, Text, TextField};
+use krabik_ui_dsl::ui::{Align, Button, Color, Column, Widget, Row, ScrollView, Text, TextField};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -751,7 +751,7 @@ impl Component for NotesApp {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         let mut notes: Column<Msg> = Column::new().spacing(8).width_percent(1.0);
         for note in &self.notes {
             notes = notes.child(
@@ -818,7 +818,7 @@ mod tests {
 
 ## Where this lives
 
-- `rust/src/element.rs`: `style_builder!` (every layout and decoration method) and
+- `rust/src/widget.rs`: `style_builder!` (every layout and decoration method) and
   `text_builder!` (`size`, `color`, `bold`, `weight`).
 - `rust/src/widgets/text.rs`: `TextProps`, `Span` and `Text::rich`.
 - `rust/src/style.rs`: `Style`, `Length`, `EdgeInsets`, `Align`, `Justify`, `Color`.

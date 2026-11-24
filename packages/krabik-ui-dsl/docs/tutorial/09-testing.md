@@ -95,25 +95,25 @@ app.update(app.back().expect("back is handled"));
 ### What a view contains
 
 Sometimes the thing to check is on screen, not in the state: "the list shows a row for the new
-note". An `Element` can be turned into the engine's tree and searched, with the same engine the
+note". A `Widget` can be turned into the engine's tree and searched, with the same engine the
 devices use and a stand-in for text measurement. This is the pattern from the showcase's test
 `tabs_view_selection_updates_the_existing_tree`:
 
 ```rust,ignore
-/// Every text the element shows on a phone-sized screen, in tree order.
-fn texts(element: &Element<Msg>) -> Vec<String> {
+/// Every text the widget shows on a phone-sized screen, in tree order.
+fn texts(element: &Widget<Msg>) -> Vec<String> {
     use krabik_ui_dsl::geometry::Size;
     use krabik_ui_dsl::measure::ApproximateMeasure;
     use krabik_ui_dsl::runtime::Runtime;
     use krabik_ui_dsl::tree::{self, NodeKind};
-    use krabik_ui_dsl::widgets::Widget;
+    use krabik_ui_dsl::widgets::LeafWidget;
 
     let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
     runtime.update(element, Size::new(390.0, 800.0));
     tree::preorder(runtime.tree())
         .into_iter()
         .filter_map(|node| match &node.kind {
-            NodeKind::Widget(Widget::Text(text)) => Some(text.content.clone()),
+            NodeKind::Leaf(LeafWidget::Text(text)) => Some(text.content.clone()),
             _ => None,
         })
         .collect()
@@ -132,7 +132,7 @@ fn the_list_shows_a_row_for_a_new_note() {
 What the pieces are:
 
 - `Runtime` (`rust/src/engine/runtime.rs`) is the engine's state for one native host: the
-  current tree, the layout, scroll offsets. `update` builds the tree from an element for a
+  current tree, the layout, scroll offsets. `update` builds the tree from a widget for a
   viewport size and lays it out. Passing a real size matters for lists: a `List` only builds the
   rows that fit the viewport (chapter 3), so with no viewport you would see almost none.
 - `ApproximateMeasure` (`rust/src/engine/measure.rs`) measures text without a platform. Its doc
@@ -142,7 +142,7 @@ What the pieces are:
   struct inside is the one from `rust/src/widgets/`, so `text.content`, `button.label`,
   `field.value` and so on are readable.
 
-The `_ =>` arm in the `match` is fine in a test. Inside the framework a match on `Widget` never
+The `_ =>` arm in the `match` is fine in a test. Inside the framework a match on `LeafWidget` never
 has one, so that the compiler lists every place a new widget must be handled; a test that looks
 for one kind of node has no such duty.
 
@@ -164,20 +164,20 @@ mod tests {
         app.update(Msg::Composer(ComposerMsg::Submit));
     }
 
-    /// Every text the element shows on a phone-sized screen, in tree order.
-    fn texts(element: &Element<Msg>) -> Vec<String> {
+    /// Every text the widget shows on a phone-sized screen, in tree order.
+    fn texts(element: &Widget<Msg>) -> Vec<String> {
         use krabik_ui_dsl::geometry::Size;
         use krabik_ui_dsl::measure::ApproximateMeasure;
         use krabik_ui_dsl::runtime::Runtime;
         use krabik_ui_dsl::tree::{self, NodeKind};
-        use krabik_ui_dsl::widgets::Widget;
+        use krabik_ui_dsl::widgets::LeafWidget;
 
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
         runtime.update(element, Size::new(390.0, 800.0));
         tree::preorder(runtime.tree())
             .into_iter()
             .filter_map(|node| match &node.kind {
-                NodeKind::Widget(Widget::Text(text)) => Some(text.content.clone()),
+                NodeKind::Leaf(LeafWidget::Text(text)) => Some(text.content.clone()),
                 _ => None,
             })
             .collect()
@@ -375,7 +375,7 @@ device. One shared session, tested with a fake platform, means a navigation bug 
 
 The rest of the engine is tested the same way, next to the code: tree building and keys in
 `rust/src/engine/tree.rs`, layout in `layout.rs`, the diff in `render.rs`, lists and colour
-schemes in `runtime.rs`, message mapping in `rust/src/element.rs`, the macros in
+schemes in `runtime.rs`, message mapping in `rust/src/widget.rs`, the macros in
 `rust/macros/src/`.
 
 When do you touch this level? When you change the framework. And when something behaves
@@ -610,7 +610,7 @@ It also resets the mode in a `finally` block; a test that leaves the emulator in
 breaks the next one. The iOS test does the same with `defer`.
 
 **On iOS, check hittability before tapping.** The showcase's `open` helper swipes up while
-`!button.isHittable`, and `tapButton` does one extra swipe if needed. An element can exist in the
+`!button.isHittable`, and `tapButton` does one extra swipe if needed. A widget can exist in the
 hierarchy and still be off screen.
 
 A general rule sits under all of these: wait for a *condition*, not for a *time*, wherever the

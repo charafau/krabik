@@ -12,11 +12,11 @@ the bottom sheet (chapter 8). Each host owns one `Runtime`. A runtime knows noth
 application, messages, navigation or the platform. Its interface is:
 
 ```text
-RawElement + viewport  --update-->  Vec<Op>
+RawWidget + viewport  --update-->  Vec<Op>
 scroll / focus reports --------->   "rebuild needed?" (bool)
 ```
 
-That narrowness is why it can be tested with nothing but an element and a fake text measurer.
+That narrowness is why it can be tested with nothing but a widget and a fake text measurer.
 
 ## The state it owns
 
@@ -69,7 +69,7 @@ nothing and creates everything.
 
 ```rust,ignore
 // rust/src/engine/runtime.rs
-pub fn update(&mut self, element: &RawElement, viewport: Size) -> Update
+pub fn update(&mut self, element: &RawWidget, viewport: Size) -> Update
 
 pub struct Update {
     /// The size the root node occupies in the viewport.
@@ -103,7 +103,7 @@ tree::stamp_recycler_revision(&mut first, self.revision);
 `self.build` is a private helper:
 
 ```rust,ignore
-fn build(&mut self, element: &RawElement, viewport: Size) -> (UiNode, BuildInfo) {
+fn build(&mut self, element: &RawWidget, viewport: Size) -> (UiNode, BuildInfo) {
     let (mut tree, info) = tree::build_with_focus(
         element,
         &self.scroll_offsets,
@@ -158,7 +158,7 @@ The last sentence of the comment is the other half of that bargain. Even when th
 5: the second update is empty, and a click afterwards produces 5.
 
 What the fast path does *not* save: building the tree (including calling the application's
-`view`, row closures, and `Element::map`), resolving colours, and the comparison itself. Those are
+`view`, row closures, and `Widget::map`), resolving colours, and the comparison itself. Those are
 linear in the size of the tree and involve no platform calls.
 
 `first_info.reset_scroll.is_empty()` is a guard: a list whose items changed must go through the
@@ -494,12 +494,12 @@ methods, all `pub(crate)`:
 // rust/src/engine/runtime.rs
 pub(crate) fn row_source(&self, id: NodeId) -> Option<&ListProps>
 pub(crate) fn recycled_item_count(&self, id: NodeId) -> Option<usize>
-pub(crate) fn build_subtree(&self, element: &RawElement, root: NodeId) -> UiNode
+pub(crate) fn build_subtree(&self, element: &RawWidget, root: NodeId) -> UiNode
 pub(crate) fn layout_tree(&self, tree: &UiNode, viewport: Size) -> LayoutResult
 ```
 
 - `row_source(list)` returns the `ListProps` saved in step 7, whose `rows` closure builds the
-  element for an index. Because `row_sources` is replaced on every update, the closure always
+  widget for an index. Because `row_sources` is replaced on every update, the closure always
   captures the application state of the latest render.
 - `recycled_item_count(list)` is how the platform notices that a list is gone (`None`) or shorter.
 - `build_subtree(element, root)` is `tree::build_at` followed by `tree::resolve_colors`: a small

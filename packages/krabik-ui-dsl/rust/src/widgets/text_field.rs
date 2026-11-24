@@ -2,15 +2,15 @@
 
 use krabik_ui_dsl_macros::Widget;
 
-use crate::element::ElementKind;
 use crate::engine::geometry::Size;
 use crate::engine::measure::Measure;
 use crate::message::Handler;
 use crate::style::Color;
 use crate::style::FontWeight;
+use crate::widget::WidgetKind;
 use crate::widgets::IntrinsicSize;
+use crate::widgets::LeafWidget;
 use crate::widgets::TextProps;
-use crate::widgets::Widget;
 
 /// Which on-screen keyboard an input requests.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -86,7 +86,7 @@ impl<M> TextField<M> {
     /// The current text of the input.
     pub fn value(&self) -> Option<&str> {
         match &self.0.kind {
-            ElementKind::Widget(Widget::TextField(props)) => Some(&props.value),
+            WidgetKind::Leaf(LeafWidget::TextField(props)) => Some(&props.value),
             _ => None,
         }
     }

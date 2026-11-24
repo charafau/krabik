@@ -17,7 +17,7 @@ use crate::android::widgets::text::update_text;
 use crate::android::widgets::text_field::update_text_field;
 use crate::render::RenderNode;
 use crate::tree::{NodeId, NodeKind};
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 use jni::errors::Result as JniResult;
 use jni::objects::{JClass, JObject};
 use jni::refs::Global;
@@ -68,35 +68,35 @@ pub(crate) fn configure_view(
             Ok(())
         }
         NodeKind::Scroll(props) => set_refreshing(env, view, &props.refresh),
-        NodeKind::Widget(Widget::Text(props)) if props.selectable => {
+        NodeKind::Leaf(LeafWidget::Text(props)) if props.selectable => {
             update_text(env, view, kind)?;
             let ids = crate::android::handles::get(env)?;
             ids.container
                 .set_text_is_selectable
                 .call_void(env, view, &[JValue::Bool(true)])
         }
-        NodeKind::Widget(Widget::Text(_)) | NodeKind::Widget(Widget::Button(_)) => {
+        NodeKind::Leaf(LeafWidget::Text(_)) | NodeKind::Leaf(LeafWidget::Button(_)) => {
             update_text(env, view, kind)
         }
-        NodeKind::Widget(Widget::TextField(props)) => update_text_field(env, view, props),
-        NodeKind::Widget(Widget::Switch(props)) => update_switch(env, view, props),
-        NodeKind::Widget(Widget::Checkbox(props)) => update_check(env, view, props, false),
-        NodeKind::Widget(Widget::RadioButton(props)) => update_check(env, view, props, true),
-        NodeKind::Widget(Widget::RadioGroup(props)) => update_radio_group(env, view, props),
-        NodeKind::Widget(Widget::TabBar(props)) => update_tab_bar(env, view, props),
+        NodeKind::Leaf(LeafWidget::TextField(props)) => update_text_field(env, view, props),
+        NodeKind::Leaf(LeafWidget::Switch(props)) => update_switch(env, view, props),
+        NodeKind::Leaf(LeafWidget::Checkbox(props)) => update_check(env, view, props, false),
+        NodeKind::Leaf(LeafWidget::RadioButton(props)) => update_check(env, view, props, true),
+        NodeKind::Leaf(LeafWidget::RadioGroup(props)) => update_radio_group(env, view, props),
+        NodeKind::Leaf(LeafWidget::TabBar(props)) => update_tab_bar(env, view, props),
         NodeKind::Pager(props) => update_pager(env, view, props),
         NodeKind::Container(props) => container::update_container(env, view, props),
-        NodeKind::Widget(Widget::DatePicker(props)) => update_date_picker(env, view, props),
-        NodeKind::Widget(Widget::Slider(props)) => update_slider(env, view, props),
-        NodeKind::Widget(Widget::NativeView(props)) => {
+        NodeKind::Leaf(LeafWidget::DatePicker(props)) => update_date_picker(env, view, props),
+        NodeKind::Leaf(LeafWidget::Slider(props)) => update_slider(env, view, props),
+        NodeKind::Leaf(LeafWidget::NativeView(props)) => {
             native_view::update_native_view(env, view, props)
         }
-        NodeKind::Widget(Widget::RangeSlider(props)) => {
+        NodeKind::Leaf(LeafWidget::RangeSlider(props)) => {
             range_slider::update_range_slider(env, view, props)
         }
-        NodeKind::Widget(Widget::Progress(props)) => update_progress(env, view, props),
-        NodeKind::Widget(Widget::Spinner(props)) => progress::update_spinner(env, view, props),
-        NodeKind::Widget(Widget::Image(props)) => update_image(env, view, props),
+        NodeKind::Leaf(LeafWidget::Progress(props)) => update_progress(env, view, props),
+        NodeKind::Leaf(LeafWidget::Spinner(props)) => progress::update_spinner(env, view, props),
+        NodeKind::Leaf(LeafWidget::Image(props)) => update_image(env, view, props),
         NodeKind::Recycler(props) => {
             update_recycler(env, view, props, density)?;
             set_refreshing(env, view, &props.refresh)
@@ -152,23 +152,23 @@ impl Site<'_> {
 pub(crate) fn create_widget<'local>(
     env: &mut Env<'local>,
     site: &Site<'_>,
-    widget: &Widget,
+    widget: &LeafWidget,
 ) -> JniResult<JObject<'local>> {
     match widget {
-        Widget::Text(_) => text::create(env, site),
-        Widget::Button(_) => button::create(env, site),
-        Widget::TextField(_) => text_field::create(env, site),
-        Widget::Switch(_) => switch::create(env, site),
-        Widget::Checkbox(_) => check::create(env, site, false),
-        Widget::RadioButton(_) => check::create(env, site, true),
-        Widget::RadioGroup(_) => radio_group::create(env, site),
-        Widget::TabBar(_) => tab_bar::create(env, site),
-        Widget::DatePicker(_) => date_picker::create(env, site),
-        Widget::Slider(_) => slider::create(env, site),
-        Widget::RangeSlider(_) => range_slider::create(env, site),
-        Widget::NativeView(_) => native_view::create(env, site),
-        Widget::Progress(_) => progress::create(env, site),
-        Widget::Spinner(_) => progress::create_spinner(env, site),
-        Widget::Image(_) => image::create(env, site),
+        LeafWidget::Text(_) => text::create(env, site),
+        LeafWidget::Button(_) => button::create(env, site),
+        LeafWidget::TextField(_) => text_field::create(env, site),
+        LeafWidget::Switch(_) => switch::create(env, site),
+        LeafWidget::Checkbox(_) => check::create(env, site, false),
+        LeafWidget::RadioButton(_) => check::create(env, site, true),
+        LeafWidget::RadioGroup(_) => radio_group::create(env, site),
+        LeafWidget::TabBar(_) => tab_bar::create(env, site),
+        LeafWidget::DatePicker(_) => date_picker::create(env, site),
+        LeafWidget::Slider(_) => slider::create(env, site),
+        LeafWidget::RangeSlider(_) => range_slider::create(env, site),
+        LeafWidget::NativeView(_) => native_view::create(env, site),
+        LeafWidget::Progress(_) => progress::create(env, site),
+        LeafWidget::Spinner(_) => progress::create_spinner(env, site),
+        LeafWidget::Image(_) => image::create(env, site),
     }
 }

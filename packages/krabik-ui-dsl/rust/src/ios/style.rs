@@ -4,7 +4,7 @@ use crate::ios::{as_any, cg_color, color};
 use crate::render::RenderNode;
 use crate::tree::NodeKind;
 use crate::ui::{Border, CornerRadii, Gradient, GradientDirection, ImageScale, dim_color};
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -195,7 +195,7 @@ pub(crate) fn apply_style(
     layer.setCornerRadius(radius);
     layer.setMaskedCorners(corners);
 
-    let fills_frame = matches!(&node.kind, NodeKind::Widget(Widget::Image(props)) if props.scale == ImageScale::Fill);
+    let fills_frame = matches!(&node.kind, NodeKind::Leaf(LeafWidget::Image(props)) if props.scale == ImageScale::Fill);
     let clips = matches!(&node.kind, NodeKind::Scroll(_) | NodeKind::Recycler(_))
         || fills_frame
         || (radius > 0.0 && elevation <= 0.0);
@@ -271,11 +271,12 @@ pub(crate) fn apply_accessibility(view: &UIView, node: &RenderNode, mtm: MainThr
         // individually reachable by accessibility services. A text field is
         // already exposed by UIKit as an editable element; forcing the flag
         // would turn it into a plain labelled view.
-        if !matches!(node.kind, NodeKind::Widget(Widget::TextField(_))) {
+        if !matches!(node.kind, NodeKind::Leaf(LeafWidget::TextField(_))) {
             view.setIsAccessibilityElement(
                 !matches!(
                     node.kind,
-                    NodeKind::Widget(Widget::RadioGroup(_)) | NodeKind::Widget(Widget::TabBar(_))
+                    NodeKind::Leaf(LeafWidget::RadioGroup(_))
+                        | NodeKind::Leaf(LeafWidget::TabBar(_))
                 ),
                 mtm,
             );

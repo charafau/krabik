@@ -369,7 +369,7 @@ The four `row_*` maps belong to recycled lists and are explained under `rows.rs`
 
 ```rust,ignore
 // rust/src/android/host.rs (trimmed)
-pub(crate) fn render(&mut self, env: &mut Env<'_>, element: &RawElement) -> JniResult<()> {
+pub(crate) fn render(&mut self, env: &mut Env<'_>, element: &RawWidget) -> JniResult<()> {
     let update = self.runtime.update(element, self.viewport);
 
     let mut views = std::mem::take(&mut self.views);
@@ -448,7 +448,7 @@ before custom curves. The stride is six, as `ANIMATION_STRIDE` in `RustRootView.
 ```rust,ignore
 // rust/src/android/host.rs (trimmed)
 let view = match &node.kind {
-    NodeKind::Widget(widget) => create_widget(env, &site, widget)?,
+    NodeKind::Leaf(widget) => create_widget(env, &site, widget)?,
     NodeKind::Pager(_) => pager::create(env, &site)?,
     NodeKind::Scroll(props) => create_scroll(env, site.context, site.root, /* horizontal */)?,
     NodeKind::Recycler(props) => create_recycler(env, site.context, site.root, node.id, props, self.density)?,
@@ -574,9 +574,9 @@ pub(crate) fn configure_view(
 ) -> JniResult<()> {
     match kind {
         NodeKind::Root | NodeKind::Column | NodeKind::Row | NodeKind::Spacer | NodeKind::Scroll(_) => Ok(()),
-        NodeKind::Widget(Widget::Text(_)) | NodeKind::Widget(Widget::Button(_)) => update_text(env, view, kind),
-        NodeKind::Widget(Widget::TextField(props)) => update_text_field(env, view, props),
-        NodeKind::Widget(Widget::Switch(props)) => update_switch(env, view, props),
+        NodeKind::Leaf(LeafWidget::Text(_)) | NodeKind::Leaf(LeafWidget::Button(_)) => update_text(env, view, kind),
+        NodeKind::Leaf(LeafWidget::TextField(props)) => update_text_field(env, view, props),
+        NodeKind::Leaf(LeafWidget::Switch(props)) => update_switch(env, view, props),
         // ... one arm per widget, no `_ =>`
         NodeKind::Recycler(props) => update_recycler(env, view, props, density),
     }
@@ -591,7 +591,7 @@ later change on Android; swiping a pager page never moved the tab highlight, for
 - there is exactly one function that applies a node's own properties, and both `create_view` and
   `update_view` call it, so a widget cannot be configured one way on creation and another way (or
   not at all) on update;
-- the match is exhaustive, with no `_ =>` arm, so adding a variant to `Widget` or `NodeKind` is a
+- the match is exhaustive, with no `_ =>` arm, so adding a variant to `LeafWidget` or `NodeKind` is a
   compile error here until it is handled.
 
 `update_view` is `configure_view` plus the three things every view has: padding, style (with
@@ -655,7 +655,7 @@ failing the render.
 
 A `List` in the DSL becomes a `RecyclerView`. The list's rows are not part of the host's main
 tree. Instead the runtime keeps a *row source* (the item count and a function from index to
-element), and rows are built on demand when the recycler asks for them.
+widget), and rows are built on demand when the recycler asks for them.
 
 ### The round trip
 

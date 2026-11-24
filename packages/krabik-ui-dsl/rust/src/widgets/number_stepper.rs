@@ -3,9 +3,9 @@
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use crate::element::{Element, ElementKind, RawElement, finish, style_builder};
 use crate::message::Handler;
 use crate::style::{Align, Icon, TextAlign};
+use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{IconButton, Row, Text};
 
 /// A number between a minus and a plus button.
@@ -20,7 +20,7 @@ use crate::widgets::{IconButton, Row, Text};
 /// The value is the application's state. A button that would leave the
 /// range is dimmed and does nothing.
 pub struct NumberStepper<M = ()>(
-    pub(crate) RawElement,
+    pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,
     Parts<M>,
 );
@@ -37,7 +37,7 @@ struct Parts<M> {
 impl<M> NumberStepper<M> {
     /// Creates a stepper that shows `value` and moves by one, from 0 to 100.
     pub fn new(value: f32) -> Self {
-        let mut shell = RawElement::container(ElementKind::Row);
+        let mut shell = RawWidget::container(WidgetKind::Row);
         shell.style.gap = 4.0;
         shell.style.align_items = Align::Center;
         Self(
@@ -88,7 +88,7 @@ impl<M> NumberStepper<M> {
     }
 }
 
-impl<M: 'static> From<NumberStepper<M>> for Element<M> {
+impl<M: 'static> From<NumberStepper<M>> for Widget<M> {
     fn from(component: NumberStepper<M>) -> Self {
         let NumberStepper(shell, _, parts) = component;
         let (min, max) = (parts.min, parts.max.max(parts.min));

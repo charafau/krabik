@@ -126,7 +126,7 @@ records how far the content overflows, which becomes the content size (step 4).
 // from shrinking next to a sibling (for example in a list row). A text
 // node may shrink to the space its parent leaves and wrap instead.
 min_size: TaffySize {
-    width: if pager_child || matches!(node.kind, NodeKind::Widget(Widget::Text(_))) {
+    width: if pager_child || matches!(node.kind, NodeKind::Leaf(LeafWidget::Text(_))) {
         LengthPercentageAuto::length(0.0)
     } else {
         LengthPercentageAuto::auto()
@@ -210,7 +210,7 @@ fn content_size(node: &UiNode, available: TaffySize<AvailableSpace>, measurer: &
 
     match &node.kind {
         // An image is scaled from its natural size to fit the node's style.
-        NodeKind::Widget(widget @ Widget::Image(_)) => {
+        NodeKind::Leaf(widget @ LeafWidget::Image(_)) => {
             let natural = widget.intrinsic_size(max_width, measurer);
             if natural == Size::ZERO {
                 Size::ZERO
@@ -218,7 +218,7 @@ fn content_size(node: &UiNode, available: TaffySize<AvailableSpace>, measurer: &
                 image_content_size(node, natural, max_width)
             }
         }
-        NodeKind::Widget(widget) => widget.intrinsic_size(max_width, measurer),
+        NodeKind::Leaf(widget) => widget.intrinsic_size(max_width, measurer),
         // Containers are sized by their children.
         NodeKind::Root | NodeKind::Column | NodeKind::Row | NodeKind::Spacer
         | NodeKind::Scroll(_) | NodeKind::Pager(_) | NodeKind::Recycler(_) => Size::ZERO,
@@ -226,7 +226,7 @@ fn content_size(node: &UiNode, available: TaffySize<AvailableSpace>, measurer: &
 }
 ```
 
-- A **widget** answers through `Widget::intrinsic_size`, which forwards to the `IntrinsicSize`
+- A **widget** answers through `LeafWidget::intrinsic_size`, which forwards to the `IntrinsicSize`
   implementation in its file (chapter 3).
 - A **container** with no children (an empty column, a spacer, a recycler) has zero content. It
   still gets a size from its style: a `Spacer` grows, a recycler has `width: 100%` and `grow: 1`

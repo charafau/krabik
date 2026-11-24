@@ -2,10 +2,10 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder};
 use crate::message::Handler;
 use crate::style::Length;
-use crate::widgets::Widget;
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
+use crate::widgets::LeafWidget;
 use crate::widgets::{Column, TabBar};
 use std::sync::Arc;
 
@@ -21,12 +21,12 @@ pub struct PagerProps {
 }
 
 /// A native horizontally paged container.
-pub struct Pager<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Pager<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Pager<M> {
     /// Creates an empty pager that fills the available width.
     pub fn new() -> Self {
-        let mut element = RawElement::container(ElementKind::Pager(PagerProps::default()));
+        let mut element = RawWidget::container(WidgetKind::Pager(PagerProps::default()));
         element.style.width = Length::Percent(1.0);
         Self(element, PhantomData)
     }
@@ -34,7 +34,7 @@ impl<M> Pager<M> {
     /// Sets the selected page index. Changing it scrolls the native pager
     /// to that page in place; the pages keep their state.
     pub fn selected(mut self, index: usize) -> Self {
-        if let ElementKind::Pager(props) = &mut self.0.kind {
+        if let WidgetKind::Pager(props) = &mut self.0.kind {
             props.selected = index;
         }
         self
@@ -45,14 +45,14 @@ impl<M> Pager<M> {
     where
         M: 'static,
     {
-        if let ElementKind::Pager(props) = &mut self.0.kind {
+        if let WidgetKind::Pager(props) = &mut self.0.kind {
             props.on_select = Handler::new(message);
         }
         self
     }
 
     /// Appends one page.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
@@ -64,14 +64,14 @@ impl<M> Default for Pager<M> {
     }
 }
 
-impl<M> From<Pager<M>> for Element<M> {
+impl<M> From<Pager<M>> for Widget<M> {
     fn from(component: Pager<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
 /// A tab strip above a swipeable pager.
-pub struct TabsView<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct TabsView<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> TabsView<M> {
     /// Creates a tabs view with the given labels and no pages.
@@ -86,12 +86,12 @@ impl<M> TabsView<M> {
     /// Sets the selected tab and page.
     pub fn selected(mut self, index: usize) -> Self {
         if let Some(bar) = self.0.children.first_mut()
-            && let ElementKind::Widget(Widget::TabBar(props)) = &mut bar.kind
+            && let WidgetKind::Leaf(LeafWidget::TabBar(props)) = &mut bar.kind
         {
             props.selected = index;
         }
         if let Some(pager) = self.0.children.get_mut(1)
-            && let ElementKind::Pager(props) = &mut pager.kind
+            && let WidgetKind::Pager(props) = &mut pager.kind
         {
             props.selected = index;
         }
@@ -106,13 +106,13 @@ impl<M> TabsView<M> {
         // The tab bar and the pager report the same selection.
         let message = Arc::new(message);
         if let Some(bar) = self.0.children.first_mut()
-            && let ElementKind::Widget(Widget::TabBar(props)) = &mut bar.kind
+            && let WidgetKind::Leaf(LeafWidget::TabBar(props)) = &mut bar.kind
         {
             let message = Arc::clone(&message);
             props.on_select = Handler::new(move |index| message(index));
         }
         if let Some(pager) = self.0.children.get_mut(1)
-            && let ElementKind::Pager(props) = &mut pager.kind
+            && let WidgetKind::Pager(props) = &mut pager.kind
         {
             props.on_select = Handler::new(move |index| message(index));
         }
@@ -120,7 +120,7 @@ impl<M> TabsView<M> {
     }
 
     /// Appends one page.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         if let Some(pager) = self.0.children.get_mut(1) {
             pager.children.push(child.into().into_raw());
         }
@@ -128,9 +128,9 @@ impl<M> TabsView<M> {
     }
 }
 
-impl<M> From<TabsView<M>> for Element<M> {
+impl<M> From<TabsView<M>> for Widget<M> {
     fn from(component: TabsView<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 

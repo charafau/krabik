@@ -133,10 +133,10 @@ Row::new()
 ```
 
 `.key(...)` is available on every widget. It accepts a `&'static str` or an owned `String`. The
-rules are in its doc comment in `rust/src/element.rs`: keys must be unique among siblings and
+rules are in its doc comment in `rust/src/widget.rs`: keys must be unique among siblings and
 stable across rebuilds. A duplicate key would give two siblings the same identifier and silently
 merge their native views, so debug builds stop with a panic instead (`build_children` in
-`rust/src/engine/tree.rs`): "duplicate element key ... among the children of ...".
+`rust/src/engine/tree.rs`): "duplicate widget key ... among the children of ...".
 
 When do you need a key? Whenever siblings can be inserted, removed or reordered: anything built in
 a loop over data. Fixed layouts ("a title, then a field, then a list") do not need keys, because
@@ -164,13 +164,13 @@ an item's row. Compare this with the loop. You no longer build rows; you hand th
 and it calls the function for the items it decides to show. From the doc comment of `List::row`
 in `rust/src/widgets/list.rs`: "Called only for visible items."
 
-`key` and `row` are both required. Converting a list without them into an element panics with
+`key` and `row` are both required. Converting a list without them into a widget panics with
 "List::key must be set" or "List::row must be set".
 
 The row builder is a plain function:
 
 ```rust,ignore
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     Row::new()
         .width_percent(1.0)
         .height(ROW_HEIGHT)
@@ -360,8 +360,8 @@ windowed and recycled lists alike. The showcase's "Pull to refresh" page
 
 ### Three constraints worth knowing
 
-**The list sizes itself.** Converting a `List` into an element sets its width to 100% and its
-`grow` to 1 (`impl From<List<T, M>> for Element<M>`). So inside a column that fills the screen it
+**The list sizes itself.** Converting a `List` into a widget sets its width to 100% and its
+`grow` to 1 (`impl From<List<T, M>> for Widget<M>`). So inside a column that fills the screen it
 takes all the remaining height, which is what you want. The parent must have a bounded height for
 that to mean anything; this is why the page column has `.height_percent(1.0)`.
 
@@ -413,7 +413,7 @@ use std::sync::Arc;
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::ui::{
-    Align, Button, Color, Column, EdgeInsets, Element, List, Row, Text, TextField,
+    Align, Button, Color, Column, EdgeInsets, Widget, List, Row, Text, TextField,
 };
 
 /// The height the list reserves for each note.
@@ -501,7 +501,7 @@ impl Component for NotesApp {
         Command::none()
     }
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(12)
@@ -539,7 +539,7 @@ impl Component for NotesApp {
 impl App for NotesApp {}
 
 /// One note in the list.
-fn note_row(note: &Note) -> Element<Msg> {
+fn note_row(note: &Note) -> Widget<Msg> {
     Row::new()
         .width_percent(1.0)
         .height(ROW_HEIGHT)

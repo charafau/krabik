@@ -25,21 +25,21 @@ notices an identical tree and skips layout entirely (chapter 7).
 ```text
   APPLICATION (your crate)                 rust/src/app.rs
   +---------------------------------------------------------+
-  |  state --view()--> Element<Msg>      update(Msg) <--+   |
+  |  state --view()--> Widget<Msg>      update(Msg) <--+   |
   +----------------------|------------------------------|---+
                          | into_raw()                   | downcast
                          v                              |
   SESSION                |              rust/src/host/session.rs
   +----------------------|------------------------------|---+
   |  render_all: for each host          node_event:     |   |
-  |    host.render(&RawElement)           Actions::of   |   |
+  |    host.render(&RawWidget)           Actions::of   |   |
   |  sync: navigation, chrome,            -> Handler    |   |
   |        dialog, sheet, back            -> Box<dyn Any>   |
   +----------------------|------------------------------^---+
                          |                              |
   RUNTIME (one per host) v            rust/src/engine/  |
   +-------------------------------------------------+   |
-  |  tree::build_with_focus   RawElement -> UiNode  |   |
+  |  tree::build_with_focus   RawWidget -> UiNode  |   |
   |     ids from parent + tag + key or index        |   |
   |  tree::resolve_colors     light or dark         |   |
   |  (equal to the last tree? skip layout)          |   |
@@ -102,17 +102,17 @@ All paths are under `rust/src/`.
 |---|---|
 | `lib.rs` | Declares the modules, re-exports `App`, `Component`, `set_app_factory`, `view!`, and gives the engine modules short paths such as `krabik_ui_dsl::runtime`. |
 | `app.rs` | The `Component` and `App` traits an application implements; `AnyApp`, the same thing with the message type erased; the app factory. |
-| `message.rs` | `Message` (a `Box<dyn Any>`), `Handler<A>` (an optional function from an event payload to a message) and `MessageMap` (used by `Element::map`). |
-| `element.rs` | `Element<M>` and `RawElement`, the description `view()` returns; `ElementKind`; the `style_builder!` and `text_builder!` macros. |
+| `message.rs` | `Message` (a `Box<dyn Any>`), `Handler<A>` (an optional function from an event payload to a message) and `MessageMap` (used by `Widget::map`). |
+| `widget.rs` | `Widget<M>` and `RawWidget`, the description `view()` returns; `WidgetKind`; the `style_builder!` and `text_builder!` macros. |
 | `style.rs` | Values shared by all widgets: `Style`, `Length`, `EdgeInsets`, `Color`, `ColorScheme`, `Animation`, `Transition`, `Icon`. |
 | `ui.rs` | A facade: re-exports everything an application needs to describe a UI. Most of the file is tests. |
-| `widgets/mod.rs` | The `widgets!` table that declares the `Widget` enum, and the `WidgetProps` and `IntrinsicSize` traits. |
+| `widgets/mod.rs` | The `widgets!` table that declares the `LeafWidget` enum, and the `WidgetProps` and `IntrinsicSize` traits. |
 | `widgets/*.rs` | One file per widget: its properties struct, its builder and its intrinsic size. |
 | `navigation.rs` | `Navigation`, `Route`, `ScreenTransition`, `BottomNavigation`. |
 | `scaffold.rs` | `Scaffold` (one screen: body plus native chrome), `AppBar`, `Fab`, `Drawer`, `Snackbar`, and the erased `Chrome`. |
 | `presentation.rs` | `Dialog` and `BottomSheet`. |
 | `engine/geometry.rs` | `Size`, `Rect`, `Constraints`, `PixelFrame`. |
-| `engine/tree.rs` | `RawElement` to `UiNode`: node ids, list windowing, colour resolution, tree walks. |
+| `engine/tree.rs` | `RawWidget` to `UiNode`: node ids, list windowing, colour resolution, tree walks. |
 | `engine/measure.rs` | The `Measure` trait the platform implements, and `ApproximateMeasure` for tests. |
 | `engine/layout.rs` | `UiNode` tree to Taffy and back: a frame for every node, a content size for every scroll container. |
 | `engine/render.rs` | The `Op` enum and the two diffs that produce it. |
@@ -130,14 +130,14 @@ iOS. Each layer can be tested with a fake of the layer below it.
 
 ## Glossary
 
-**Element.** One piece of the description `view()` returns. `Element<M>` is the public, typed form:
-`M` is the application's message type. Inside it is a `RawElement`, the untyped form the engine
-consumes. An element is cheap, immutable data: a kind, a style, an optional key and children. It is
+**Widget.** One piece of the description `view()` returns. `Widget<M>` is the public, typed form:
+`M` is the application's message type. Inside it is a `RawWidget`, the untyped form the engine
+consumes. A widget is cheap, immutable data: a kind, a style, an optional key and children. It is
 rebuilt from scratch on every render. See chapter 2.
 
-**Node.** One entry of the engine's own tree, a `UiNode`. It is an element plus an identifier
-(`NodeId`). A list element expands into several nodes, so the node tree is not always the same
-shape as the element tree. The runtime keeps the node tree of the last render to diff against. See
+**Node.** One entry of the engine's own tree, a `UiNode`. It is a widget plus an identifier
+(`NodeId`). A list widget expands into several nodes, so the node tree is not always the same
+shape as the widget tree. The runtime keeps the node tree of the last render to diff against. See
 chapter 4.
 
 **Renderable node.** A node that has a native view of its own. Widgets, scroll containers, pagers
@@ -182,7 +182,7 @@ back with its real type in `update`.
 **Event.** What a native view reports before it is matched to a handler: `NodeEvent::Click`,
 `NodeEvent::Text("abc")`, and so on. An event that no handler asked for is dropped.
 
-**Key.** A string an application gives an element (`.key("row-7")`) so its id does not depend on
+**Key.** A string an application gives a widget (`.key("row-7")`) so its id does not depend on
 its position among its siblings.
 
 **Logical points.** The unit of all layout numbers: dp on Android, points on iOS. Only the platform
@@ -196,4 +196,4 @@ renderer converts to pixels.
 - `Runtime::update` in `rust/src/engine/runtime.rs`: the down path in one function.
 - `Session::node_event` in `rust/src/host/session.rs`: the up path in one function.
 
-Next: [2. Elements and messages](02-elements-and-messages.md).
+Next: [2. The Widget type and messages](02-the-widget-type-and-messages.md).

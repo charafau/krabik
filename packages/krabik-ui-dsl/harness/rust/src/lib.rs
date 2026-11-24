@@ -12,9 +12,9 @@ use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::ui::{
     Align, Button, Checkbox, Color, Column, CornerRadii, DatePicker, DatePickerValue, DateValue,
-    EdgeInsets, Element, Gradient, Image, ImageScale, ImageSource, ImeAction, Justify,
-    KeyboardType, List, ProgressIndicator, RadioGroup, Row, ScrollView, Slider, Spacer, Switch,
-    TabBar, Text, TextAlign, TextField,
+    EdgeInsets, Gradient, Image, ImageScale, ImageSource, ImeAction, Justify, KeyboardType, List,
+    ProgressIndicator, RadioGroup, Row, ScrollView, Slider, Spacer, Switch, TabBar, Text,
+    TextAlign, TextField, Widget,
 };
 
 pub const COLOR_MUTED: Color = Color::adaptive(0xFF66_6666, 0xFFA0_A4A8);
@@ -176,7 +176,7 @@ impl GalleryApp {
         Self::default()
     }
 
-    fn gallery(&self) -> Element<Msg> {
+    fn gallery(&self) -> Widget<Msg> {
         ScrollView::new()
             .width_percent(1.0)
             .height_percent(1.0)
@@ -219,7 +219,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn counter(&self) -> Element<Msg> {
+    fn counter(&self) -> Widget<Msg> {
         let label = match self.count {
             0 => "Not tapped yet".to_string(),
             1 => "Tapped once".to_string(),
@@ -247,7 +247,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn layouts(&self) -> Element<Msg> {
+    fn layouts(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(14)
@@ -294,7 +294,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn typography(&self) -> Element<Msg> {
+    fn typography(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(10)
@@ -340,7 +340,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn alignment(&self) -> Element<Msg> {
+    fn alignment(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(10)
@@ -371,7 +371,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn scroll(&self) -> Element<Msg> {
+    fn scroll(&self) -> Widget<Msg> {
         ScrollView::new()
             .width_percent(1.0)
             .height_percent(1.0)
@@ -395,7 +395,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn form(&self) -> Element<Msg> {
+    fn form(&self) -> Widget<Msg> {
         let greeting = if self.name.is_empty() {
             "Type your name below.".to_string()
         } else {
@@ -475,7 +475,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn media(&self) -> Element<Msg> {
+    fn media(&self) -> Widget<Msg> {
         ScrollView::new()
             .width_percent(1.0)
             .height_percent(1.0)
@@ -511,7 +511,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn styling(&self) -> Element<Msg> {
+    fn styling(&self) -> Widget<Msg> {
         ScrollView::new()
             .width_percent(1.0)
             .height_percent(1.0)
@@ -600,7 +600,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn list(&self) -> Element<Msg> {
+    fn list(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(12)
@@ -628,7 +628,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn list_variable(&self) -> Element<Msg> {
+    fn list_variable(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(12)
@@ -656,7 +656,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn list_recycled(&self) -> Element<Msg> {
+    fn list_recycled(&self) -> Widget<Msg> {
         let bumps = self.recycled_bumps;
         Column::new()
             .padding(24)
@@ -696,7 +696,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn list_recycled_form(&self) -> Element<Msg> {
+    fn list_recycled_form(&self) -> Widget<Msg> {
         let notes = Arc::clone(&self.recycled_notes);
         Column::new()
             .padding(24)
@@ -734,7 +734,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn list_recycled_variable(&self) -> Element<Msg> {
+    fn list_recycled_variable(&self) -> Widget<Msg> {
         let bumps = self.recycled_bumps;
         Column::new()
             .padding(24)
@@ -767,7 +767,7 @@ impl GalleryApp {
 
     /// Controls whose new value the application does not accept. Each one
     /// has to return to what the state says.
-    fn rejected(&self) -> Element<Msg> {
+    fn rejected(&self) -> Widget<Msg> {
         Column::new()
             .padding(24)
             .spacing(12)
@@ -841,7 +841,7 @@ impl GalleryApp {
             .into()
     }
 
-    fn controls(&self) -> Element<Msg> {
+    fn controls(&self) -> Widget<Msg> {
         let state = if self.notifications {
             "Notifications are on."
         } else {
@@ -988,7 +988,7 @@ fn demo_strip() -> ScrollView<Msg> {
 impl Component for GalleryApp {
     type Msg = Msg;
 
-    fn view(&self) -> Element<Msg> {
+    fn view(&self) -> Widget<Msg> {
         match self.demo {
             Demo::Gallery => self.gallery(),
             Demo::Counter => self.counter(),

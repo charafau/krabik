@@ -2,9 +2,9 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement};
 use crate::message::{Handler, MessageMap};
 use crate::style::{IntoPoints, Length};
+use crate::widget::{RawWidget, Widget, WidgetKind};
 use crate::widgets::Refresh;
 use std::fmt;
 use std::sync::Arc;
@@ -38,7 +38,7 @@ pub(crate) struct ListProps {
     /// Pull-to-refresh.
     pub(crate) refresh: Refresh,
     pub(crate) keys: Arc<dyn Fn(usize) -> String + Send + Sync>,
-    pub(crate) rows: Arc<dyn Fn(usize) -> RawElement + Send + Sync>,
+    pub(crate) rows: Arc<dyn Fn(usize) -> RawWidget + Send + Sync>,
     /// Reports the index of a row the user swiped away.
     pub(crate) on_dismiss: Handler<usize>,
     /// Reports where a row was dragged from and to.
@@ -97,8 +97,8 @@ impl ListProps {
 /// Derives the key of one list item.
 type KeyBuilder<T> = Box<dyn Fn(&T) -> String + Send + Sync>;
 
-/// Builds the element of one list item.
-type RowBuilder<T> = Box<dyn Fn(&T) -> RawElement + Send + Sync>;
+/// Builds the widget of one list item.
+type RowBuilder<T> = Box<dyn Fn(&T) -> RawWidget + Send + Sync>;
 
 /// Makes the handler of an event on one item, once the items are known.
 type ItemHandler<T> = Box<dyn FnOnce(Arc<Vec<T>>) -> Handler<usize> + Send + Sync>;
@@ -108,7 +108,7 @@ type StickyTest<T> = Box<dyn Fn(&T) -> bool + Send + Sync>;
 
 /// A virtualized vertical list.
 ///
-/// Only the rows around the viewport are turned into elements and native
+/// Only the rows around the viewport are turned into widgets and native
 /// views; the rest of the content is empty space, so the scroll extent and the
 /// scrollbar still reflect every item. Give the list a bounded area, normally
 /// by placing it in a sized or growing container.
@@ -236,8 +236,8 @@ impl<T: Send + Sync + 'static, M> List<T, M> {
         self
     }
 
-    /// Builds the element of one item. Called only for visible items.
-    pub fn row(mut self, row: impl Fn(&T) -> Element<M> + Send + Sync + 'static) -> Self {
+    /// Builds the widget of one item. Called only for visible items.
+    pub fn row(mut self, row: impl Fn(&T) -> Widget<M> + Send + Sync + 'static) -> Self {
         self.row = Some(Box::new(move |item| row(item).into_raw()));
         self
     }
@@ -307,7 +307,7 @@ impl<T: Send + Sync + 'static, M: Clone + Send + Sync + 'static> List<T, M> {
     }
 }
 
-impl<T: Send + Sync + 'static, M> From<List<T, M>> for Element<M> {
+impl<T: Send + Sync + 'static, M> From<List<T, M>> for Widget<M> {
     fn from(list: List<T, M>) -> Self {
         let key = list.key.expect("List::key must be set");
         let row = list.row.expect("List::row must be set");
@@ -321,10 +321,10 @@ impl<T: Send + Sync + 'static, M> From<List<T, M>> for Element<M> {
         let rows = {
             let items = Arc::clone(&items);
             Arc::new(move |index: usize| row(&items[index]))
-                as Arc<dyn Fn(usize) -> RawElement + Send + Sync>
+                as Arc<dyn Fn(usize) -> RawWidget + Send + Sync>
         };
 
-        let mut element = RawElement::container(ElementKind::List(ListProps {
+        let mut element = RawWidget::container(WidgetKind::List(ListProps {
             item_count: items.len(),
             mode: list.mode,
             item_height: list.item_height,
@@ -350,12 +350,12 @@ impl<T: Send + Sync + 'static, M> From<List<T, M>> for Element<M> {
         // leaves and spans the cross axis.
         element.style.width = Length::Percent(1.0);
         element.style.grow = 1.0;
-        Element::from_raw(element)
+        Widget::from_raw(element)
     }
 }
 
-impl<T: Send + Sync + 'static> From<List<T, ()>> for RawElement {
+impl<T: Send + Sync + 'static> From<List<T, ()>> for RawWidget {
     fn from(list: List<T, ()>) -> Self {
-        Element::from(list).into_raw()
+        Widget::from(list).into_raw()
     }
 }

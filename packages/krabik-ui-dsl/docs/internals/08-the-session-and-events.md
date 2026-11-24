@@ -77,7 +77,7 @@ pub(crate) trait Host<P: Platform> {
     fn row_of(&self, id: NodeId) -> Option<(NodeId, usize)>;
     /// Reconciles the host with a new description and applies the changes to
     /// the native views.
-    fn render(&mut self, cx: &mut P::Cx<'_>, element: &RawElement) -> Result<(), P::Error>;
+    fn render(&mut self, cx: &mut P::Cx<'_>, element: &RawWidget) -> Result<(), P::Error>;
 }
 ```
 
@@ -505,14 +505,14 @@ platform entry points need one function per event kind, not one per widget.
 pub(crate) fn of(node: &UiNode) -> Option<Self> {
     let mut actions = Self::default();
     match &node.kind {
-        NodeKind::Widget(widget) => match widget {
-            Widget::Button(props) => actions.click = props.on_click.clone(),
-            Widget::Switch(props) => actions.toggle = props.on_toggle.clone(),
-            Widget::Checkbox(props) | Widget::RadioButton(props) => {
+        NodeKind::Leaf(widget) => match widget {
+            LeafWidget::Button(props) => actions.click = props.on_click.clone(),
+            LeafWidget::Switch(props) => actions.toggle = props.on_toggle.clone(),
+            LeafWidget::Checkbox(props) | LeafWidget::RadioButton(props) => {
                 actions.toggle = props.on_toggle.clone();
             }
             // ... RadioGroup, TabBar, DatePicker, Slider, TextField ...
-            Widget::Text(_) | Widget::Progress(_) | Widget::Spinner(_) | Widget::Image(_) => {}
+            LeafWidget::Text(_) | LeafWidget::Progress(_) | LeafWidget::Spinner(_) | LeafWidget::Image(_) => {}
         },
         NodeKind::Pager(props) => actions.select = props.on_select.clone(),
         NodeKind::Root | NodeKind::Column | /* ... */ NodeKind::Recycler(_) => {}
@@ -521,7 +521,7 @@ pub(crate) fn of(node: &UiNode) -> Option<Self> {
 }
 ```
 
-This is one of the exhaustive matches on `Widget` (chapter 3): a new widget does not compile until
+This is one of the exhaustive matches on `LeafWidget` (chapter 3): a new widget does not compile until
 it has an arm here. A node with no handler set returns `None`.
 
 `Actions::message(&event)` picks the slot for the event and calls the handler. Two events are

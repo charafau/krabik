@@ -21,7 +21,7 @@
 //!         Command::none()
 //!     }
 //!
-//!     fn view(&self) -> Element<Msg> {
+//!     fn view(&self) -> Widget<Msg> {
 //!         Column::new()
 //!             .child(Text::new(format!("{}", self.count)))
 //!             .child(Button::new("+1").on_click(Msg::Increment))
@@ -42,12 +42,12 @@
 use std::sync::{Arc, OnceLock};
 
 use crate::command::{Command, Jobs, Mailbox, Subscription};
-use crate::element::{Element, RawElement};
 use crate::message::Message;
 use crate::navigation::{Navigation, Route};
 use crate::presentation::{BottomSheet, Dialog};
 use crate::scaffold::{Chrome, Scaffold};
 use crate::style::{Appearance, ColorScheme};
+use crate::widget::{RawWidget, Widget};
 
 /// What the device tells the application about itself: the user's language
 /// and whether the screen is light or dark.
@@ -86,7 +86,7 @@ pub trait Component {
     fn update(&mut self, msg: Self::Msg) -> Command<Self::Msg>;
 
     /// Describes the UI for the current state.
-    fn view(&self) -> Element<Self::Msg>;
+    fn view(&self) -> Widget<Self::Msg>;
 }
 
 /// The root component of an application, plus the native chrome around it.
@@ -197,15 +197,15 @@ pub(crate) trait AnyApp: Send {
     #[cfg(feature = "hot-reload")]
     fn into_raw(self: Box<Self>) -> *mut ();
     fn environment_changed(&self, environment: &Environment) -> Option<Message>;
-    fn view(&self) -> RawElement;
+    fn view(&self) -> RawWidget;
     fn update(&mut self, message: Message) -> Jobs;
     fn appearance(&self) -> Appearance;
     fn subscriptions(&self) -> Vec<Subscription<()>>;
     fn navigation(&self) -> Option<Vec<Route>>;
-    fn screen(&self, key: &str) -> Option<(RawElement, Chrome)>;
+    fn screen(&self, key: &str) -> Option<(RawWidget, Chrome)>;
     /// The content and chrome of an app without navigation that has a
     /// scaffold.
-    fn scaffold(&self) -> Option<(RawElement, Chrome)>;
+    fn scaffold(&self) -> Option<(RawWidget, Chrome)>;
     fn dialog(&self) -> Option<Dialog>;
     fn sheet(&self) -> Option<BottomSheet>;
     fn back(&self) -> Option<Message>;
@@ -226,7 +226,7 @@ impl<A: App> AnyApp for A {
         Box::into_raw(self).cast()
     }
 
-    fn view(&self) -> RawElement {
+    fn view(&self) -> RawWidget {
         Component::view(self).into_raw()
     }
 
@@ -257,11 +257,11 @@ impl<A: App> AnyApp for A {
         App::navigation(self).map(|navigation| unique_routes(navigation.routes))
     }
 
-    fn scaffold(&self) -> Option<(RawElement, Chrome)> {
+    fn scaffold(&self) -> Option<(RawWidget, Chrome)> {
         App::scaffold(self).map(Scaffold::erase)
     }
 
-    fn screen(&self, key: &str) -> Option<(RawElement, Chrome)> {
+    fn screen(&self, key: &str) -> Option<(RawWidget, Chrome)> {
         App::screen(self, key).map(Scaffold::erase)
     }
 

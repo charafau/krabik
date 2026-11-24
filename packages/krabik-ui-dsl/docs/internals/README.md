@@ -12,9 +12,9 @@ separately in [`../platforms/`](../platforms/). The chapters here say where that
 | Chapter | What it explains |
 |---|---|
 | [1. The big picture](01-the-big-picture.md) | The whole loop on one page: `view()` to native views and back, a table of modules and a glossary. |
-| [2. Elements and messages](02-elements-and-messages.md) | What `view()` returns, how a typed message becomes a boxed one, and why handlers compare equal by presence. |
-| [3. Widgets](03-widgets.md) | The shape of a widget file, what `#[derive(Widget)]` writes, the `Widget` enum and the widgets that are written by hand. |
-| [4. The tree and identity](04-the-tree-and-identity.md) | How an element becomes a `UiNode` tree with stable ids, which nodes get a native view, and how lists expand. |
+| [2. The Widget type and messages](02-the-widget-type-and-messages.md) | What `view()` returns, how a typed message becomes a boxed one, and why handlers compare equal by presence. |
+| [3. Widgets](03-widgets.md) | The shape of a widget file, what `#[derive(Widget)]` writes, the `LeafWidget` enum and the widgets that are written by hand. |
+| [4. The tree and identity](04-the-tree-and-identity.md) | How a widget becomes a `UiNode` tree with stable ids, which nodes get a native view, and how lists expand. |
 | [5. Layout and measurement](05-layout-and-measurement.md) | How the tree is handed to Taffy, how text and other intrinsic sizes feed in, and what the frames mean. |
 | [6. Diffing and operations](06-diffing-and-operations.md) | The `Op` enum, the two diffs, the order of a batch, and the two small helper modules for animation and frame packing. |
 | [7. The runtime](07-the-runtime.md) | The state one host keeps between renders, `update` step by step, scrolling, focus and recycled rows. |

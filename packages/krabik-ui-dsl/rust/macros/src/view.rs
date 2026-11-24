@@ -14,7 +14,7 @@ use syn::{Expr, Ident, Pat, Path, Token, braced, parenthesized, token};
 enum Child {
     /// `Name(args) { children }`
     Node(Node),
-    /// An ordinary expression that produces an element, such as `row(item)`.
+    /// An ordinary expression that produces a widget, such as `row(item)`.
     Embedded(Expr),
     If(Conditional),
     For {
@@ -90,7 +90,7 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
             ));
         }
     };
-    Ok(quote! { ::krabik_ui_dsl::ui::Element::from(#root) })
+    Ok(quote! { ::krabik_ui_dsl::ui::Widget::from(#root) })
 }
 
 fn parse_children(input: ParseStream) -> syn::Result<Vec<Child>> {
@@ -159,7 +159,7 @@ impl Parse for Child {
 ///
 /// Builders are types, so their names are capitalized: `Text`, `ui::Column`,
 /// `DatePicker::time`. Anything else, such as `self.footer()` or `row(item)`,
-/// is ordinary Rust that produces an element.
+/// is ordinary Rust that produces a widget.
 fn starts_with_node(input: ParseStream) -> bool {
     let fork = input.fork();
     fork.call(Path::parse_mod_style).is_ok_and(|path| {
@@ -389,13 +389,13 @@ fn conditional_statement(conditional: &Conditional) -> TokenStream {
 mod tests {
     use super::*;
 
-    /// The expansion without the outer `Element::from(...)`, with whitespace
+    /// The expansion without the outer `Widget::from(...)`, with whitespace
     /// normalized so it can be compared with hand-written code.
     fn expanded(input: TokenStream) -> String {
         let code = expand(input).expect("expands").to_string();
-        code.strip_prefix(":: krabik_ui_dsl :: ui :: Element :: from (")
+        code.strip_prefix(":: krabik_ui_dsl :: ui :: Widget :: from (")
             .and_then(|code| code.strip_suffix(')'))
-            .expect("wrapped in Element::from")
+            .expect("wrapped in Widget::from")
             .trim()
             .to_owned()
     }

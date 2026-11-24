@@ -154,7 +154,7 @@ pub(crate) fn create(node: &RenderNode, site: &Site) -> ViewHandle {
     let wrapper = UIView::new(site.mtm);
     let label = UILabel::new(site.mtm);
     wrapper.addSubview(&label);
-    if let crate::tree::NodeKind::Widget(crate::widgets::Widget::Text(props)) = &node.kind
+    if let crate::tree::NodeKind::Leaf(crate::widgets::LeafWidget::Text(props)) = &node.kind
         && props.selectable
     {
         copy::attach(&wrapper, &label, site.mtm);

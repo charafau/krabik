@@ -15,7 +15,7 @@ used.
 ```text
    your view()                                       host test, no device
        |
-  [1]  Element          is the description what you expect?
+  [1]  Widget          is the description what you expect?
        |  tree::build
   [2]  UiNode tree      does the node exist, with which id, and does it own a view?
        |  layout::compute
@@ -36,17 +36,17 @@ seconds. Only when the ops are right is it worth attaching a device.
 The fastest way to work is to reproduce the screen in a throwaway test in your app crate, print
 the three things, and read them.
 
-## Step 1: is the element what you expect?
+## Step 1: is the widget what you expect?
 
-Reminder: `view` returns an `Element<Msg>`, a plain description. `tree::build` turns it into the
+Reminder: `view` returns a `Widget<Msg>`, a plain description. `tree::build` turns it into the
 internal tree of `UiNode`s; each has an `id`, a `kind`, a `style` and `children`. Both `UiNode`
 and its parts derive `Debug`.
 
 ```rust
 use krabik_ui_dsl::tree;
-use krabik_ui_dsl::ui::{Button, Column, Element, Row, Text};
+use krabik_ui_dsl::ui::{Button, Column, Widget, Row, Text};
 
-fn screen(count: u32) -> Element {
+fn screen(count: u32) -> Widget {
     Column::new()
         .padding(16)
         .child(Text::new(format!("Count: {count}")))
@@ -69,11 +69,11 @@ Read the dump for three things:
 - **Is the node there at all?** If not, the bug is in your `view` (a condition, an empty list, a
   `match` arm). No framework code has run yet.
 - **Are its properties right?** The widget's properties are inside
-  `kind: Widget(Text(TextProps { content: "...", .. }))`. A handler prints as `Handler(set)` or
+  `kind: Leaf(Text(TextProps { content: "...", .. }))`. A handler prints as `Handler(set)` or
   `Handler(none)`; `Handler(none)` on something that should react means the `.on_...` call is
   missing or was applied to a different builder.
 - **Is the nesting what you meant?** The tree always starts with a synthetic `Root`, then your
-  top element.
+  top widget.
 
 One limit: `tree::build` does not resolve adaptive colours and builds lists as if scrolled to the
 top (its doc comment: "Lists are materialized at offset zero"). For colours and scrolled lists use
@@ -102,9 +102,9 @@ use krabik_ui_dsl::geometry::Size;
 use krabik_ui_dsl::measure::ApproximateMeasure;
 use krabik_ui_dsl::runtime::Runtime;
 use krabik_ui_dsl::tree;
-use krabik_ui_dsl::ui::{Button, Column, Element, Text};
+use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
 
-fn screen(count: u32) -> Element {
+fn screen(count: u32) -> Widget {
     Column::new()
         .padding(16)
         .child(Text::new(format!("Count: {count}")))
@@ -159,9 +159,9 @@ use krabik_ui_dsl::geometry::Size;
 use krabik_ui_dsl::measure::ApproximateMeasure;
 use krabik_ui_dsl::render::{Op, RecordingRenderer};
 use krabik_ui_dsl::runtime::Runtime;
-use krabik_ui_dsl::ui::{Button, Column, Element, Text};
+use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
 
-fn screen(count: u32) -> Element {
+fn screen(count: u32) -> Widget {
     Column::new()
         .padding(16)
         .child(Text::new(format!("Count: {count}")))
@@ -520,7 +520,7 @@ What is still possible today:
   convention, and `update_content` handles later changes. Its match is exhaustive, but it has an
   arm that lists widgets whose stored content does not match and does nothing. A widget listed
   only there is created correctly and never updated. One existing widget is special-cased on
-  purpose: `(Widget::Image(_), _) => {}`, with the comment "Images are updated by
+  purpose: `(LeafWidget::Image(_), _) => {}`, with the comment "Images are updated by
   `IosState::load_image`, which starts downloads and therefore needs the state itself."
 - **A property missing from the update function.** The match can be complete and the function it
   calls can still skip a field. On iOS, for instance, `update_content` handles the switch with
@@ -575,11 +575,11 @@ switch in a recycled row.
 
 ### Two widgets that share a tag
 
-Not known to have happened, but the code allows it and the failure is confusing. Each `Widget`
+Not known to have happened, but the code allows it and the failure is confusing. Each `LeafWidget`
 variant has a numeric tag in the `widgets!` table (`rust/src/widgets/mod.rs`), "mixed into node
 identifiers, so a node that changes widget type gets a new identity". Nothing checks that tags
 are distinct. With a duplicate, replacing one widget by the other at the same position keeps the
-id; the diff compares only the `NodeKind` discriminant, which is `Widget` for both, and emits an
+id; the diff compares only the `NodeKind` discriminant, which is `Leaf` for both, and emits an
 `Update`. iOS ignores it (content mismatch arm). Android calls the new widget's Kotlin method on
 the old widget's view.
 

@@ -6,7 +6,7 @@
 use crate::engine::tree::{NodeKind, UiNode};
 use crate::message::{Handler, Message};
 use crate::ui::{DatePickerValue, DateValue, TimeValue, snap_slider_value};
-use crate::widgets::Widget;
+use crate::widgets::LeafWidget;
 
 /// A native event on one widget, before it is matched to an action.
 #[derive(Clone, Debug, PartialEq)]
@@ -91,22 +91,22 @@ impl Actions {
     pub(crate) fn of(node: &UiNode) -> Option<Self> {
         let mut actions = Self::default();
         match &node.kind {
-            NodeKind::Widget(widget) => match widget {
-                Widget::Button(props) => actions.click = props.on_click.clone(),
-                Widget::Switch(props) => actions.toggle = props.on_toggle.clone(),
-                Widget::Checkbox(props) | Widget::RadioButton(props) => {
+            NodeKind::Leaf(widget) => match widget {
+                LeafWidget::Button(props) => actions.click = props.on_click.clone(),
+                LeafWidget::Switch(props) => actions.toggle = props.on_toggle.clone(),
+                LeafWidget::Checkbox(props) | LeafWidget::RadioButton(props) => {
                     actions.toggle = props.on_toggle.clone();
                 }
-                Widget::RadioGroup(props) => actions.select = props.on_select.clone(),
-                Widget::TabBar(props) => actions.select = props.on_select.clone(),
-                Widget::DatePicker(props) => {
+                LeafWidget::RadioGroup(props) => actions.select = props.on_select.clone(),
+                LeafWidget::TabBar(props) => actions.select = props.on_select.clone(),
+                LeafWidget::DatePicker(props) => {
                     actions.picker = props.on_change.is_set().then(|| PickerAction {
                         on_change: props.on_change.clone(),
                         date_range: props.date_range,
                         time_range: props.time_range,
                     });
                 }
-                Widget::Slider(props) => {
+                LeafWidget::Slider(props) => {
                     actions.slider = props.on_change.is_set().then(|| SliderAction {
                         on_change: props.on_change.clone(),
                         min: props.min,
@@ -114,16 +114,19 @@ impl Actions {
                         step: props.step,
                     });
                 }
-                Widget::RangeSlider(props) => {
+                LeafWidget::RangeSlider(props) => {
                     actions.range = props.on_change.is_set().then(|| props.clone());
                 }
-                Widget::NativeView(props) => actions.native = props.on_event.clone(),
-                Widget::TextField(props) => {
+                LeafWidget::NativeView(props) => actions.native = props.on_event.clone(),
+                LeafWidget::TextField(props) => {
                     actions.text = props.on_change.clone();
                     actions.submit = props.on_submit.clone();
                     actions.focus = props.on_focus.clone();
                 }
-                Widget::Text(_) | Widget::Progress(_) | Widget::Spinner(_) | Widget::Image(_) => {}
+                LeafWidget::Text(_)
+                | LeafWidget::Progress(_)
+                | LeafWidget::Spinner(_)
+                | LeafWidget::Image(_) => {}
             },
             NodeKind::Pager(props) => actions.select = props.on_select.clone(),
             NodeKind::Container(props) => {

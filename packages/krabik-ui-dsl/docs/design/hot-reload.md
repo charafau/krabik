@@ -112,7 +112,7 @@ missing file refused. It runs with `cargo test --features hot-reload`.
   that keeps all three, such as swapping two fields of the same type, is not caught and will
   misbehave.
 - **The framework must not change.** The running session is old framework code, and it trusts
-  that the new library's copy lays out `Element`, handlers and messages the same way. That holds
+  that the new library's copy lays out `Widget`, handlers and messages the same way. That holds
   when both are built from the same sources by the same compiler. After editing the framework,
   reinstall.
 - **A panic in reloaded code aborts the process** without a message in logcat. It crosses from

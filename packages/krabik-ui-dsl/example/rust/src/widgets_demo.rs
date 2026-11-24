@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use krabik_ui_dsl::ui::{
     Align, Autocomplete, Avatar, Badge, Button, Card, Chip, Color, Column, Container, Divider,
-    Dropdown, Element, ExpansionTile, Grid, Icon, IconButton, Image, Inset, Justify, List,
-    ListTile, Menu, MenuButton, NativeView, NumberStepper, RangeSlider, Row, SearchBar,
-    SegmentedControl, Stack, Stepper, Switch, Text, TextAlign, WebView, Wrap,
+    Dropdown, ExpansionTile, Grid, Icon, IconButton, Image, Inset, Justify, List, ListTile, Menu,
+    MenuButton, NativeView, NumberStepper, RangeSlider, Row, SearchBar, SegmentedControl, Stack,
+    Stepper, Switch, Text, TextAlign, WebView, Widget, Wrap,
 };
 
 use crate::pages::{COLOR_ACCENT, COLOR_SURFACE, COLOR_TEXT, caption};
@@ -200,7 +200,7 @@ impl WidgetsDemo {
     /// The content of a page, or `None` for a key this module does not own.
     /// The grid page fills the screen; the others go into the scrolling
     /// frame every page shares.
-    pub(crate) fn body(&self, key: &str) -> Option<Vec<Element<WidgetsMsg>>> {
+    pub(crate) fn body(&self, key: &str) -> Option<Vec<Widget<WidgetsMsg>>> {
         Some(match key {
             "layout-extras" => self.layout_extras(),
             "pieces" => self.pieces(),
@@ -211,7 +211,7 @@ impl WidgetsDemo {
         })
     }
 
-    fn layout_extras(&self) -> Vec<Element<WidgetsMsg>> {
+    fn layout_extras(&self) -> Vec<Widget<WidgetsMsg>> {
         let heading = |text: &str| Text::new(text).size(18).bold().color(COLOR_TEXT);
         let box_of = |color: u32| {
             Container::new()
@@ -325,7 +325,7 @@ impl WidgetsDemo {
         ]
     }
 
-    fn pieces(&self) -> Vec<Element<WidgetsMsg>> {
+    fn pieces(&self) -> Vec<Widget<WidgetsMsg>> {
         let mut tags = Wrap::new().spacing(8).run_spacing(8).width_percent(1.0);
         for tag in &self.tags {
             tags = tags.child(
@@ -414,7 +414,7 @@ impl WidgetsDemo {
         ]
     }
 
-    fn composed_inputs(&self) -> Vec<Element<WidgetsMsg>> {
+    fn composed_inputs(&self) -> Vec<Widget<WidgetsMsg>> {
         let next =
             |label: &str, step: usize| Button::filled(label).on_click(WidgetsMsg::Step(step));
         vec![
@@ -487,7 +487,7 @@ impl WidgetsDemo {
         ]
     }
 
-    fn menus(&self) -> Vec<Element<WidgetsMsg>> {
+    fn menus(&self) -> Vec<Widget<WidgetsMsg>> {
         let actions = || {
             Menu::new()
                 .item("Rename", WidgetsMsg::Action("Rename"))
@@ -569,8 +569,8 @@ impl WidgetsDemo {
         ]
     }
 
-    fn native_views(&self) -> Vec<Element<WidgetsMsg>> {
-        let mut body: Vec<Element<WidgetsMsg>> = vec![
+    fn native_views(&self) -> Vec<Widget<WidgetsMsg>> {
+        let mut body: Vec<Widget<WidgetsMsg>> = vec![
             caption("A star rating the example app makes in Kotlin and in Swift:").into(),
             NativeView::new("rating")
                 .prop("stars", self.stars.to_string())
@@ -631,7 +631,7 @@ impl WidgetsDemo {
 
     /// The list gestures page: swipe a row away, drag it elsewhere, and
     /// section headers that stay at the top.
-    pub(crate) fn list_gestures(&self) -> Element<WidgetsMsg> {
+    pub(crate) fn list_gestures(&self) -> Widget<WidgetsMsg> {
         let first = self
             .entries
             .iter()
@@ -696,7 +696,7 @@ impl WidgetsDemo {
     }
 
     /// The grid page: three columns of numbered tiles in a recycled list.
-    pub(crate) fn grid(&self) -> Element<WidgetsMsg> {
+    pub(crate) fn grid(&self) -> Widget<WidgetsMsg> {
         Column::new()
             .padding(24)
             .spacing(12)

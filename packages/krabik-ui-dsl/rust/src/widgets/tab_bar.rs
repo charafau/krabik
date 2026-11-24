@@ -2,18 +2,18 @@
 
 use std::marker::PhantomData;
 
-use crate::element::{Element, ElementKind, RawElement, style_builder, text_builder};
 use crate::engine::geometry::Size;
 use crate::engine::measure::Measure;
 use crate::message::Handler;
 use crate::message::MessageMap;
 use crate::style::Color;
 use crate::style::FontWeight;
+use crate::widget::{RawWidget, Widget, WidgetKind, style_builder, text_builder};
 use crate::widgets::CONTROL_WIDTH;
 use crate::widgets::Column;
 use crate::widgets::IntrinsicSize;
+use crate::widgets::LeafWidget;
 use crate::widgets::TextStyleMut;
-use crate::widgets::Widget;
 use crate::widgets::WidgetProps;
 
 /// Platform-independent properties of a native tab bar.
@@ -51,21 +51,21 @@ impl TabBarProps {
 ///
 /// The application owns the selection: it stores the index and passes it back
 /// with [`TabBar::selected`]. Use [`Tabs`] to pair the bar with a content view.
-pub struct TabBar<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct TabBar<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> TabBar<M> {
     /// Creates a tab bar with the given labels and the first tab selected.
     pub fn new(tabs: impl IntoIterator<Item = impl Into<String>>) -> Self {
         let tabs: Vec<String> = tabs.into_iter().map(Into::into).collect();
         Self(
-            RawElement::leaf(ElementKind::Widget(Widget::TabBar(TabBarProps::new(tabs)))),
+            RawWidget::leaf(WidgetKind::Leaf(LeafWidget::TabBar(TabBarProps::new(tabs)))),
             PhantomData,
         )
     }
 
     /// Sets the index of the selected tab.
     pub fn selected(mut self, index: usize) -> Self {
-        if let ElementKind::Widget(Widget::TabBar(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::TabBar(props)) = &mut self.0.kind {
             props.selected = index;
         }
         self
@@ -76,16 +76,16 @@ impl<M> TabBar<M> {
     where
         M: 'static,
     {
-        if let ElementKind::Widget(Widget::TabBar(props)) = &mut self.0.kind {
+        if let WidgetKind::Leaf(LeafWidget::TabBar(props)) = &mut self.0.kind {
             props.on_select = Handler::new(message);
         }
         self
     }
 }
 
-impl<M> From<TabBar<M>> for Element<M> {
+impl<M> From<TabBar<M>> for Widget<M> {
     fn from(component: TabBar<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
@@ -94,7 +94,7 @@ impl<M> From<TabBar<M>> for Element<M> {
 /// This is a plain composition of [`TabBar`] and one child; it does not create
 /// a native tab controller. The application chooses which content to build for
 /// the current index and updates it from [`Tabs::on_select`].
-pub struct Tabs<M = ()>(pub(crate) RawElement, pub(crate) PhantomData<fn() -> M>);
+pub struct Tabs<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Tabs<M> {
     /// Creates a tab bar with the given labels above empty content.
@@ -107,7 +107,7 @@ impl<M> Tabs<M> {
     /// Sets the index of the selected tab.
     pub fn selected(mut self, index: usize) -> Self {
         if let Some(tab_bar) = self.0.children.first_mut()
-            && let ElementKind::Widget(Widget::TabBar(props)) = &mut tab_bar.kind
+            && let WidgetKind::Leaf(LeafWidget::TabBar(props)) = &mut tab_bar.kind
         {
             props.selected = index;
         }
@@ -120,7 +120,7 @@ impl<M> Tabs<M> {
         M: 'static,
     {
         if let Some(tab_bar) = self.0.children.first_mut()
-            && let ElementKind::Widget(Widget::TabBar(props)) = &mut tab_bar.kind
+            && let WidgetKind::Leaf(LeafWidget::TabBar(props)) = &mut tab_bar.kind
         {
             props.on_select = Handler::new(message);
         }
@@ -128,15 +128,15 @@ impl<M> Tabs<M> {
     }
 
     /// Appends the content shown below the tab bar.
-    pub fn child(mut self, child: impl Into<Element<M>>) -> Self {
+    pub fn child(mut self, child: impl Into<Widget<M>>) -> Self {
         self.0.children.push(child.into().into_raw());
         self
     }
 }
 
-impl<M> From<Tabs<M>> for Element<M> {
+impl<M> From<Tabs<M>> for Widget<M> {
     fn from(component: Tabs<M>) -> Self {
-        Element::from_raw(component.0)
+        Widget::from_raw(component.0)
     }
 }
 
