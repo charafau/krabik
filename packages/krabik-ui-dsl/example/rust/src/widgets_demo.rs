@@ -8,10 +8,10 @@ use krabik_rating::Rating;
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::plugin::PluginError;
 use krabik_ui_dsl::ui::{
-    Align, Autocomplete, Avatar, Badge, Button, Card, Chip, Color, Column, Container, Divider,
-    Dropdown, ExpansionTile, Grid, Icon, IconButton, Image, Inset, Justify, List, ListTile, Menu,
-    MenuButton, NativeView, NumberStepper, RangeSlider, Row, SearchBar, SegmentedControl, Stack,
-    Stepper, Switch, Text, TextAlign, Widget, Wrap,
+    Align, Autocomplete, Avatar, Axis, Badge, Button, Card, Chip, Color, Column, Container,
+    Divider, Drag, Dropdown, ExpansionTile, GesturePhase, Grid, Icon, IconButton, Image, Inset,
+    Justify, List, ListTile, Menu, MenuButton, NativeView, NumberStepper, Pinch, RangeSlider, Row,
+    SearchBar, SegmentedControl, Stack, Stepper, Switch, Text, TextAlign, Widget, Wrap,
 };
 use krabik_video::VideoPlayer;
 use krabik_webview::WebView;
@@ -64,6 +64,37 @@ pub enum WidgetsMsg {
     DismissRow(u32),
     MoveRow(usize, usize),
     ResetRows,
+    GestureTap,
+    GestureDoubleTap,
+    Puck(Drag),
+    Swipe(Drag),
+    Pinch(Pinch),
+    ResetPinch,
+}
+
+/// The size of the area the puck of the gestures page moves in, and of the
+/// puck.
+const PAD_HEIGHT: f32 = 180.0;
+const PUCK: f32 = 56.0;
+/// The side of the square the gestures page pinches, at scale 1.
+const PINCH_SIDE: f32 = 120.0;
+
+/// The state of the gestures page.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Gestures {
+    taps: u32,
+    double_taps: u32,
+    /// Where the puck rests, and the drag moving it now.
+    puck: (f32, f32),
+    puck_drag: Option<Drag>,
+    /// The swipe card's drag, while it is under the finger.
+    swipe: Option<Drag>,
+    swiped_away: u32,
+    /// The scale and turn the square keeps, and the pinch changing them now.
+    scale: f32,
+    rotation: f32,
+    pinch: Option<Pinch>,
+    last: String,
 }
 
 /// One row of the list gestures page: a section header or an entry.
@@ -96,6 +127,72 @@ fn entries() -> Vec<Entry> {
     entries
 }
 
+impl Gestures {
+    /// Where the puck is drawn: where it rests plus the drag moving it,
+    /// kept inside the pad.
+    fn puck_position(&self) -> (f32, f32) {
+        let (dx, dy) = self.puck_drag.map_or((0.0, 0.0), |drag| (drag.dx, drag.dy));
+        (
+            (self.puck.0 + dx).clamp(0.0, 280.0),
+            (self.puck.1 + dy).clamp(0.0, PAD_HEIGHT - PUCK),
+        )
+    }
+
+    fn drag_puck(&mut self, drag: Drag) {
+        self.last = format!("drag {:?}", drag.phase).to_lowercase();
+        match drag.phase {
+            GesturePhase::Start | GesturePhase::Update => self.puck_drag = Some(drag),
+            GesturePhase::End => {
+                self.puck_drag = Some(drag);
+                self.puck = self.puck_position();
+                self.puck_drag = None;
+            }
+            GesturePhase::Cancel => self.puck_drag = None,
+        }
+    }
+
+    /// Far or fast enough to the side, the card counts as swiped away and
+    /// comes back; otherwise it springs back.
+    fn swipe(&mut self, drag: Drag) {
+        self.last = format!("swipe {:?}", drag.phase).to_lowercase();
+        match drag.phase {
+            GesturePhase::Start | GesturePhase::Update => self.swipe = Some(drag),
+            GesturePhase::End => {
+                if drag.dx.abs() > 120.0 || drag.velocity_x.abs() > 800.0 {
+                    self.swiped_away += 1;
+                }
+                self.swipe = None;
+            }
+            GesturePhase::Cancel => self.swipe = None,
+        }
+    }
+
+    /// The scale and turn shown now: what the square keeps times the pinch
+    /// under way.
+    fn shown_pinch(&self) -> (f32, f32) {
+        let (scale, rotation) = self
+            .pinch
+            .map_or((1.0, 0.0), |pinch| (pinch.scale, pinch.rotation));
+        (
+            (self.scale * scale).clamp(0.5, 2.0),
+            self.rotation + rotation,
+        )
+    }
+
+    fn pinch(&mut self, pinch: Pinch) {
+        self.last = format!("pinch {:?}", pinch.phase).to_lowercase();
+        match pinch.phase {
+            GesturePhase::Start | GesturePhase::Update => self.pinch = Some(pinch),
+            GesturePhase::End => {
+                self.pinch = Some(pinch);
+                (self.scale, self.rotation) = self.shown_pinch();
+                self.pinch = None;
+            }
+            GesturePhase::Cancel => self.pinch = None,
+        }
+    }
+}
+
 /// The state behind those pages.
 pub(crate) struct WidgetsDemo {
     taps: u32,
@@ -124,6 +221,7 @@ pub(crate) struct WidgetsDemo {
     video: Option<&'static str>,
     entries: Arc<Vec<Entry>>,
     tiles: Arc<Vec<u32>>,
+    gestures: Gestures,
 }
 
 fn tags() -> Vec<String> {
@@ -158,6 +256,12 @@ impl WidgetsDemo {
             video: None,
             entries: Arc::new(entries()),
             tiles: Arc::new((1..=60).collect()),
+            gestures: Gestures {
+                puck: (16.0, 16.0),
+                scale: 1.0,
+                last: "none yet".to_owned(),
+                ..Gestures::default()
+            },
         }
     }
 
@@ -224,6 +328,22 @@ impl WidgetsDemo {
                 }
             }
             WidgetsMsg::ResetRows => self.entries = Arc::new(entries()),
+            WidgetsMsg::GestureTap => {
+                self.gestures.taps += 1;
+                self.gestures.last = "tap".to_owned();
+            }
+            WidgetsMsg::GestureDoubleTap => {
+                self.gestures.double_taps += 1;
+                self.gestures.last = "double tap".to_owned();
+            }
+            WidgetsMsg::Puck(drag) => self.gestures.drag_puck(drag),
+            WidgetsMsg::Swipe(drag) => self.gestures.swipe(drag),
+            WidgetsMsg::Pinch(pinch) => self.gestures.pinch(pinch),
+            WidgetsMsg::ResetPinch => {
+                self.gestures.scale = 1.0;
+                self.gestures.rotation = 0.0;
+                self.gestures.last = "reset".to_owned();
+            }
         }
         Command::none()
     }
@@ -238,8 +358,110 @@ impl WidgetsDemo {
             "composed-inputs" => self.composed_inputs(),
             "menus" => self.menus(),
             "native-views" => self.native_views(),
+            "gestures" => self.gestures_page(),
             _ => return None,
         })
+    }
+
+    /// The gestures page: a double tap, a free drag, a sideways swipe and a
+    /// pinch that scales and turns.
+    fn gestures_page(&self) -> Vec<Widget<WidgetsMsg>> {
+        let state = &self.gestures;
+        let heading = |text: &str| -> Widget<WidgetsMsg> {
+            Text::new(text).size(18).bold().color(COLOR_TEXT).into()
+        };
+        let (left, top) = state.puck_position();
+        let swipe_dx = state.swipe.map_or(0.0, |drag| drag.dx);
+        let (scale, rotation) = state.shown_pinch();
+        let side = PINCH_SIDE * scale;
+        vec![
+            Text::new(format!("Last gesture: {}", state.last))
+                .color(COLOR_ACCENT)
+                .into(),
+            heading("Double tap"),
+            Container::new()
+                .padding(16)
+                .background(COLOR_SURFACE)
+                .corner_radius(12)
+                .width_percent(1.0)
+                .on_tap(WidgetsMsg::GestureTap)
+                .on_double_tap(WidgetsMsg::GestureDoubleTap)
+                .child(Text::new(format!(
+                    "Taps: {} · double taps: {}",
+                    state.taps, state.double_taps
+                )))
+                .into(),
+            caption("A single tap is counted once it is clear that no second tap follows.").into(),
+            heading("Drag"),
+            Stack::new()
+                .width_percent(1.0)
+                .height(PAD_HEIGHT)
+                .background(COLOR_SURFACE)
+                .corner_radius(12)
+                .child(
+                    Container::new()
+                        .width(PUCK)
+                        .height(PUCK)
+                        .corner_radius(PUCK / 2.0)
+                        .background(COLOR_ACCENT)
+                        .positioned(Inset::new().left(left).top(top))
+                        .on_drag(WidgetsMsg::Puck)
+                        .accessibility_label("Drag puck"),
+                )
+                .into(),
+            caption(&format!(
+                "Drag the dot anywhere; it stays where it is let go. At {left:.0}, {top:.0}."
+            ))
+            .into(),
+            heading("Swipe"),
+            Container::new()
+                .padding(16)
+                .width_percent(1.0)
+                .background(COLOR_ACCENT)
+                .corner_radius(12)
+                .margin_each(krabik_ui_dsl::ui::EdgeInsets {
+                    left: swipe_dx,
+                    right: -swipe_dx,
+                    top: 0.0,
+                    bottom: 0.0,
+                })
+                .opacity((1.0 - swipe_dx.abs() / 400.0).clamp(0.3, 1.0))
+                .on_drag(WidgetsMsg::Swipe)
+                .drag_axis(Axis::Horizontal)
+                .child(
+                    Text::new(format!("Swipe me sideways · gone {}", state.swiped_away))
+                        .color(Color::fixed(0xFFFF_FFFF)),
+                )
+                .into(),
+            caption("A horizontal drag: the page still scrolls when the finger moves up or down.").into(),
+            heading("Pinch"),
+            Row::new()
+                .width_percent(1.0)
+                .height(PINCH_SIDE * 2.0)
+                .justify_content(Justify::Center)
+                .align_items(Align::Center)
+                .child(
+                    Container::new()
+                        .width(side)
+                        .height(side)
+                        .corner_radius(12)
+                        .background(COLOR_ACCENT)
+                        .on_pinch(WidgetsMsg::Pinch)
+                        .on_double_tap(WidgetsMsg::ResetPinch)
+                        .child(
+                            Text::new(format!("{:.2}×\n{:.0}°", scale, rotation.to_degrees()))
+                                .color(Color::fixed(0xFFFF_FFFF))
+                                .text_align(TextAlign::Center),
+                        )
+                        .justify_content(Justify::Center)
+                        .align_items(Align::Center),
+                )
+                .into(),
+            caption(
+                "Pinch to resize and turn two fingers to rotate; a double tap resets. The square only grows and shrinks: the turn is shown as a number.",
+            )
+            .into(),
+        ]
     }
 
     fn layout_extras(&self) -> Vec<Widget<WidgetsMsg>> {

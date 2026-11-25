@@ -754,6 +754,7 @@ mod tests {
             "menus",
             "native-views",
             "list-gestures",
+            "gestures",
         ] {
             assert!(pages::screen(&app, key).is_some(), "missing page {key}");
             assert!(pages::screen_key(&format!("page:{key}")).is_some());

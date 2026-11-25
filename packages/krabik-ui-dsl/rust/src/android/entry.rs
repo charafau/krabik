@@ -225,6 +225,47 @@ pub extern "system" fn native_on_long_click<'caller>(
     });
 }
 
+/// A step of a double tap, a drag or a pinch on a container; the numbers
+/// are those of `KrabikGestures`. A drag sends the distance moved in `a` and
+/// `b` and the velocity in `c` and `d`, in points; a pinch the scale in `a`
+/// and the rotation in `b`.
+#[unsafe(export_name = native_name!("nativeOnGesture"))]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn native_on_gesture<'caller>(
+    mut unenv: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+    host: jlong,
+    node_id: jlong,
+    kind: jint,
+    phase: jint,
+    a: jfloat,
+    b: jfloat,
+    c: jfloat,
+    d: jfloat,
+) {
+    use crate::ui::{Drag, GesturePhase, Pinch};
+    let phase = GesturePhase::from_code(phase);
+    let event = match kind {
+        0 => NodeEvent::DoubleTap,
+        1 => NodeEvent::Drag(Drag {
+            phase,
+            dx: a,
+            dy: b,
+            velocity_x: c,
+            velocity_y: d,
+        }),
+        _ => NodeEvent::Pinch(Pinch {
+            phase,
+            scale: a,
+            rotation: b,
+        }),
+    };
+    run(&mut unenv, "nativeOnGesture", |env| {
+        on_node_event(env, handle, host, node_id, event)
+    });
+}
+
 /// The text of an input changed.
 #[unsafe(export_name = native_name!("nativeOnTextChanged"))]
 pub extern "system" fn native_on_text_changed<'caller>(

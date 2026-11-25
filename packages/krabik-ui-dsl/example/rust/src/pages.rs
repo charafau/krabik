@@ -102,6 +102,7 @@ pub(crate) fn screen_key(action: &str) -> Option<&'static str> {
         "menus" => "menus",
         "native-views" => "native-views",
         "list-gestures" => "list-gestures",
+        "gestures" => "gestures",
         "progress" => "progress",
         "spinner" => "spinner",
         "image" => "image",
@@ -155,6 +156,7 @@ pub(crate) fn title(key: &str) -> &'static str {
         "menus" => "Menus & choices",
         "native-views" => "Native views",
         "list-gestures" => "List gestures",
+        "gestures" => "Gestures",
         "progress" => "Progress",
         "spinner" => "Spinner",
         "image" => "Image",
@@ -203,7 +205,7 @@ pub(crate) fn screen(app: &ShowcaseApp, key: &str) -> Option<Widget<Msg>> {
         "slider" => slider_page(app),
         "grid" => app.widgets.grid().map(Msg::Widgets),
         "list-gestures" => app.widgets.list_gestures().map(Msg::Widgets),
-        "layout-extras" | "pieces" | "composed-inputs" | "menus" | "native-views" => {
+        "layout-extras" | "pieces" | "composed-inputs" | "menus" | "native-views" | "gestures" => {
             widgets_page(app, key)?
         }
         "progress" => progress_page(app),
@@ -304,6 +306,7 @@ pub(crate) fn home() -> Widget<Msg> {
                 ("Menus & choices", "page:menus"),
                 ("Native views", "page:native-views"),
                 ("List gestures", "page:list-gestures"),
+                ("Gestures", "page:gestures"),
             ],
         ),
         (
@@ -365,6 +368,10 @@ fn widgets_page(app: &ShowcaseApp, key: &str) -> Option<Widget<Msg>> {
         "native-views" => (
             "Native views",
             "Views the application's own Kotlin and Swift code makes, laid out by Rust, and a web view.",
+        ),
+        "gestures" => (
+            "Gestures",
+            "Double taps, drags and pinches on a container; the application moves and sizes what is under the finger.",
         ),
         "menus" => (
             "Menus & choices",

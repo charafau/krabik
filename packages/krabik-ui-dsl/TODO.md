@@ -830,6 +830,41 @@ an app will want them:
   current `TabBar`/`Tabs` composition.
 - DatePicker seconds, timezone pickers and non-clamping disabled dates.
 
+### Next widgets, in order of what they unlock
+
+What Flutter-style apps still build by hand. Lists (sticky headers, dismiss, reorder, refresh),
+multiline fields, tooltips, long press, date/time pickers, the pager and chips already exist and
+are not repeated here.
+
+1. ~~**Gestures**~~ ✅ `Container::on_double_tap`, `on_drag` (with `drag_axis`) and `on_pinch`
+   (scale and rotation), with the `Drag`, `Pinch` and `GesturePhase` types; UIKit recognizers on
+   iOS, `KrabikGestures` (a touch listener) on Android; the showcase's "Gestures" page with an
+   XCUITest (`testContainerGestures`) and an Espresso test (`GesturesTest`). Left: a transform
+   style (`rotation`, `scale`, `translation`) so a pinched or dragged view turns and scales
+   itself instead of being re-laid out each step; coalescing drag steps if a heavy screen
+   cannot keep up.
+2. **Canvas / CustomPaint.** Paths, shapes and text drawn in Rust, with the SVG renderer
+   (`rust/src/svg.rs`) that already draws assets. Charts, sparklines, gauges, signature pads
+   without a plugin. Possibly little more than an SVG built in code, drawn at the widget's size.
+3. **Loading placeholder** (skeleton / shimmer). Grey blocks with a moving sheen while data
+   loads. Assembled from `Container` and the implicit animations; no native code.
+4. **Inline banner / alert.** Icon, message, optional action and close, in info, warning and
+   error styles (Material's `MaterialBanner`, iOS inline notices). Assembled from containers,
+   like `ListTile`.
+5. **Form helpers.** A field wrapper with a label, helper text, an error message and a
+   "required" marker around `TextField`, `Dropdown` and `DatePicker`.
+6. **Image zoom / photo viewer.** Pinch and double tap to zoom: `UIScrollView` zooming on iOS,
+   a scale gesture on Android. Depends on 1, or is a native widget of its own.
+7. **Plugins rather than core widgets**, next to `krabik-webview` and `krabik-video`: a map view
+   (MapKit / Google Maps), a camera / QR scanner, a colour picker (`UIColorWell` on iOS; Android
+   has no system one).
+8. **Smaller Flutter-parity items.**
+   - `ListTile`: selected and disabled states, dense, three lines, a widget as title/subtitle,
+     tile/text/icon colours, `on_long_press`.
+   - `ToggleButtons`: a multi-select row, which `SegmentedControl` is not.
+   - Avatar groups (overlapping `Avatar`s).
+   - A carousel: `Pager` with the next page peeking in.
+
 ### Lists & scaling
 
 - Automatic item fingerprint, so `List::revision` becomes optional for large

@@ -16,6 +16,12 @@ pub(crate) enum NodeEvent {
     Click,
     /// A container was pressed and held.
     LongPress,
+    /// A container was tapped twice.
+    DoubleTap,
+    /// A step of a drag on a container.
+    Drag(crate::ui::Drag),
+    /// A step of a pinch on a container.
+    Pinch(crate::ui::Pinch),
     /// The text of an input changed.
     Text(String),
     /// An input was submitted from the keyboard.
@@ -52,6 +58,9 @@ pub(crate) enum NodeEvent {
 pub(crate) struct Actions {
     pub click: Handler<()>,
     pub long_press: Handler<()>,
+    pub double_tap: Handler<()>,
+    pub drag: Handler<crate::ui::Drag>,
+    pub pinch: Handler<crate::ui::Pinch>,
     pub text: Handler<String>,
     pub native: Handler<String>,
     pub native_named: Handler<NativeEvent>,
@@ -138,6 +147,9 @@ impl Actions {
             NodeKind::Container(props) => {
                 actions.click = props.on_tap.clone();
                 actions.long_press = props.on_long_press.clone();
+                actions.double_tap = props.on_double_tap.clone();
+                actions.drag = props.on_drag.clone();
+                actions.pinch = props.on_pinch.clone();
                 if let Some(menu) = &props.menu {
                     actions.select = menu.on_select.clone();
                     actions.select_count = Some(menu.items.len());
@@ -166,6 +178,9 @@ impl Actions {
         match event {
             NodeEvent::Click => self.click.message(()),
             NodeEvent::LongPress => self.long_press.message(()),
+            NodeEvent::DoubleTap => self.double_tap.message(()),
+            NodeEvent::Drag(drag) => self.drag.message(*drag),
+            NodeEvent::Pinch(pinch) => self.pinch.message(*pinch),
             NodeEvent::Text(value) => self.text.message(value.clone()),
             NodeEvent::Submit => self.submit.message(()),
             NodeEvent::Native { event, value } if event.is_empty() => {

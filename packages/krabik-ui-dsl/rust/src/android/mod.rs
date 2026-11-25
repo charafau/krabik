@@ -76,6 +76,7 @@ pub(crate) const IMAGE_VIEW_CLASS: &JNIStr = jni_str!("android/widget/ImageView"
 pub(crate) const RANGE_SLIDER_CLASS: &JNIStr = framework_class!("KrabikRangeSlider");
 pub(crate) const NATIVE_VIEWS_CLASS: &JNIStr = framework_class!("KrabikNativeViews");
 pub(crate) const KRABIK_MENUS_CLASS: &JNIStr = framework_class!("KrabikMenus");
+pub(crate) const KRABIK_GESTURES_CLASS: &JNIStr = framework_class!("KrabikGestures");
 pub(crate) const VIEW_CLASS: &JNIStr = jni_str!("android/view/View");
 pub(crate) const TEXT_UTILS_CLASS: &JNIStr = jni_str!("android/text/TextUtils$TruncateAt");
 pub(crate) const LONG_CLASS: &JNIStr = jni_str!("java/lang/Long");

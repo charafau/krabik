@@ -151,6 +151,18 @@ class RustRootView(
     }
 
     /**
+     * A step of a double tap, drag or pinch on a container; see
+     * [KrabikGestures]. For a drag `a` and `b` are the distance moved and `c`
+     * and `d` the velocity, in points; for a pinch `a` is the scale and `b`
+     * the rotation in radians.
+     */
+    internal fun reportGesture(view: View, kind: Int, phase: Int, a: Float, b: Float, c: Float, d: Float) {
+        val nodeId = view.tag as? Long ?: return
+        if (handle == 0L) return
+        nativeOnGesture(handle, hostId, nodeId, kind, phase, a, b, c, d)
+    }
+
+    /**
      * Applies one node's frame, in pixels.
      *
      * Rust calls this once per moved node instead of issuing separate
@@ -621,6 +633,17 @@ class RustRootView(
 
     private external fun nativeOnClick(handle: Long, host: Long, nodeId: Long)
     private external fun nativeOnLongClick(handle: Long, host: Long, nodeId: Long)
+    private external fun nativeOnGesture(
+        handle: Long,
+        host: Long,
+        nodeId: Long,
+        kind: Int,
+        phase: Int,
+        a: Float,
+        b: Float,
+        c: Float,
+        d: Float,
+    )
     private external fun nativeOnRowDismissed(handle: Long, host: Long, nodeId: Long, position: Int)
     private external fun nativeOnRowMoved(handle: Long, host: Long, nodeId: Long, from: Int, to: Int)
     private external fun nativeOnNativeEvent(

@@ -716,6 +716,68 @@ final class ShowcaseUITests: XCTestCase {
         backToCatalog()
     }
 
+    /// A container's double tap, drag, sideways swipe and pinch reach the
+    /// application, which moves and sizes what is under the finger.
+    func testContainerGestures() throws {
+        open("Gestures")
+        let last = { (text: String) in
+            self.app.staticTexts["Last gesture: \(text)"]
+        }
+        let starting = { (prefix: String) in
+            self.app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+        }
+
+        // A double tap is one double tap, not two taps.
+        let counter = starting("Taps:")
+        XCTAssertTrue(counter.waitForExistence(timeout: 10))
+        counter.doubleTap()
+        XCTAssertTrue(last("double tap").waitForExistence(timeout: 5))
+        XCTAssertEqual(counter.label, "Taps: 0 · double taps: 1")
+        counter.tap()
+        XCTAssertTrue(app.staticTexts["Taps: 1 · double taps: 1"].waitForExistence(timeout: 5))
+
+        // The puck follows the finger and stays where it is let go.
+        let puck = app.descendants(matching: .any)["Drag puck"]
+        for _ in 0..<6 where !puck.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(puck.isHittable)
+        let before = puck.frame
+        let start = puck.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 120, dy: 60)))
+        XCTAssertTrue(last("drag end").waitForExistence(timeout: 5))
+        XCTAssertEqual(puck.frame.minX - before.minX, 120, accuracy: 12)
+        XCTAssertEqual(puck.frame.minY - before.minY, 60, accuracy: 12)
+
+        // A fast sideways swipe takes the card away.
+        let card = starting("Swipe me sideways")
+        for _ in 0..<6 where !card.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        card.swipeRight(velocity: .fast)
+        XCTAssertTrue(app.staticTexts["Swipe me sideways · gone 1"].waitForExistence(timeout: 5))
+
+        // Two fingers apart make the square larger; a double tap resets it.
+        let square = starting("1.00×")
+        for _ in 0..<6 where !square.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(square.isHittable)
+        square.pinch(withScale: 1.6, velocity: 1)
+        XCTAssertTrue(last("pinch end").waitForExistence(timeout: 5))
+        let grown = starting("1.")
+        XCTAssertFalse(grown.label.hasPrefix("1.00"), "the square grew: \(grown.label)")
+        // Turning two fingers is part of the same pinch.
+        grown.rotate(0.8, withVelocity: 1)
+        XCTAssertTrue(last("pinch end").waitForExistence(timeout: 5))
+        let turned = starting("1.")
+        XCTAssertFalse(turned.label.hasSuffix("\n0°"), "the square turned: \(turned.label)")
+        capture("gestures")
+        grown.doubleTap()
+        XCTAssertTrue(starting("1.00×").waitForExistence(timeout: 5))
+        backToCatalog()
+    }
+
     /// A text's frame is the size its style needs: a line height applies to a
     /// single line and to every line of a paragraph.
     func testTextStylesAreMeasuredForWhatIsDrawn() throws {

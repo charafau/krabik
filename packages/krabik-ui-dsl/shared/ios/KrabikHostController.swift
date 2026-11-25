@@ -166,24 +166,13 @@ final class KrabikHostController: UIViewController {
         let hostView = RustHostView(frame: .zero)
         hostView.bind(session: session, host: UInt64(host))
         let vc = hostController(hostView)
-        // Rust owns the stack, so the system back button (which pops on its
-        // own) is replaced by one that asks Rust. The first screen has none.
-        vc.navigationItem.hidesBackButton = true
+        // Rust owns the stack, so the system back button asks Rust instead of
+        // popping on its own. The first screen has none.
         expectedScreens += 1
         if navigation.viewControllers.count > 1 {
-            // A chevron and a title, like the system's own back button. The
-            // title comes with the screen's app bar; see `krabikSetToolbar`.
-            var look = UIButton.Configuration.plain()
-            look.image = UIImage(systemName: "chevron.backward")
-            look.title = "Back"
-            look.imagePadding = 4
-            look.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: -8, bottom: 0, trailing: 0)
-            let button = UIButton(configuration: look)
-            button.addTarget(self, action: #selector(backTapped), for: .touchUpInside)
-            button.accessibilityLabel = "Back"
-            let back = UIBarButtonItem(customView: button)
-            back.tag = Self.backItemTag
-            vc.navigationItem.leftBarButtonItem = back
+            vc.navigationItem.backAction = UIAction { [weak self] _ in self?.backTapped() }
+        } else {
+            vc.navigationItem.hidesBackButton = true
         }
         switch transition {
         case 1:
@@ -253,15 +242,9 @@ final class KrabikHostController: UIViewController {
             top.navigationItem.titleView = stack
         }
 
-        // The back button is ours (see `krabikPush`), so its title is set
-        // here and not through the previous screen's `backButtonTitle`.
-        if let back = top.navigationItem.leftBarButtonItem, back.tag == Self.backItemTag,
-           let button = back.customView as? UIButton
-        {
-            button.configuration?.title = backTitle
-            button.accessibilityLabel = backTitle
-            button.sizeToFit()
-        }
+        // The system back button takes its title from the screen below.
+        let below = navigation.viewControllers.dropLast().last
+        below?.navigationItem.backButtonTitle = backTitle
 
         var items: [UIBarButtonItem] = []
         // The lines of the "more" menu; a pick is reported like a tap on
@@ -570,9 +553,6 @@ final class KrabikHostController: UIViewController {
 
     // What `krabik_ios_on_chrome_event` reports. The numbers are defined by
     // `ChromeEvent` in Rust, and a Rust test compares these with them.
-    /// Marks the bar item that is the back button, as opposed to the menu.
-    private static let backItemTag = 9001
-
     private static let eventFab: Int64 = 0
     private static let eventDrawerSelected: Int64 = 1
     private static let eventDrawerOpened: Int64 = 2

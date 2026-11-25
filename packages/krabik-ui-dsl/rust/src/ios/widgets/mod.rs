@@ -145,6 +145,7 @@ pub(crate) fn update_content(
                 long_press,
                 menu_button,
                 context_menu,
+                gestures,
                 target,
             } = content
             {
@@ -155,6 +156,7 @@ pub(crate) fn update_content(
                         long_press,
                         menu_button,
                         context_menu,
+                        gestures,
                         target,
                     },
                     props,

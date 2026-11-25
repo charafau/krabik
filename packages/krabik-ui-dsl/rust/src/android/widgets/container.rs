@@ -61,8 +61,24 @@ pub(crate) fn update_container(
         &ids.krabik_views,
         &[
             JValue::Object(view),
-            JValue::Bool(props.on_tap.is_set() || opens_on(false)),
+            // A double tap goes through the same press handling as a tap.
+            JValue::Bool(props.on_tap.is_set() || props.on_double_tap.is_set() || opens_on(false)),
             JValue::Bool(props.on_long_press.is_set() || opens_on(true)),
+        ],
+    )?;
+    ids.container.set_gestures.call_void(
+        env,
+        &ids.container.gestures,
+        &[
+            JValue::Object(view),
+            JValue::Bool(props.on_double_tap.is_set()),
+            JValue::Bool(props.on_drag.is_set()),
+            JValue::Int(match props.drag_axis {
+                None => -1,
+                Some(crate::ui::Axis::Vertical) => 0,
+                Some(crate::ui::Axis::Horizontal) => 1,
+            }),
+            JValue::Bool(props.on_pinch.is_set()),
         ],
     )?;
     let Some(menu) = &props.menu else {
@@ -133,6 +149,8 @@ pub(crate) struct Handles {
     pub(crate) clear_menu: StaticMethod,
     pub(crate) let_children_overflow: StaticMethod,
     pub(crate) set_on_long_click_listener: Method,
+    pub(crate) gestures: Global<JClass<'static>>,
+    pub(crate) set_gestures: StaticMethod,
 }
 
 impl Handles {
@@ -143,7 +161,10 @@ impl Handles {
         let krabik_views = class(env, KRABIK_VIEWS_CLASS)?;
         let view = class(env, crate::android::VIEW_CLASS)?;
         let menus = class(env, crate::android::KRABIK_MENUS_CLASS)?;
+        let gestures = class(env, crate::android::KRABIK_GESTURES_CLASS)?;
         Ok(Self {
+            set_gestures: static_method!(env, &gestures, "set", "(Landroid/view/View;ZZIZ)V", VOID),
+            gestures,
             set_tappable: static_method!(
                 env,
                 &krabik_views,

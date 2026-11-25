@@ -77,10 +77,12 @@ Source: [`rust/src/widgets/containers.rs`](../../rust/src/widgets/containers.rs)
 
 ## Container
 
-A box around its content that can be tapped, held, or open a menu.
+A box around its content that can be tapped, held, dragged, pinched, or open a menu.
 
-**Android:** `FrameLayout` with a click and a long-click listener · **iOS:** `UIView` with a
-`UITapGestureRecognizer` and a `UILongPressGestureRecognizer`
+**Android:** `FrameLayout` with a click and a long-click listener, and a touch listener
+(`KrabikGestures`) for double taps, drags and pinches · **iOS:** `UIView` with a
+`UITapGestureRecognizer` and a `UILongPressGestureRecognizer`, and tap (two taps), pan, pinch
+and rotation recognizers made when first needed
 
 **Create:** `Container::new()`
 
@@ -89,6 +91,7 @@ A box around its content that can be tapped, held, or open a menu.
 | `child` | `impl Into<Widget<M>>` | none | Appends a child. |
 | `menu` | `Menu<M>` | none | Opens the menu on a tap, anchored to the container. See [Menus](menus.md#context-menus). |
 | `context_menu` | `Menu<M>` | none | Opens the menu on a long press. See [Menus](menus.md#context-menus). |
+| `drag_axis` | `Axis` | any | Lets a drag start only along this direction; a scroll view around keeps the other. |
 
 plus the [common modifiers](modifiers.md).
 
@@ -96,6 +99,15 @@ plus the [common modifiers](modifiers.md).
 |---|---|---|
 | `on_tap` | none (`M`) | The container was tapped somewhere no control inside it took the tap. |
 | `on_long_press` | none (`M`) | The container was pressed and held. |
+| `on_double_tap` | none (`M`) | The container was tapped twice in quick succession. |
+| `on_drag` | `Drag` (`fn(Drag) -> M`) | Every step of a one-finger drag: start, moves, end or cancel. |
+| `on_pinch` | `Pinch` (`fn(Pinch) -> M`) | Every step of a two-finger pinch: scale and rotation. |
+
+A `Drag` carries its `phase` (`GesturePhase::Start`, `Update`, `End`, `Cancel`), `dx` and `dy`
+(points moved on the screen since the start) and `velocity_x`/`velocity_y` (points per second,
+set at `End`). A `Pinch` carries its `phase`, `scale` (1.0 at the start) and `rotation` (radians
+since the start, clockwise). Each step holds the whole gesture so far: keep the value you had
+at `Start` and apply the step to it.
 
 ```rust,ignore
 Container::new()
@@ -112,6 +124,14 @@ column; the container is as large as its children need. It only reacts to touche
 has a handler or a menu. A `menu` replaces the container's own `on_tap`, and a `context_menu`
 its `on_long_press`. On iOS a context menu is the system's, which lifts the container while it
 is open. A [`Button`](buttons.md#button) or other control inside keeps its own taps.
+
+A drag without `drag_axis` owns every touch that starts on the container, so a scroll view
+around it does not scroll from there; with an axis, the scroll view keeps the other direction.
+A drag or pinch that starts cancels the container's tap and long press. With `on_double_tap`,
+`on_tap` is sent only once it is clear that no second tap follows. Distances are measured on
+the screen, so an application can move the container under the finger (with `positioned` or a
+margin) without the numbers jumping. Nothing rotates or scales a view by itself: the
+application changes the size or position it describes. Showcase page: "Gestures".
 
 Source: [`rust/src/widgets/containers.rs`](../../rust/src/widgets/containers.rs),
 [`rust/src/widgets/menu.rs`](../../rust/src/widgets/menu.rs) · Showcase page: "Container"

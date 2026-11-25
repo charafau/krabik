@@ -844,6 +844,70 @@ mod tests {
     }
 
     #[test]
+    fn a_container_reports_double_taps_drags_and_pinches() {
+        use crate::ui::{Axis, Drag, GesturePhase, Pinch, WidgetKind};
+        #[derive(Clone, Debug, PartialEq)]
+        enum Msg {
+            Twice,
+            Dragged(Drag),
+            Pinched(Pinch),
+        }
+        let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
+        let element: Widget<Msg> = Column::new()
+            .child(
+                Container::new()
+                    .on_double_tap(Msg::Twice)
+                    .on_drag(Msg::Dragged)
+                    .drag_axis(Axis::Horizontal)
+                    .on_pinch(Msg::Pinched),
+            )
+            .child(Container::new().on_tap(Msg::Twice))
+            .into();
+        runtime.update(&element, viewport());
+
+        let message = |actions: &Actions, event| {
+            actions
+                .message(&event)
+                .and_then(|message| message.downcast::<Msg>().ok())
+                .map(|message| *message)
+        };
+        let gestures = actions(&runtime, runtime.tree().children[0].children[0].id);
+        assert_eq!(
+            message(&gestures, crate::host::NodeEvent::DoubleTap),
+            Some(Msg::Twice)
+        );
+        let drag = Drag {
+            phase: GesturePhase::End,
+            dx: 40.0,
+            dy: -2.0,
+            velocity_x: 900.0,
+            velocity_y: 0.0,
+        };
+        assert_eq!(
+            message(&gestures, crate::host::NodeEvent::Drag(drag)),
+            Some(Msg::Dragged(drag))
+        );
+        let pinch = Pinch {
+            phase: GesturePhase::Update,
+            scale: 1.5,
+            rotation: 0.25,
+        };
+        assert_eq!(
+            message(&gestures, crate::host::NodeEvent::Pinch(pinch)),
+            Some(Msg::Pinched(pinch))
+        );
+        let WidgetKind::Container(props) = &element.children()[0].kind else {
+            panic!("expected a container");
+        };
+        assert_eq!(props.drag_axis, Some(Axis::Horizontal));
+
+        // A container that only takes taps reports none of them.
+        let tap_only = actions(&runtime, runtime.tree().children[0].children[1].id);
+        assert_eq!(message(&tap_only, crate::host::NodeEvent::DoubleTap), None);
+        assert_eq!(message(&tap_only, crate::host::NodeEvent::Drag(drag)), None);
+    }
+
+    #[test]
     fn a_handler_returns_the_message_it_was_given() {
         let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
         // The message is an ordinary value; here a string built at runtime.

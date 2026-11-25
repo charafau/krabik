@@ -81,6 +81,8 @@ pub(crate) enum Content {
         menu_button: Option<Retained<UIButton>>,
         /// The interaction that opens the container's menu on a long press.
         context_menu: Option<Retained<objc2_ui_kit::UIContextMenuInteraction>>,
+        /// The double-tap, drag and pinch recognizers, once needed.
+        gestures: crate::ios::widgets::container::Gestures,
         /// The recognizers do not retain their target, so the handle does.
         target: Retained<TapTarget>,
     },

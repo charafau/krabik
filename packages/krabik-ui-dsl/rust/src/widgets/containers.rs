@@ -308,12 +308,24 @@ pub struct ContainerProps {
     pub on_long_press: Handler<()>,
     /// The menu the container opens, on a tap or on a long press.
     pub menu: Option<crate::widgets::MenuProps>,
+    /// Sends its message when the container is tapped twice in quick
+    /// succession.
+    pub on_double_tap: Handler<()>,
+    /// Sends a message for every step of a drag.
+    pub on_drag: Handler<crate::widgets::Drag>,
+    /// The one direction a drag may go in, or `None` for any.
+    pub drag_axis: Option<crate::widgets::Axis>,
+    /// Sends a message for every step of a pinch.
+    pub on_pinch: Handler<crate::widgets::Pinch>,
 }
 
 impl ContainerProps {
     pub(crate) fn map_messages(&mut self, wrap: &crate::message::MessageMap) {
         self.on_tap.map(wrap);
         self.on_long_press.map(wrap);
+        self.on_double_tap.map(wrap);
+        self.on_drag.map(wrap);
+        self.on_pinch.map(wrap);
         if let Some(menu) = &mut self.menu {
             menu.map_messages(wrap);
         }
@@ -346,6 +358,37 @@ impl ContainerProps {
 /// [`Column`], and the container is as large as they need. A control inside
 /// it, such as a [`Button`](crate::ui::Button), keeps its own taps; the
 /// container receives the ones that land elsewhere.
+///
+/// # Gestures
+///
+/// Besides taps, a container can report a double tap
+/// ([`on_double_tap`](Self::on_double_tap)), a drag
+/// ([`on_drag`](Self::on_drag)) and a two-finger pinch that scales and
+/// turns ([`on_pinch`](Self::on_pinch)). On iOS they are UIKit's tap, pan,
+/// pinch and rotation recognizers; on Android a touch listener on the
+/// container's view. A drag and a pinch send one message per step, each
+/// with the whole gesture so far; see [`Drag`](crate::ui::Drag) and
+/// [`Pinch`](crate::ui::Pinch).
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// #[derive(Clone, Debug, PartialEq)]
+/// enum Msg { Dragged(Drag), Pinched(Pinch), Reset }
+///
+/// let card: Widget<Msg> = Container::new()
+///     .on_drag(Msg::Dragged)
+///     .drag_axis(Axis::Horizontal)
+///     .on_pinch(Msg::Pinched)
+///     .on_double_tap(Msg::Reset)
+///     .child(Text::new("Swipe me"))
+///     .into();
+/// ```
+///
+/// A drag with an axis lets a scroll view around the container keep the
+/// other direction. A drag that may go any way takes every touch that
+/// starts on the container, so a scroll view around it does not scroll from
+/// there. With a double-tap handler, a single tap is reported only once it
+/// is clear that no second tap follows.
 pub struct Container<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Container<M> {
@@ -390,6 +433,62 @@ impl<M> Container<M> {
     {
         if let WidgetKind::Container(props) = &mut self.0.kind {
             props.on_long_press = Handler::new(move |()| message.clone());
+        }
+        self
+    }
+}
+
+impl<M> Container<M> {
+    /// Sends `message` when the container is tapped twice in quick
+    /// succession. A tap handler then waits until it is clear that no second
+    /// tap follows.
+    pub fn on_double_tap(mut self, message: M) -> Self
+    where
+        M: Clone + Send + Sync + 'static,
+    {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
+            props.on_double_tap = Handler::new(move |()| message.clone());
+        }
+        self
+    }
+
+    /// Sends the message `make` builds for every step of a drag: once when
+    /// it starts, while the finger moves, and once when it ends or is
+    /// cancelled.
+    pub fn on_drag(
+        mut self,
+        make: impl Fn(crate::widgets::Drag) -> M + Send + Sync + 'static,
+    ) -> Self
+    where
+        M: 'static,
+    {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
+            props.on_drag = Handler::new(make);
+        }
+        self
+    }
+
+    /// Lets a drag start only in one direction. A scroll view around the
+    /// container keeps the other one: a horizontal drag in a vertical list
+    /// leaves the list scrolling.
+    pub fn drag_axis(mut self, axis: crate::widgets::Axis) -> Self {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
+            props.drag_axis = Some(axis);
+        }
+        self
+    }
+
+    /// Sends the message `make` builds for every step of a two-finger pinch:
+    /// how far the fingers moved apart and how far they turned.
+    pub fn on_pinch(
+        mut self,
+        make: impl Fn(crate::widgets::Pinch) -> M + Send + Sync + 'static,
+    ) -> Self
+    where
+        M: 'static,
+    {
+        if let WidgetKind::Container(props) = &mut self.0.kind {
+            props.on_pinch = Handler::new(make);
         }
         self
     }
