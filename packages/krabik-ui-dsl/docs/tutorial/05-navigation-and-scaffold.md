@@ -137,16 +137,17 @@ and again when it is popped. The showcase has one demo screen for each
 The stack says *which* screens exist. A second hook says what one screen *is*:
 
 ```rust,ignore
-/// One navigation screen, by its key: its content and the native chrome
-/// around it. Content alone converts into a screen without chrome:
-/// `Some(self.page().into())`.
-fn screen(&self, _key: &str) -> Option<Scaffold<Self::Msg>> {
+/// One navigation screen, by its key. A screen with native chrome (an
+/// app bar, a floating action button, …) returns a `Scaffold` as its root
+/// widget: `Some(Scaffold::new().app_bar(AppBar::new("Inbox")).body(self.page()).into())`.
+fn screen(&self, _key: &str) -> Option<Widget<Self::Msg>> {
     None
 }
 ```
 
-A `Scaffold` is the layout of a screen: a body in the middle and slots for native pieces around
-it (`rust/src/scaffold.rs`):
+A screen is a widget. Any widget will do, but a screen with native bars returns a `Scaffold`:
+a widget with a body in the middle and slots for native pieces around it
+(`rust/src/scaffold.rs`):
 
 ```rust,ignore
 pub struct Scaffold<M = ()> {
@@ -180,17 +181,24 @@ status bar, shows a back arrow, animates its title during a push. A tab bar sits
 indicator at a height the system decides. Rebuilding those out of rows and text would look wrong
 on at least one platform. So you describe them, and the platform draws its own.
 
+Because the chrome is not part of the layout, it only counts where the platform can put it: at the
+*root* of a screen. The session looks at the widget a screen returns; if it is a `Scaffold`, the
+body goes to the screen's widget tree and the chrome to the native controller. A `Scaffold` placed
+anywhere deeper, say inside a `Column`, shows only its body (and a log line says the chrome was
+ignored).
+
 This chapter uses the app bar. Chapter 6 fills the other slots.
 
 `screen` for Notes handles its two kinds of key:
 
 ```rust,ignore
-fn screen(&self, key: &str) -> Option<Scaffold<Msg>> {
+fn screen(&self, key: &str) -> Option<Widget<Msg>> {
     if key == "notes" {
         return Some(
             Scaffold::new()
                 .app_bar(AppBar::new("Notes"))
-                .body(self.list_body()),
+                .body(self.list_body())
+                .into(),
         );
     }
     let id: u64 = key.strip_prefix("note:")?.parse().ok()?;
@@ -202,7 +210,8 @@ fn screen(&self, key: &str) -> Option<Scaffold<Msg>> {
                     .back_title("Notes")
                     .action("Delete", Msg::Delete(id)),
             )
-            .body(detail_body(note)),
+            .body(detail_body(note))
+            .into(),
     )
 }
 ```
@@ -220,8 +229,8 @@ in `render_all` in `rust/src/host/session.rs`:
 let element = match host.kind() {
     // A navigation app shows its root as the first screen.
     HostKind::Main if has_navigation => None,
-    HostKind::Main => Some(self.app.view()),
-    HostKind::Screen(key) => self.app.screen(key).map(|(body, _)| body),
+    HostKind::Main => Some(split_screen(self.app.view()).0),
+    HostKind::Screen(key) => self.app.screen(key).map(|root| split_screen(root).0),
     HostKind::Sheet => self.app.sheet().map(|sheet| sheet.into_content()),
 };
 ```
@@ -235,15 +244,23 @@ message, not only the top one. The list screen under the detail screen is kept u
 when the user goes back it already shows the right content, and its scroll position and native
 views were never torn down.
 
+(`split_screen` takes the body out of a root `Scaffold` and leaves any other widget as it is.)
+
 Chrome is different: only the top screen's chrome is shown. `top_chrome` in the same file reads
-the scaffold of the last route. An app without a navigation stack can have chrome too: it implements `App::scaffold`, which is
-used in place of `view()` for the one screen it has. The minimal todo app does this for its app
-bar:
+the scaffold at the root of the last route. An app without a navigation stack can have chrome too:
+its `view` returns a `Scaffold`. The minimal todo app does this for its app bar, with the `view!`
+macro of chapter 8:
 
 ```rust,ignore
 // example-todo-minimal/rust/src/lib.rs
-fn scaffold(&self) -> Option<Scaffold<Msg>> {
-    Some(Scaffold::new().app_bar(AppBar::new("Todo")).body(self.view()))
+fn view(&self) -> Widget<Msg> {
+    view! {
+        Scaffold(app_bar: AppBar::new("Todo")) {
+            Column(padding: 24, spacing: 12) {
+                // ...
+            }
+        }
+    }
 }
 ```
 
@@ -679,12 +696,13 @@ impl App for NotesApp {
         Some(Navigation::new(routes))
     }
 
-    fn screen(&self, key: &str) -> Option<Scaffold<Msg>> {
+    fn screen(&self, key: &str) -> Option<Widget<Msg>> {
         if key == "notes" {
             return Some(
                 Scaffold::new()
                     .app_bar(AppBar::new("Notes"))
-                    .body(self.list_body()),
+                    .body(self.list_body())
+                    .into(),
             );
         }
         let id: u64 = key.strip_prefix("note:")?.parse().ok()?;
@@ -696,7 +714,8 @@ impl App for NotesApp {
                         .back_title("Notes")
                         .action("Delete", Msg::Delete(id)),
                 )
-                .body(detail_body(note)),
+                .body(detail_body(note))
+                .into(),
         )
     }
 

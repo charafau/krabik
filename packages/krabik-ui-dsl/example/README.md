@@ -9,7 +9,7 @@ project made with `krabik create <name> --with-dsl` ([krabik](../../krabik-cli))
 The home page lists every widget; each entry opens a native navigation screen that demonstrates
 it in isolation. The original checklist app is still there as one screen. The catalog is the
 navigation root; `Msg::Open(key)` pushes a route and the platform's back action pops it. Each
-screen is a `Scaffold` returned by `App::screen`: an app bar, a body and, on the Scaffold page, a
+screen is a `Scaffold` widget returned by `App::screen`: an app bar, a body and, on the Scaffold page, a
 floating action button, a drawer and a snackbar. Dialog and bottom-sheet examples use
 `App::dialog` and `App::sheet`. The palette is adaptive, so the app follows light and dark mode. The checklist screen is a child
 component, mapped into the showcase's messages with `Widget::map`.

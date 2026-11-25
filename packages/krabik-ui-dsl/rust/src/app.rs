@@ -45,7 +45,6 @@ use crate::command::{Command, Jobs, Mailbox, Subscription};
 use crate::message::Message;
 use crate::navigation::{Navigation, Route};
 use crate::presentation::{BottomSheet, Dialog};
-use crate::scaffold::{Chrome, Scaffold};
 use crate::style::{Appearance, ColorScheme};
 use crate::widget::{RawWidget, Widget};
 
@@ -89,10 +88,12 @@ pub trait Component {
     fn view(&self) -> Widget<Self::Msg>;
 }
 
-/// The root component of an application, plus the native chrome around it.
+/// The root component of an application, plus the native presentation
+/// around it: navigation, dialogs, sheets.
 ///
 /// Every method has a default, so a single-screen app only implements
-/// [`Component`].
+/// [`Component`]. Its `view` returns a
+/// [`Scaffold`](crate::scaffold::Scaffold) to get native chrome.
 pub trait App: Component + Send + 'static {
     /// The work to start when the application starts, such as loading what
     /// the first screen shows. Its result arrives as a message, like the
@@ -114,20 +115,11 @@ pub trait App: Component + Send + 'static {
         None
     }
 
-    /// The native chrome around [`Component::view`] for an app without a
-    /// navigation stack: an app bar, a floating action button, a drawer, a
-    /// snackbar. The scaffold's body is shown in place of `view`.
-    ///
-    /// Not used when [`App::navigation`] returns a stack; each screen then
-    /// brings its own scaffold.
-    fn scaffold(&self) -> Option<Scaffold<Self::Msg>> {
-        None
-    }
-
-    /// One navigation screen, by its key: its content and the native chrome
-    /// around it. Content alone converts into a screen without chrome:
-    /// `Some(self.page().into())`.
-    fn screen(&self, _key: &str) -> Option<Scaffold<Self::Msg>> {
+    /// One navigation screen, by its key. A screen with native chrome (an
+    /// app bar, a floating action button, …) returns a
+    /// [`Scaffold`](crate::scaffold::Scaffold) as its root widget:
+    /// `Some(Scaffold::new().app_bar(AppBar::new("Inbox")).body(self.page()).into())`.
+    fn screen(&self, _key: &str) -> Option<Widget<Self::Msg>> {
         None
     }
 
@@ -202,10 +194,7 @@ pub(crate) trait AnyApp: Send {
     fn appearance(&self) -> Appearance;
     fn subscriptions(&self) -> Vec<Subscription<()>>;
     fn navigation(&self) -> Option<Vec<Route>>;
-    fn screen(&self, key: &str) -> Option<(RawWidget, Chrome)>;
-    /// The content and chrome of an app without navigation that has a
-    /// scaffold.
-    fn scaffold(&self) -> Option<(RawWidget, Chrome)>;
+    fn screen(&self, key: &str) -> Option<RawWidget>;
     fn dialog(&self) -> Option<Dialog>;
     fn sheet(&self) -> Option<BottomSheet>;
     fn back(&self) -> Option<Message>;
@@ -257,12 +246,8 @@ impl<A: App> AnyApp for A {
         App::navigation(self).map(|navigation| unique_routes(navigation.routes))
     }
 
-    fn scaffold(&self) -> Option<(RawWidget, Chrome)> {
-        App::scaffold(self).map(Scaffold::erase)
-    }
-
-    fn screen(&self, key: &str) -> Option<(RawWidget, Chrome)> {
-        App::screen(self, key).map(Scaffold::erase)
+    fn screen(&self, key: &str) -> Option<RawWidget> {
+        App::screen(self, key).map(Widget::into_raw)
     }
 
     fn dialog(&self) -> Option<Dialog> {

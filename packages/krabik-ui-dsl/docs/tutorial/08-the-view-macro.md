@@ -263,9 +263,11 @@ chain. Two consequences:
 
 - The macro refers to the framework by the crate name `krabik_ui_dsl`. If you rename the
   dependency in `Cargo.toml`, the macro stops finding it.
-- The root must be something that converts into a `Widget`. A `Scaffold`, a `Dialog` and a
-  `BottomSheet` do not, so they are still written with builders. Their *contents* can use the
-  macro: `Scaffold::new().body(view! { ... })`.
+- The root must be something that converts into a `Widget`. A `Scaffold` does: its settings are
+  its slots and its one child is its body,
+  `view! { Scaffold(app_bar: AppBar::new("Notes")) { Column { ... } } }`. A `Dialog` and a
+  `BottomSheet` do not, so they are still written with builders; their *contents* can use the
+  macro.
 
 ## When something goes wrong
 
@@ -290,8 +292,8 @@ will read the views.
 **Builders read better when the code is mostly logic.** A function that returns one configured
 widget (`caption`) gains nothing from a macro. Code that builds a container incrementally with
 early returns, or picks between builders and then applies common settings, is plain Rust and
-should look like it. And `Scaffold`, `AppBar`, `Dialog`, `BottomSheet` and friends are builders
-only.
+should look like it. And `AppBar`, `Dialog`, `BottomSheet` and the other chrome pieces are
+builders only.
 
 Some practical differences to weigh:
 
@@ -545,7 +547,7 @@ impl NotesApp {
     }
 
     /// The list screen: the body plus its native chrome.
-    fn list_screen(&self) -> Scaffold<Msg> {
+    fn list_screen(&self) -> Widget<Msg> {
         Scaffold::new()
             .app_bar(AppBar::new("Notes"))
             .body(self.list_body())
@@ -570,10 +572,11 @@ impl NotesApp {
                     .action("Undo", Msg::Undo)
                     .on_dismiss(Msg::SnackbarGone)
             }))
+            .into()
     }
 
     /// The detail screen of one note.
-    fn detail_screen(&self, note: &Note) -> Scaffold<Msg> {
+    fn detail_screen(&self, note: &Note) -> Widget<Msg> {
         Scaffold::new()
             .app_bar(
                 AppBar::new("Note")
@@ -581,6 +584,7 @@ impl NotesApp {
                     .action("Delete", Msg::AskDelete(note.id)),
             )
             .body(detail_body(note))
+            .into()
     }
 }
 
@@ -654,7 +658,7 @@ impl App for NotesApp {
         Some(Navigation::new(routes))
     }
 
-    fn screen(&self, key: &str) -> Option<Scaffold<Msg>> {
+    fn screen(&self, key: &str) -> Option<Widget<Msg>> {
         if key == "notes" {
             return Some(self.list_screen());
         }

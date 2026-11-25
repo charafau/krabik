@@ -77,11 +77,13 @@ assert_eq!(app.navigation().unwrap().routes()[1].key, "note:2");
 app.update(Msg::AskDelete(2));
 assert!(app.dialog().expect("the confirmation").is_cancelable());
 
-let snackbar = app.screen("notes").unwrap().snackbar.expect("a snackbar");
+let chrome = app.screen("notes").unwrap().chrome().cloned().expect("a scaffold");
+let snackbar = chrome.snackbar.expect("a snackbar");
 assert_eq!(snackbar.action.as_deref(), Some("Undo"));
 ```
 
-A `Scaffold`'s slots, an `AppBar`'s `title` and `actions`, a `Dialog`'s `buttons`, a `Drawer`'s
+A screen is a widget; `chrome()` returns the native chrome of the `Scaffold` at its root (`None`
+for a screen without one). Its slots, an `AppBar`'s `title` and `actions`, a `Dialog`'s `buttons`, a `Drawer`'s
 `open` and `selected` are all public fields (`rust/src/scaffold.rs`, `rust/src/presentation.rs`).
 The handlers inside are opaque, but `Handler::is_set()` tells you one is attached, as in
 `app.sheet().unwrap().on_dismiss.is_set()`.
@@ -157,6 +159,12 @@ For the final app from chapter 8, at the bottom of `notes/rust/src/lib.rs`:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use krabik_ui_dsl::scaffold::Chrome;
+
+    /// The native chrome of a screen: the scaffold at its root.
+    fn chrome(app: &NotesApp, key: &str) -> Chrome {
+        app.screen(key).expect("a screen").chrome().cloned().expect("a scaffold")
+    }
 
     /// Types a note and submits it, the way the field and the Add button do.
     fn add(app: &mut NotesApp, text: &str) {
@@ -222,7 +230,7 @@ mod tests {
         app.update(Msg::Open(2));
         let navigation = app.navigation().unwrap();
         assert_eq!(navigation.routes()[1].key, "note:2");
-        let screen = app.screen("note:2").expect("the detail screen");
+        let screen = chrome(&app, "note:2");
         assert_eq!(screen.app_bar.expect("an app bar").title, "Note");
 
         app.update(app.back().expect("back is handled"));
@@ -246,12 +254,12 @@ mod tests {
         assert!(app.note(1).is_none());
         // The detail screen is gone and the list offers Undo.
         assert_eq!(app.navigation().unwrap().routes().len(), 1);
-        let snackbar = app.screen("notes").unwrap().snackbar.expect("a snackbar");
+        let snackbar = chrome(&app, "notes").snackbar.expect("a snackbar");
         assert_eq!(snackbar.action.as_deref(), Some("Undo"));
 
         app.update(Msg::Undo);
         assert_eq!(app.notes[0].id, 1);
-        assert!(app.screen("notes").unwrap().snackbar.is_none());
+        assert!(chrome(&app, "notes").snackbar.is_none());
     }
 
     #[test]
@@ -260,7 +268,7 @@ mod tests {
         app.update(Msg::AskDelete(1));
         app.update(Msg::ConfirmDelete);
         app.update(Msg::SnackbarGone);
-        assert!(app.screen("notes").unwrap().snackbar.is_none());
+        assert!(chrome(&app, "notes").snackbar.is_none());
         app.update(Msg::Undo);
         assert!(app.note(1).is_none());
     }
@@ -283,7 +291,7 @@ mod tests {
     #[test]
     fn the_drawer_follows_state_and_picks_the_order() {
         let mut app = NotesApp::new();
-        let drawer = |app: &NotesApp| app.screen("notes").unwrap().drawer.expect("a drawer");
+        let drawer = |app: &NotesApp| chrome(app, "notes").drawer.expect("a drawer");
         assert!(!drawer(&app).open);
 
         app.update(Msg::Drawer(true));

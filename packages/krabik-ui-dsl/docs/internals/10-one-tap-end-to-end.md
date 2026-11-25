@@ -141,9 +141,9 @@ The state is now `taps == 1`. Nothing has been told that anything changed.
 **Host 1 (the home screen, covered).**
 
 - `self.app.screen("home")`: `AnyApp::screen` calls `ShowcaseApp::screen`, which builds the body
-  with `pages::screen(self, "home")` and an `AppBar`, and returns a `Scaffold<Msg>`.
-  `Scaffold::erase` in `rust/src/scaffold.rs` splits it into `(RawWidget, Chrome)`. The loop keeps
-  the body.
+  with `pages::screen(self, "home")` and an `AppBar`, and returns a `Scaffold<Msg>` converted
+  into a `Widget<Msg>`. `split_screen` in `rust/src/scaffold.rs` splits that root into
+  `(RawWidget, Chrome)`. The loop keeps the body.
 - `host.runtime_mut().set_color_scheme(self.scheme)`.
 - `host.render(cx, &element)`. This is the platform's `Host::render`; its first line calls
   `Runtime::update(element, viewport)` in `rust/src/engine/runtime.rs` (chapter 7):
@@ -259,14 +259,14 @@ control goes back to the platform's event loop.
         ShowcaseApp::update   (taps += 1)      the application
       Session::render_all
         AnyApp::navigation                     app.rs
-        host 1: AnyApp::screen -> Scaffold::erase      app.rs, scaffold.rs
+        host 1: AnyApp::screen -> split_screen         app.rs, scaffold.rs
                 Host::render                   platform
                   Runtime::update              engine/runtime.rs
                     tree::build_with_focus     engine/tree.rs
                     tree::resolve_colors
                     == previous tree           fast path
                     render::diff -> []         engine/render.rs
-        host 2: AnyApp::screen -> Scaffold::erase
+        host 2: AnyApp::screen -> split_screen
                 Host::render                   platform
                   Runtime::update
                     tree::build_with_focus
@@ -519,7 +519,7 @@ In call order:
 - `rust/src/host/events.rs`: `Actions::of`, `Actions::message`.
 - `rust/src/message.rs`: `Handler::message`.
 - `rust/src/app.rs`: `AnyApp::update`, `AnyApp::screen`, `AnyApp::view`.
-- `rust/src/scaffold.rs`: `Scaffold::erase`.
+- `rust/src/scaffold.rs`: `split_screen`.
 - `rust/src/engine/runtime.rs`: `Runtime::update`, `build`, `record_heights`, `row_source`,
   `build_subtree`, `layout_tree`.
 - `rust/src/engine/tree.rs`: `build_with_focus`, `build_node`, `node_id`, `build_list`,

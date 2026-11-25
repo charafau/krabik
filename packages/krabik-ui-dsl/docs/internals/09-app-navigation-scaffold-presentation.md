@@ -140,8 +140,7 @@ pub trait Component {
 
 pub trait App: Component + Send + 'static {
     fn navigation(&self) -> Option<Navigation<Self::Msg>> { None }
-    fn scaffold(&self) -> Option<Scaffold<Self::Msg>> { None }
-    fn screen(&self, _key: &str) -> Option<Scaffold<Self::Msg>> { None }
+    fn screen(&self, _key: &str) -> Option<Widget<Self::Msg>> { None }
     fn dialog(&self) -> Option<Dialog<Self::Msg>> { None }
     fn sheet(&self) -> Option<BottomSheet<Self::Msg>> { None }
     fn back(&self) -> Option<Self::Msg> { None }
@@ -154,15 +153,15 @@ its own `view` (with `.map(Msg::Child)`, chapter 2) and `child.update(msg)` insi
 `update`. The trait gives that convention a name and a shape. `Msg: 'static` is required because
 messages are boxed as `dyn Any`.
 
-`App` is the root component plus five hooks, all with defaults. Every hook takes `&self` and
+`App` is the root component plus a handful of hooks, all with defaults. Every hook takes `&self` and
 returns a description. None of them can change state; only `update` can. That is what allows the
 session to call them as often as it likes (chapter 8).
 
 | Hook | Returns | The session uses it to |
 |---|---|---|
-| `view` (from `Component`) | the UI when there is no navigation | render the main host |
+| `view` (from `Component`) | the UI when there is no navigation | render the main host; a root `Scaffold` gives its chrome |
 | `navigation` | the whole route stack | diff against the native stack; push and pop |
-| `screen(key)` | one screen: body and chrome | render that screen's host; set the bars |
+| `screen(key)` | one screen, a widget (a `Scaffold` for chrome) | render that screen's host; set the bars |
 | `dialog` | the alert, while it should be up | show or dismiss the system alert |
 | `sheet` | the bottom sheet, while it should be up | present or dismiss; render its content |
 | `back` | the message for system back, or `None` | enable or disable back handling; deliver it |
@@ -188,8 +187,7 @@ pub(crate) trait AnyApp: Send {
     fn update(&mut self, message: Message) -> Jobs;
     fn subscriptions(&self) -> Vec<Subscription<()>>;
     fn navigation(&self) -> Option<Vec<Route>>;
-    fn scaffold(&self) -> Option<(RawWidget, Chrome)>;
-    fn screen(&self, key: &str) -> Option<(RawWidget, Chrome)>;
+    fn screen(&self, key: &str) -> Option<RawWidget>;
     fn dialog(&self) -> Option<Dialog>;
     fn sheet(&self) -> Option<BottomSheet>;
     fn back(&self) -> Option<Message>;
@@ -212,8 +210,8 @@ impl<A: App> AnyApp for A {
         App::navigation(self).map(|navigation| navigation.routes)
     }
 
-    fn screen(&self, key: &str) -> Option<(RawWidget, Chrome)> {
-        App::screen(self, key).map(Scaffold::erase)
+    fn screen(&self, key: &str) -> Option<RawWidget> {
+        App::screen(self, key).map(Widget::into_raw)
     }
 
     fn dialog(&self) -> Option<Dialog> {
@@ -240,8 +238,8 @@ impl<A: App> AnyApp for A {
 
 `back` has a fallback: an application that set `Navigation::on_back` does not need to implement
 `App::back`. `navigation` passes the routes through `unique_routes`, which refuses a stack with a
-repeated key (chapter 8). There is also `scaffold`, erased the same way as `screen`: the chrome
-and body of an application that has no navigation stack.
+repeated key (chapter 8). There is no separate hook for the chrome of an application without a
+navigation stack: its `view` returns a `Scaffold`, and the session reads the chrome from there.
 
 This blanket implementation is the single boundary between typed and untyped code. Every method is
 one line that calls the typed hook and erases the result:
@@ -249,13 +247,14 @@ one line that calls the typed hook and erases the result:
 | Typed | Erased | By |
 |---|---|---|
 | `Widget<Msg>` | `RawWidget` | `Widget::into_raw` |
-| `Scaffold<Msg>` | `(RawWidget, Chrome)` | `Scaffold::erase` |
+| `Scaffold<Msg>` | `Widget<Msg>`, then `(RawWidget, Chrome)` | `From<Scaffold>`, then `split_screen` in the session |
 | `Dialog<Msg>` | `Dialog` (that is, `Dialog<()>`) | `Dialog::erase` |
 | `BottomSheet<Msg>` | `BottomSheet<()>` | `BottomSheet::erase` |
 | `Msg` (from `back`) | `Box<dyn Any>` | `Box::new` |
 | `Box<dyn Any>` (into `update`) | `Msg` | `downcast` |
 
-Nothing is converted at run time in the first four rows. The handlers inside these values were
+Nothing is converted at run time in the first four rows (`split_screen` only moves the chrome
+out of the root widget). The handlers inside these values were
 already erased when the builder methods created them (chapter 2); the `M` parameter is a marker.
 `erase` and `into_raw` only change the type the compiler sees. The last row is the one place a
 type is recovered.
@@ -378,7 +377,8 @@ defined in this file.
 
 ## `scaffold.rs`
 
-`App::screen` returns a `Scaffold`: one screen's body and everything native around it.
+A `Scaffold` is the widget at the root of a screen: its body and everything native around it.
+`App::screen` (or `view`, without navigation) returns one converted into a `Widget`.
 
 ```rust,ignore
 // rust/src/scaffold.rs
@@ -436,27 +436,38 @@ Scaffold::new()
 The second form is how chrome becomes state-driven: the snackbar is in the scaffold exactly while
 `self.deleted` is true.
 
-A body alone is also a screen: `impl<M> From<Widget<M>> for Scaffold<M>` lets a hook return
-`Some(self.page().into())`.
+A body alone is also a screen: any widget can be returned, and a root that is not a `Scaffold`
+has no chrome.
 
-### `Scaffold::erase` and `Chrome`
+### A scaffold is a widget; `split_screen` and `Chrome`
 
 ```rust,ignore
 // rust/src/scaffold.rs
-pub(crate) fn erase(self) -> (RawWidget, Chrome) {
-    let chrome = Chrome {
-        app_bar: self.app_bar.map(AppBar::erase),
-        bottom_navigation: self.bottom_navigation.map(BottomNavigation::erase),
-        floating_action_button: self.floating_action_button.map(Fab::erase),
-        drawer: self.drawer.map(Drawer::erase),
-        snackbar: self.snackbar.map(Snackbar::erase),
-    };
-    (self.body.into_raw(), chrome)
+impl<M> From<Scaffold<M>> for Widget<M> {
+    fn from(scaffold: Scaffold<M>) -> Self {
+        let chrome = Chrome {
+            app_bar: scaffold.app_bar.map(AppBar::erase),
+            bottom_navigation: scaffold.bottom_navigation.map(BottomNavigation::erase),
+            floating_action_button: scaffold.floating_action_button.map(Fab::erase),
+            drawer: scaffold.drawer.map(Drawer::erase),
+            snackbar: scaffold.snackbar.map(Snackbar::erase),
+        };
+        let mut raw = RawWidget::container(WidgetKind::Scaffold(Box::new(chrome)));
+        raw.children.push(scaffold.body.into_raw());
+        Widget::from_raw(raw)
+    }
+}
+
+pub(crate) fn split_screen(root: RawWidget) -> (RawWidget, Chrome) {
+    match root.kind {
+        WidgetKind::Scaffold(chrome) => { /* (the only child, *chrome) */ }
+        _ => (root, Chrome::default()),
+    }
 }
 
 /// The native chrome of a screen, with the message type erased.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Chrome {
+pub struct Chrome {
     pub app_bar: Option<AppBar>,
     pub bottom_navigation: Option<BottomNavigation>,
     pub floating_action_button: Option<Fab>,
@@ -465,9 +476,20 @@ pub(crate) struct Chrome {
 }
 ```
 
-`erase` splits the scaffold along the line between the two rendering systems. The body goes to the
-screen's host and through the engine. The `Chrome` goes to the session, which compares it with the
-last one sent and forwards it to the controller.
+A `Scaffold` becomes a widget of kind `WidgetKind::Scaffold`, which carries the erased chrome and
+has the body as its only child. Being a widget means a child component can return a scaffold,
+`Widget::map` wraps the chrome's handlers along with the body's (`Chrome::map_messages`), and
+`view!` can use `Scaffold` as a root.
+
+The session calls `split_screen` on the root of every screen, which splits the scaffold along the
+line between the two rendering systems. The body goes to the screen's host and through the
+engine. The `Chrome` goes to the session, which compares it with the last one sent and forwards it
+to the controller. Only the root counts: the chrome is not laid out, so a scaffold deeper in a tree
+has nowhere to put it. The engine builds such a scaffold as its body (`build_node` in
+`engine/tree.rs`) and logs once that the chrome was ignored.
+
+`RawWidget::chrome()` is the public read side: the chrome of a scaffold, for tests that check a
+screen's app bar or snackbar.
 
 `Chrome` derives `PartialEq`, and that one derive is the chrome "diff": the session resends the
 whole value when it is not equal to the previous one. Chrome is small, so there is no finer
@@ -516,7 +538,8 @@ impl<M> Fab<M> {
 So `Fab<Msg>` and `Fab` are the same data. The parameter exists so that
 `Scaffold<Msg>::floating_action_button` only accepts a button built with the right message type.
 Unlike widgets, there is no separate properties struct and builder; one struct plays both parts,
-because chrome is not stored in a tree of mixed kinds.
+because the pieces of chrome are not stored in a tree of mixed kinds (only the `Chrome` that holds
+them is).
 
 `AppBar`, `Drawer`, `Snackbar`, `BottomNavigation`, `Dialog` and `BottomSheet` follow the same
 pattern. Their data, in short:
@@ -755,7 +778,7 @@ application code          boundary                    session / engine
 Button::on_click(Msg)   -- Handler::new ----------->  Handler<()>
 Widget<Msg>            -- Widget::into_raw ------>  RawWidget
 child.view().map(f)     -- Handler::map (MessageMap) ---->  handlers, wrapped
-Scaffold<Msg>           -- Scaffold::erase -------->  (RawWidget, Chrome)
+Scaffold<Msg>           -- Widget::from, split_screen ->  (RawWidget, Chrome)
 Dialog<Msg>             -- Dialog::erase ---------->  Dialog
 BottomSheet<Msg>        -- BottomSheet::erase ----->  BottomSheet
 App::back() -> Msg      -- Box::new --------------->  Message
@@ -773,7 +796,7 @@ the property that lets one `Session`, one engine and two renderers serve every a
 - `rust/src/lib.rs`: visibility and re-exports.
 - `rust/src/app.rs`: `Component`, `App`, `AnyApp`, `set_app_factory`, `create_app`.
 - `rust/src/navigation.rs`: `Navigation`, `Route`, `ScreenTransition`, `BottomNavigation`.
-- `rust/src/scaffold.rs`: `Scaffold`, `Chrome`, `AppBar`, `Fab`, `Drawer`, `Snackbar`.
+- `rust/src/scaffold.rs`: `Scaffold`, `split_screen`, `Chrome`, `AppBar`, `Fab`, `Drawer`, `Snackbar`.
 - `rust/src/presentation.rs`: `Dialog`, `DialogRole`, `BottomSheet`.
 - `rust/src/style.rs`: `Color`, `ColorScheme`, `Style`, and the other value types.
 - `rust/src/ui.rs`: the facade, and builder-level tests.

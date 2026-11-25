@@ -109,7 +109,7 @@ All paths are under `rust/src/`.
 | `widgets/mod.rs` | The `widgets!` table that declares the `LeafWidget` enum, and the `WidgetProps` and `IntrinsicSize` traits. |
 | `widgets/*.rs` | One file per widget: its properties struct, its builder and its intrinsic size. |
 | `navigation.rs` | `Navigation`, `Route`, `ScreenTransition`, `BottomNavigation`. |
-| `scaffold.rs` | `Scaffold` (one screen: body plus native chrome), `AppBar`, `Fab`, `Drawer`, `Snackbar`, and the erased `Chrome`. |
+| `scaffold.rs` | `Scaffold` (the widget at the root of a screen: body plus native chrome), `AppBar`, `Fab`, `Drawer`, `Snackbar`, and the erased `Chrome`. |
 | `presentation.rs` | `Dialog` and `BottomSheet`. |
 | `engine/geometry.rs` | `Size`, `Rect`, `Constraints`, `PixelFrame`. |
 | `engine/tree.rs` | `RawWidget` to `UiNode`: node ids, list windowing, colour resolution, tree walks. |
@@ -163,8 +163,8 @@ snackbar. In Rust it is the `host::Controller` trait: a list of commands the ses
 controller never decides anything; it carries out what Rust says and reports what the user did.
 
 **Chrome.** The native decoration around a screen's body: app bar, bottom navigation, floating
-action button, drawer, snackbar. An application returns it as part of a `Scaffold`; the session
-splits the scaffold into a body (rendered by the widget tree) and a `Chrome` value (sent to the
+action button, drawer, snackbar. An application returns it as part of a `Scaffold`, a widget at the
+root of a screen; the session splits that scaffold into a body (rendered by the widget tree) and a `Chrome` value (sent to the
 controller). Chrome is host-level because the platforms place and animate these pieces themselves.
 See chapter 9.
 

@@ -20,8 +20,8 @@ whatever screen is on top, a snackbar slides in over everything. So chrome is de
 screen, next to the content, and carried out by one native object per session, the *controller*
 (`KrabikHostController` in Kotlin and in Swift).
 
-The application returns a `Scaffold` from `App::screen`. A scaffold is the body plus one optional
-field per slot:
+The application returns a `Scaffold` widget as the root of a screen (from `App::screen`, or from
+`view` without navigation). A scaffold is the body plus one optional field per slot:
 
 ```rust,ignore
 // rust/src/scaffold.rs
@@ -44,10 +44,12 @@ pub struct Scaffold<M = ()> {
 The flow for every slot:
 
 ```text
- App::screen(key) -> Scaffold<Msg>
-        |  Scaffold::erase()            (rust/src/scaffold.rs)
+ App::screen(key) / view() -> Widget<Msg>, rooted in a Scaffold
+        |  From<Scaffold<M>> for Widget<M>: chrome erased into
+        |  WidgetKind::Scaffold(Box<Chrome>)           (rust/src/scaffold.rs)
+        |  split_screen(root)
         v
- (RawWidget body, Chrome)              message type erased
+ (RawWidget body, Chrome)
         |                 |
         v                 v
    Host::render      Session::sync_chrome   (rust/src/host/session.rs)
@@ -101,7 +103,7 @@ slot's names.
 
 | # | File | What you add |
 |---|---|---|
-| 1 | `rust/src/scaffold.rs` | the typed struct, its `erase`, the field in `Scaffold` and in `Chrome` |
+| 1 | `rust/src/scaffold.rs` | the typed struct, its `erase`, the field in `Scaffold` and in `Chrome`, its handlers in `Chrome::map_messages` |
 | 2 | `rust/src/host/platform.rs` | a `ChromeEvent` variant and its code |
 | 3 | `rust/src/host/session.rs` | an arm in `chrome_event`; the fake controller and a test |
 | 4 | `rust/src/android/controller.rs` | a method handle and the call inside `set_chrome` |
@@ -170,12 +172,14 @@ Then four mechanical additions in the same file: the field in `Scaffold` (shown 
     }
 ```
 
-and the erased field in `Chrome` together with its line in `Scaffold::erase`:
+and the erased field in `Chrome` together with its line in `From<Scaffold<M>> for Widget<M>`, and
+its handlers in `Chrome::map_messages` (which lets a child component's scaffold be `.map()`ped
+into its parent's messages):
 
 ```rust,ignore
 // rust/src/scaffold.rs
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Chrome {
+pub struct Chrome {
     pub app_bar: Option<AppBar>,
     pub bottom_navigation: Option<BottomNavigation>,
     pub floating_action_button: Option<Fab>,
@@ -190,11 +194,13 @@ Two derives on `Chrome` carry weight:
   Handlers compare equal "when both are set or both are unset" (`impl PartialEq for Handler` in
   `rust/src/message.rs`), so a rebuilt closure does not count as a change, and every other field
   you add does. Put only what the native side needs to draw into the struct.
-- `Default`. An empty chrome means "hide everything". Screens without navigation and screens that
-  return content alone get it.
+- `Default`. An empty chrome means "hide everything". Screens whose root is not a `Scaffold` get it.
 
-**Compiler:** adding the field to `Chrome` without the line in `Scaffold::erase` gives `missing
-field ... in initializer of Chrome` (E0063). Adding it to `Scaffold` without `Scaffold::new`
+**Compiler:** adding the field to `Chrome` without the line in `From<Scaffold<M>> for Widget<M>`
+gives `missing field ... in initializer of Chrome` (E0063). Nothing reminds you of
+`Chrome::map_messages`; forget it and the slot's messages are lost when the scaffold comes from a
+mapped child component (`mapping_a_scaffold_wraps_the_messages_of_its_chrome` is the test to
+extend). Adding it to `Scaffold` without `Scaffold::new`
 gives the same for `Scaffold`. The existing tests in the `tests` module at the bottom of the file
 (`every_slot_keeps_its_configuration_and_messages`) are where you add assertions for the new slot.
 
@@ -769,7 +775,7 @@ makes and stops at `presentSheet` / `dismissSheet`; it does not mention `setFab`
 
 ## Where this lives
 
-- `rust/src/scaffold.rs`: `Scaffold`, `Scaffold::erase`, `Chrome`, `Fab`, `Drawer`, `Snackbar`
+- `rust/src/scaffold.rs`: `Scaffold`, `split_screen`, `Chrome`, `Chrome::map_messages`, `Fab`, `Drawer`, `Snackbar`
 - `rust/src/host/platform.rs`: `Controller`, `ChromeEvent`, `ChromeEvent::from_code`
 - `rust/src/host/session.rs`: `sync_chrome`, `top_chrome`, `chrome_event`, `dialog_closed`,
   `sheet_dismissed`, and the `tests` module (`FakeController`, `TestApp`, `on_home`)

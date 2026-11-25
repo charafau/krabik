@@ -1,12 +1,16 @@
 //! The layout of one screen: an app bar, a body and the native pieces around
 //! them.
 //!
-//! [`App::screen`](crate::app::App::screen) returns a [`Scaffold`]. The body
-//! is ordinary Rust-rendered content; everything else is native chrome that
-//! belongs to the host rather than to the widget tree: the app bar, the
-//! bottom navigation bar, a floating action button, a navigation drawer and
-//! a snackbar. Each of them reports back with one of the application's
-//! messages.
+//! A [`Scaffold`] is a widget. Placed at the root of a screen (the widget
+//! returned from [`Component::view`](crate::app::Component::view) or
+//! [`App::screen`](crate::app::App::screen)), its body is ordinary
+//! Rust-rendered content and everything else is native chrome that the
+//! platform draws around it: the app bar, the bottom navigation bar, a
+//! floating action button, a navigation drawer and a snackbar. Each of them
+//! reports back with one of the application's messages.
+//!
+//! The chrome is not laid out by the widget tree, so only the root of a
+//! screen can have it. A scaffold anywhere else shows just its body.
 //!
 //! The drawer and the snackbar are described by state, like a
 //! [`Dialog`](crate::presentation::Dialog): the scaffold contains them while
@@ -16,9 +20,9 @@
 
 use std::marker::PhantomData;
 
-use crate::message::Handler;
+use crate::message::{Handler, MessageMap};
 use crate::ui::Icon;
-use crate::widget::{RawWidget, Widget};
+use crate::widget::{RawWidget, Widget, WidgetKind};
 use crate::widgets::Column;
 
 pub use crate::navigation::{BottomNavItem, BottomNavigation};
@@ -93,17 +97,10 @@ impl<M> Scaffold<M> {
         self
     }
 
-    /// Splits the screen into what the widget tree renders and what the
-    /// native controller shows. The handlers inside are already erased.
-    pub(crate) fn erase(self) -> (RawWidget, Chrome) {
-        let chrome = Chrome {
-            app_bar: self.app_bar.map(AppBar::erase),
-            bottom_navigation: self.bottom_navigation.map(BottomNavigation::erase),
-            floating_action_button: self.floating_action_button.map(Fab::erase),
-            drawer: self.drawer.map(Drawer::erase),
-            snackbar: self.snackbar.map(Snackbar::erase),
-        };
-        (self.body.into_raw(), chrome)
+    /// Sets the content of the screen, so `view!` can give a scaffold its
+    /// body as a child. Same as [`Scaffold::body`].
+    pub fn child(self, body: impl Into<Widget<M>>) -> Self {
+        self.body(body)
     }
 }
 
@@ -113,21 +110,98 @@ impl<M> Default for Scaffold<M> {
     }
 }
 
-/// Content on its own is a screen with no chrome.
-impl<M> From<Widget<M>> for Scaffold<M> {
-    fn from(body: Widget<M>) -> Self {
-        Self::new().body(body)
+/// A scaffold is a widget whose only child is its body. The handlers inside
+/// are already erased.
+impl<M> From<Scaffold<M>> for Widget<M> {
+    fn from(scaffold: Scaffold<M>) -> Self {
+        let chrome = Chrome {
+            app_bar: scaffold.app_bar.map(AppBar::erase),
+            bottom_navigation: scaffold.bottom_navigation.map(BottomNavigation::erase),
+            floating_action_button: scaffold.floating_action_button.map(Fab::erase),
+            drawer: scaffold.drawer.map(Drawer::erase),
+            snackbar: scaffold.snackbar.map(Snackbar::erase),
+        };
+        let mut raw = RawWidget::container(WidgetKind::Scaffold(Box::new(chrome)));
+        raw.children.push(scaffold.body.into_raw());
+        Widget::from_raw(raw)
     }
 }
 
-/// The native chrome of a screen, with the message type erased.
+impl RawWidget {
+    /// The chrome of a scaffold, or `None` when this widget is not one.
+    ///
+    /// Only a scaffold at the root of a screen is shown with its chrome, so
+    /// this is how a test reads a screen's app bar, floating action button,
+    /// drawer or snackbar.
+    pub fn chrome(&self) -> Option<&Chrome> {
+        match &self.kind {
+            WidgetKind::Scaffold(chrome) => Some(chrome),
+            _ => None,
+        }
+    }
+}
+
+/// Splits the root of a screen into what the widget tree renders and what
+/// the native controller shows. A root that is not a scaffold is all body
+/// and has no chrome.
+pub(crate) fn split_screen(root: RawWidget) -> (RawWidget, Chrome) {
+    match root.kind {
+        WidgetKind::Scaffold(chrome) => {
+            let body = root
+                .children
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| RawWidget::container(WidgetKind::Column));
+            (body, *chrome)
+        }
+        _ => (root, Chrome::default()),
+    }
+}
+
+/// The native chrome of a screen, with the message type erased: what a
+/// [`Scaffold`] holds besides its body.
+///
+/// Read it from a screen with [`RawWidget::chrome`], for instance in a test:
+/// `app.screen("inbox").unwrap().chrome().unwrap().snackbar`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Chrome {
+pub struct Chrome {
+    /// The native bar at the top, if any.
     pub app_bar: Option<AppBar>,
+    /// The native bottom navigation bar, if any.
     pub bottom_navigation: Option<BottomNavigation>,
+    /// The floating action button, if any.
     pub floating_action_button: Option<Fab>,
+    /// The navigation drawer, if any.
     pub drawer: Option<Drawer>,
+    /// The snackbar being shown, if any.
     pub snackbar: Option<Snackbar>,
+}
+
+impl Chrome {
+    /// Re-wraps every message the chrome can send; see
+    /// [`Widget::map`](crate::widget::Widget::map).
+    pub(crate) fn map_messages(&mut self, wrap: &MessageMap) {
+        if let Some(app_bar) = &mut self.app_bar {
+            for action in &mut app_bar.actions {
+                action.on_tap.map(wrap);
+            }
+        }
+        if let Some(bar) = &mut self.bottom_navigation {
+            bar.on_select.map(wrap);
+        }
+        if let Some(fab) = &mut self.floating_action_button {
+            fab.on_click.map(wrap);
+        }
+        if let Some(drawer) = &mut self.drawer {
+            drawer.on_select.map(wrap);
+            drawer.on_open.map(wrap);
+            drawer.on_close.map(wrap);
+        }
+        if let Some(snackbar) = &mut self.snackbar {
+            snackbar.on_action.map(wrap);
+            snackbar.on_dismiss.map(wrap);
+        }
+    }
 }
 
 /// An action shown on the app bar.
@@ -514,12 +588,68 @@ mod tests {
         SnackbarGone,
     }
 
+    fn erase(scaffold: Scaffold<Msg>) -> (RawWidget, Chrome) {
+        split_screen(Widget::from(scaffold).into_raw())
+    }
+
     #[test]
     fn content_alone_is_a_screen_without_chrome() {
-        let scaffold: Scaffold<Msg> = Widget::from(Text::new("Hello")).into();
-        let (body, chrome) = scaffold.erase();
+        let (body, chrome) = split_screen(Widget::<Msg>::from(Text::new("Hello")).into_raw());
         assert_eq!(body, Widget::<Msg>::from(Text::new("Hello")).into_raw());
         assert_eq!(chrome, Chrome::default());
+    }
+
+    #[test]
+    fn a_scaffold_is_a_widget_whose_child_is_the_body() {
+        let widget: Widget<Msg> = Scaffold::new()
+            .app_bar(AppBar::new("Inbox"))
+            .child(Text::new("Body"))
+            .into();
+        assert_eq!(widget.children().len(), 1);
+        assert_eq!(
+            widget
+                .chrome()
+                .and_then(|c| c.app_bar.as_ref())
+                .map(|b| b.title.as_str()),
+            Some("Inbox")
+        );
+        let (body, chrome) = split_screen(widget.into_raw());
+        assert_eq!(body, Widget::<Msg>::from(Text::new("Body")).into_raw());
+        assert_eq!(chrome.app_bar.expect("app bar").title, "Inbox");
+    }
+
+    #[test]
+    fn mapping_a_scaffold_wraps_the_messages_of_its_chrome() {
+        #[derive(Debug, PartialEq)]
+        enum Parent {
+            Child(Msg),
+        }
+        let widget: Widget<Parent> = Widget::from(
+            Scaffold::new()
+                .app_bar(AppBar::new("Inbox").action("Edit", Msg::Edit))
+                .floating_action_button(Fab::new("Add").on_click(Msg::Add))
+                .drawer(Drawer::new([DrawerItem::new("Inbox")]).on_select(Msg::Go)),
+        )
+        .map(Parent::Child);
+        let (_, chrome) = split_screen(widget.into_raw());
+        let message = |message: Option<crate::message::Message>| {
+            *message
+                .expect("handler")
+                .downcast::<Parent>()
+                .expect("the parent's type")
+        };
+        let fab = chrome.floating_action_button.expect("fab");
+        assert_eq!(message(fab.on_click.message(())), Parent::Child(Msg::Add));
+        let app_bar = chrome.app_bar.expect("app bar");
+        assert_eq!(
+            message(app_bar.actions[0].on_tap.message(())),
+            Parent::Child(Msg::Edit)
+        );
+        let drawer = chrome.drawer.expect("drawer");
+        assert_eq!(
+            message(drawer.on_select.message(2)),
+            Parent::Child(Msg::Go(2))
+        );
     }
 
     #[test]
@@ -554,7 +684,7 @@ mod tests {
                     .action("Undo", Msg::Undo)
                     .on_dismiss(Msg::SnackbarGone),
             );
-        let (_, chrome) = scaffold.erase();
+        let (_, chrome) = erase(scaffold);
 
         let message = |message: Option<crate::message::Message>| {
             *message
@@ -586,7 +716,7 @@ mod tests {
     #[test]
     fn a_slot_accepts_an_option_so_state_can_decide() {
         let none: Option<Snackbar<Msg>> = None;
-        let (_, chrome) = Scaffold::<Msg>::new().snackbar(none).erase();
+        let (_, chrome) = erase(Scaffold::<Msg>::new().snackbar(none));
         assert!(chrome.snackbar.is_none());
     }
 }

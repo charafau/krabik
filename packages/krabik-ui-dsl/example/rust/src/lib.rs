@@ -489,7 +489,7 @@ impl App for ShowcaseApp {
         Some(Navigation::new(routes).on_back(Msg::Back))
     }
 
-    fn screen(&self, key: &str) -> Option<Scaffold<Msg>> {
+    fn screen(&self, key: &str) -> Option<Widget<Msg>> {
         let body = pages::screen(self, key)?;
         let mut app_bar = AppBar::new(pages::title(key));
         if key == "toolbar" {
@@ -506,11 +506,14 @@ impl App for ShowcaseApp {
                 .menu_item("Help", Msg::Toolbar("Help"));
         }
         let scaffold = Scaffold::new().app_bar(app_bar).body(body);
-        Some(match key {
-            "bottom-navigation" => scaffold.bottom_navigation(pages::bottom_navigation(self)),
-            "scaffold" => pages::scaffold_chrome(self, scaffold),
-            _ => scaffold,
-        })
+        Some(
+            match key {
+                "bottom-navigation" => scaffold.bottom_navigation(pages::bottom_navigation(self)),
+                "scaffold" => pages::scaffold_chrome(self, scaffold),
+                _ => scaffold,
+            }
+            .into(),
+        )
     }
 
     fn dialog(&self) -> Option<Dialog<Msg>> {
@@ -563,6 +566,15 @@ mod tests {
         ShowcaseApp::new()
     }
 
+    /// The native chrome of a screen: the scaffold at its root.
+    fn chrome(app: &ShowcaseApp, key: &str) -> krabik_ui_dsl::scaffold::Chrome {
+        app.screen(key)
+            .expect("screen")
+            .chrome()
+            .cloned()
+            .expect("a scaffold")
+    }
+
     #[test]
     fn starts_on_the_widget_catalog() {
         let app = app();
@@ -610,13 +622,8 @@ mod tests {
     fn the_bottom_navigation_screen_declares_its_bar() {
         let mut app = app();
         app.update(Msg::Open("bottom-navigation"));
-        assert!(
-            app.screen("home")
-                .expect("home")
-                .bottom_navigation
-                .is_none()
-        );
-        let screen = app.screen("bottom-navigation").expect("screen");
+        assert!(chrome(&app, "home").bottom_navigation.is_none());
+        let screen = chrome(&app, "bottom-navigation");
         let bar = screen.bottom_navigation.as_ref().expect("bar");
         assert_eq!(bar.items.len(), 3);
         assert!(bar.on_select.is_set());
@@ -845,10 +852,7 @@ mod tests {
     fn toolbar_screen_exposes_native_actions() {
         let mut app = app();
         app.stack = vec!["home", "toolbar"];
-        let toolbar = app
-            .screen("toolbar")
-            .and_then(|screen| screen.app_bar)
-            .expect("app bar");
+        let toolbar = chrome(&app, "toolbar").app_bar.expect("app bar");
         assert_eq!(toolbar.title, "Toolbar");
         assert_eq!(
             toolbar.subtitle.as_deref(),
@@ -936,31 +940,31 @@ mod tests {
     fn the_scaffold_page_adds_items_and_undoes_them_from_the_snackbar() {
         let mut app = app();
         app.update(Msg::Open("scaffold"));
-        let screen = app.screen("scaffold").expect("screen");
+        let screen = chrome(&app, "scaffold");
         assert!(screen.floating_action_button.is_some());
         assert!(screen.snackbar.is_none());
 
         app.update(Msg::FabAdd);
         app.update(Msg::FabAdd);
-        let snackbar = app.screen("scaffold").unwrap().snackbar.expect("snackbar");
+        let snackbar = chrome(&app, "scaffold").snackbar.expect("snackbar");
         assert_eq!(snackbar.message, "Added item 2");
 
         app.update(Msg::FabUndo);
         assert_eq!(app.scaffold_items, 1);
-        assert!(app.screen("scaffold").unwrap().snackbar.is_none());
+        assert!(chrome(&app, "scaffold").snackbar.is_none());
 
         // A snackbar that times out keeps the item.
         app.update(Msg::FabAdd);
         app.update(Msg::SnackbarGone);
         assert_eq!(app.scaffold_items, 2);
-        assert!(app.screen("scaffold").unwrap().snackbar.is_none());
+        assert!(chrome(&app, "scaffold").snackbar.is_none());
     }
 
     #[test]
     fn the_drawer_follows_state_and_picks_a_section() {
         let mut app = app();
         app.update(Msg::Open("scaffold"));
-        let drawer = |app: &ShowcaseApp| app.screen("scaffold").unwrap().drawer.expect("drawer");
+        let drawer = |app: &ShowcaseApp| chrome(app, "scaffold").drawer.expect("drawer");
         assert!(!drawer(&app).open);
 
         app.update(Msg::Drawer(true));
@@ -970,6 +974,6 @@ mod tests {
         assert_eq!(drawer(&app).selected, Some(2));
         assert!(!drawer(&app).open);
         // Other screens have no drawer.
-        assert!(app.screen("home").unwrap().drawer.is_none());
+        assert!(chrome(&app, "home").drawer.is_none());
     }
 }

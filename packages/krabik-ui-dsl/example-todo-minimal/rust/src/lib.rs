@@ -186,40 +186,44 @@ impl Component for MinimalTodoApp {
         let rows = self.visible_rows();
         let done = self.todos.iter().filter(|todo| todo.done).count();
 
+        // A native app bar around the content: the scaffold is the root of
+        // the view, and its child is the body.
         view! {
-            Column(
-                padding: 24,
-                spacing: 12,
-                width_percent: 1.0,
-                height_percent: 1.0,
-                align_items: Align::Start,
-            ) {
-                caption(&self.summary())
-                Row(width_percent: 1.0, spacing: 8, align_items: Align::Center) {
-                    TextField(
-                        self.draft.clone(),
-                        placeholder: "What needs doing?",
-                        on_change: Msg::Draft,
-                        on_submit: Msg::Add,
-                        grow: 1.0,
+            Scaffold(app_bar: AppBar::new("Todo")) {
+                Column(
+                    padding: 24,
+                    spacing: 12,
+                    width_percent: 1.0,
+                    height_percent: 1.0,
+                    align_items: Align::Start,
+                ) {
+                    caption(&self.summary())
+                    Row(width_percent: 1.0, spacing: 8, align_items: Align::Center) {
+                        TextField(
+                            self.draft.clone(),
+                            placeholder: "What needs doing?",
+                            on_change: Msg::Draft,
+                            on_submit: Msg::Add,
+                            grow: 1.0,
+                        )
+                        Button("Add", on_click: Msg::Add)
+                    }
+                    Row(width_percent: 1.0, align_items: Align::Center) {
+                        Spacer
+                        Button("Clear completed", on_click: Msg::ClearCompleted, enabled: done > 0)
+                    }
+                    if rows.is_empty() {
+                        caption("Nothing here yet.")
+                    }
+                    List(
+                        rows,
+                        item_height: ROW_HEIGHT,
+                        buffer: 2,
+                        key: |row| row.id.to_string(),
+                        row: todo_row,
+                        recycled,
                     )
-                    Button("Add", on_click: Msg::Add)
                 }
-                Row(width_percent: 1.0, align_items: Align::Center) {
-                    Spacer
-                    Button("Clear completed", on_click: Msg::ClearCompleted, enabled: done > 0)
-                }
-                if rows.is_empty() {
-                    caption("Nothing here yet.")
-                }
-                List(
-                    rows,
-                    item_height: ROW_HEIGHT,
-                    buffer: 2,
-                    key: |row| row.id.to_string(),
-                    row: todo_row,
-                    recycled,
-                )
             }
         }
     }
@@ -228,17 +232,7 @@ impl Component for MinimalTodoApp {
 // Lets a rebuilt library take over the running app during development.
 krabik_ui_dsl::hot_reload!(MinimalTodoApp);
 
-impl App for MinimalTodoApp {
-    /// One screen with a native app bar. Without a navigation stack the
-    /// chrome is described here and the body is the component's view.
-    fn scaffold(&self) -> Option<Scaffold<Msg>> {
-        Some(
-            Scaffold::new()
-                .app_bar(AppBar::new("Todo"))
-                .body(self.view()),
-        )
-    }
-}
+impl App for MinimalTodoApp {}
 
 fn todo_row(row: &TodoRow) -> Widget<Msg> {
     let id = row.id;

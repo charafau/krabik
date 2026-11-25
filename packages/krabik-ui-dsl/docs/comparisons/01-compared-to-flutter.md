@@ -696,8 +696,10 @@ it.
 ### Chrome
 
 A Flutter `Scaffold` is a widget that lays out other Flutter widgets (`AppBar`,
-`BottomNavigationBar`, `FloatingActionButton`). Here `Scaffold` is a *description of native
-chrome*: the app bar is a platform toolbar or navigation bar, dialogs are system alerts, the
+`BottomNavigationBar`, `FloatingActionButton`). Here `Scaffold` is a widget too, but only its body
+is laid out by the widget tree: the rest is a *description of native chrome*, which the session
+takes from the scaffold at the root of a screen. A `Scaffold` nested deeper shows only its body.
+The chrome is native: the app bar is a platform toolbar or navigation bar, dialogs are system alerts, the
 bottom sheet is the platform's sheet. The session keeps a copy of what it last sent and forwards
 only changes. You cannot put arbitrary widgets in an app bar the way you can in Flutter; you fill
 the slots the platform offers. More:

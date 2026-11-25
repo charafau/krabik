@@ -1,6 +1,7 @@
 //! The declarative UI description: [`RawWidget`] and the builder macros every
 //! widget uses for the shared layout and decoration methods.
 
+use crate::scaffold::Chrome;
 use crate::style::{FontWeight, Style};
 use crate::widgets::LeafWidget;
 use crate::widgets::{Axis, ContainerProps, ListProps, PagerProps, ScrollProps};
@@ -25,6 +26,10 @@ pub(crate) enum WidgetKind {
     Leaf(LeafWidget),
     Scroll(ScrollProps),
     List(ListProps),
+    /// A screen's body (the only child) and the native chrome around it.
+    /// The chrome only counts at the root of a screen; see
+    /// [`crate::scaffold`].
+    Scaffold(Box<Chrome>),
 }
 
 impl WidgetKind {
@@ -53,6 +58,7 @@ impl WidgetKind {
             },
             Self::List(props) if props.refresh.is_enabled() => 23,
             Self::List(_) => 11,
+            Self::Scaffold(_) => 27,
         }
     }
 }
@@ -197,6 +203,7 @@ impl RawWidget {
             WidgetKind::Container(props) => props.map_messages(wrap),
             WidgetKind::Scroll(props) => props.refresh.on_refresh.map(wrap),
             WidgetKind::List(props) => props.map_messages(wrap),
+            WidgetKind::Scaffold(chrome) => chrome.map_messages(wrap),
             WidgetKind::Column | WidgetKind::Row | WidgetKind::Spacer | WidgetKind::Stack => {}
         }
         for child in &mut self.children {
@@ -531,7 +538,8 @@ impl RawWidget {
             | WidgetKind::Container(_)
             | WidgetKind::Pager(_)
             | WidgetKind::Scroll(_)
-            | WidgetKind::List(_) => None,
+            | WidgetKind::List(_)
+            | WidgetKind::Scaffold(_) => None,
         }
     }
 

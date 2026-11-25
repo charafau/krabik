@@ -133,10 +133,12 @@ the session has that one control updated from the state regardless (`Runtime::re
 update functions compare against the live native value, so this costs nothing when the
 application did accept it.
 
-**Why chrome is not in the widget tree.** The app bar, tab bar, alert, sheet, floating button,
-drawer and snackbar are placed, sized and animated by the platform. They are described on the
-`Scaffold` (or by `dialog()` / `sheet()`), not as children of a `Column`, because Taffy has
-nothing to say about them.
+**Why chrome is not laid out by the widget tree.** The app bar, tab bar, alert, sheet, floating
+button, drawer and snackbar are placed, sized and animated by the platform. They are described on
+the `Scaffold` (or by `dialog()` / `sheet()`), not as children of a `Column`, because Taffy has
+nothing to say about them. `Scaffold` is still a widget, so a screen is always just a widget and a
+child component can return one; but only the scaffold at the *root* of a screen gives chrome. The
+session splits it off there, and a scaffold deeper in a tree stands for its body.
 
 ## 7. Always re-run `view`, and make that cheap
 

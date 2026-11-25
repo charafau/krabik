@@ -13,7 +13,7 @@ use crate::navigation::{Route, ScreenTransition};
 use crate::plugin::native::Invoke;
 use crate::plugin::transport;
 use crate::presentation::Dialog;
-use crate::scaffold::{Chrome, Snackbar};
+use crate::scaffold::{Chrome, Snackbar, split_screen};
 use crate::style::{Appearance, ColorScheme};
 
 use super::{Actions, ChromeEvent, Controller, Host, HostKind, NodeEvent, Platform};
@@ -381,11 +381,8 @@ impl<P: Platform> Session<P> {
             let element = match host.kind() {
                 // A navigation app shows its root as the first screen.
                 HostKind::Main if has_navigation => None,
-                HostKind::Main => Some(match self.app.scaffold() {
-                    Some((body, _)) => body,
-                    None => self.app.view(),
-                }),
-                HostKind::Screen(key) => self.app.screen(key).map(|(body, _)| body),
+                HostKind::Main => Some(split_screen(self.app.view()).0),
+                HostKind::Screen(key) => self.app.screen(key).map(|root| split_screen(root).0),
                 HostKind::Sheet => self.app.sheet().map(|sheet| sheet.into_content()),
             };
             if let Some(element) = element {
@@ -463,14 +460,15 @@ impl<P: Platform> Session<P> {
     }
 
     /// The chrome of the screen on top of the stack, read from the
-    /// application's current state. Without navigation it is the chrome of
-    /// the application's own scaffold, if it has one.
+    /// application's current state: the chrome of the scaffold at the root
+    /// of that screen, if it has one. Without navigation the screen is the
+    /// application's own view.
     fn top_chrome(&self) -> Chrome {
         let screen = match self.app.navigation() {
             Some(routes) => routes.last().and_then(|route| self.app.screen(&route.key)),
-            None => self.app.scaffold(),
+            None => Some(self.app.view()),
         };
-        screen.map(|(_, chrome)| chrome).unwrap_or_default()
+        screen.map(|root| split_screen(root).1).unwrap_or_default()
     }
 
     /// Mirrors the top screen's chrome and snackbar.
@@ -1318,7 +1316,7 @@ mod tests {
             })
         }
 
-        fn screen(&self, key: &str) -> Option<Scaffold<Msg>> {
+        fn screen(&self, key: &str) -> Option<Widget<Msg>> {
             let state = self.state();
             let top = state.stack.last() == Some(&key);
             let mut app_bar = AppBar::new(key.to_uppercase());
@@ -1357,7 +1355,8 @@ mod tests {
                             .id(state.snackbar_id)
                             .action("Undo", Msg::Undo)
                             .on_dismiss(Msg::SnackbarGone)
-                    })),
+                    }))
+                    .into(),
             )
         }
 
@@ -1918,7 +1917,11 @@ mod tests {
         type Msg = Msg;
 
         fn view(&self) -> Widget<Msg> {
-            Text::new("unused").into()
+            Scaffold::new()
+                .app_bar(AppBar::new("Notes"))
+                .body(Text::new("body"))
+                .floating_action_button(Fab::new("Add").on_click(Msg::Fab))
+                .into()
         }
 
         fn update(&mut self, _msg: Msg) -> Command<Msg> {
@@ -1926,16 +1929,7 @@ mod tests {
         }
     }
 
-    impl App for Single {
-        fn scaffold(&self) -> Option<Scaffold<Msg>> {
-            Some(
-                Scaffold::new()
-                    .app_bar(AppBar::new("Notes"))
-                    .body(Text::new("body"))
-                    .floating_action_button(Fab::new("Add").on_click(Msg::Fab)),
-            )
-        }
-    }
+    impl App for Single {}
 
     #[test]
     fn an_application_without_navigation_can_have_chrome() {

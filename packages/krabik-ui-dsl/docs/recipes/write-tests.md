@@ -74,7 +74,8 @@ What you can call directly, because they are ordinary trait methods on your own 
 - `app.update(msg)` from `Component`.
 - `app.view()` from `Component`, which returns a `Widget<Msg>`.
 - `app.navigation()`, `app.screen(key)`, `app.dialog()`, `app.sheet()`, `app.back()` from `App`.
-  `screen` returns the typed `Scaffold<Msg>`, so chrome is testable as data:
+  `screen` returns a `Widget<Msg>`; when its root is a `Scaffold`, `chrome()` returns the
+  native chrome as data:
 
 ```rust,ignore
 // example/rust/src/lib.rs
@@ -83,7 +84,8 @@ What you can call directly, because they are ordinary trait methods on your own 
         let mut app = app();
         app.update(Msg::Open("bottom-navigation"));
         // ...
-        let screen = app.screen("bottom-navigation").expect("screen");
+        // `chrome` is `app.screen(key).expect("screen").chrome().cloned().expect("a scaffold")`.
+        let screen = chrome(&app, "bottom-navigation");
         let bar = screen.bottom_navigation.as_ref().expect("bar");
         assert_eq!(bar.items.len(), 3);
         assert!(bar.on_select.is_set());

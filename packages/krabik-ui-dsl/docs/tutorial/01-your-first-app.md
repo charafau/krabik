@@ -229,12 +229,12 @@ are not required by the framework, but tests want them.
 ## `App` and `set_app_factory`
 
 `Component` describes a piece of UI. `App` marks the one component at the root and adds the hooks
-for native chrome around it:
+for native navigation, dialogs and sheets around it:
 
 ```rust,ignore
 pub trait App: Component + Send + 'static {
     fn navigation(&self) -> Option<Navigation<Self::Msg>> { None }
-    fn screen(&self, _key: &str) -> Option<Scaffold<Self::Msg>> { None }
+    fn screen(&self, _key: &str) -> Option<Widget<Self::Msg>> { None }
     fn dialog(&self) -> Option<Dialog<Self::Msg>> { None }
     fn sheet(&self) -> Option<BottomSheet<Self::Msg>> { None }
     fn back(&self) -> Option<Self::Msg> { None }

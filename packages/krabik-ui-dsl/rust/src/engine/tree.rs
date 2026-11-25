@@ -473,6 +473,14 @@ fn root_style() -> Style {
 }
 
 fn build_node(element: &RawWidget, parent: NodeId, index: usize, cx: &mut BuildContext) -> UiNode {
+    // The session takes the scaffold off the root of a screen. One anywhere
+    // else has no chrome to show, so it stands for its body.
+    if let WidgetKind::Scaffold(_) = &element.kind {
+        report_inner_scaffold();
+        if let Some(body) = element.children.first() {
+            return build_node(body, parent, index, cx);
+        }
+    }
     let id = node_id(parent, index, element.key(), element.kind.tag());
 
     // A disabled container disables everything in it. Most containers have
@@ -507,6 +515,9 @@ fn build_node_in(element: &RawWidget, id: NodeId, cx: &mut BuildContext) -> UiNo
         WidgetKind::Leaf(widget) => NodeKind::Leaf(widget.clone()),
         WidgetKind::Scroll(props) => NodeKind::Scroll(props.clone()),
         WidgetKind::List(_) => unreachable!("lists are expanded before the node kind match"),
+        // An empty scaffold (no body) only; one with a body is replaced by
+        // it in `build_node`.
+        WidgetKind::Scaffold(_) => NodeKind::Column,
     };
 
     let children = build_children(element, id, cx);
@@ -528,6 +539,17 @@ fn build_children(element: &RawWidget, parent: NodeId, cx: &mut BuildContext) ->
         .collect();
     check_unique_siblings(&children, parent);
     children
+}
+
+/// Reports, once, a scaffold that is not the root of a screen.
+fn report_inner_scaffold() {
+    static REPORTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !REPORTED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        crate::log::error(
+            "a Scaffold is only used at the root of a screen; this one shows its body and its \
+             chrome is ignored",
+        );
+    }
 }
 
 /// Reports two siblings that ended up with the same identifier.
@@ -996,6 +1018,20 @@ mod tests {
             .child(Text::new("Hello"))
             .child(Button::new("Click").on_click(()))
             .into()
+    }
+
+    #[test]
+    fn a_scaffold_inside_a_tree_stands_for_its_body() {
+        use crate::scaffold::{AppBar, Scaffold};
+        let nested: Widget = Column::new()
+            .child(
+                Scaffold::new()
+                    .app_bar(AppBar::new("Ignored"))
+                    .body(sample()),
+            )
+            .into();
+        let plain: Widget = Column::new().child(sample()).into();
+        assert_eq!(build(&nested), build(&plain));
     }
 
     #[test]
