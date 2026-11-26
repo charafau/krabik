@@ -347,6 +347,22 @@ fn create_with_dsl_creates_an_app_crate_that_uses_the_framework() {
     );
     assert!(lib.contains("hot_reload!(Counter)"), "{lib}");
 
+    // the framework's guide for coding agents, with links into the checkout
+    let agents = fs::read_to_string(project.join("AGENTS.md")).unwrap();
+    assert!(
+        agents.contains("`my-app` is a krabik-ui-dsl app"),
+        "{agents}"
+    );
+    assert!(
+        agents.contains(&format!(
+            "[the tutorial]({}/docs/tutorial/README.md)",
+            dsl.display()
+        )),
+        "{agents}"
+    );
+    let claude = fs::read_to_string(project.join("CLAUDE.md")).unwrap();
+    assert_eq!(claude, "@AGENTS.md\n");
+
     // nothing of the UniFFI template is created
     assert!(!project.join("rust/uniffi-bindgen").exists());
     assert!(!project.join("rust/uniffi-bindgen-swift").exists());

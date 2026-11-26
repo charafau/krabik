@@ -13,6 +13,7 @@ part that matches what you want to do.
 | Change the framework: add a widget, add chrome, test, debug | [Part 4: Recipes](recipes/README.md) |
 | Map it onto Flutter or React Native: which tree is which, what replaces `setState` | [Part 5: Comparisons](comparisons/README.md) |
 | Look up a widget: its options, events, native views and an example | [Part 6: Widget reference](reference/README.md) |
+| Brief a coding agent (LLM) that writes an app | [A guide for coding agents](for-agents.md) |
 
 ## Suggested reading order
 

@@ -109,7 +109,85 @@ pub fn create_dsl_project(
         write(&root.join(path), content)?;
     }
     create_ios(name, package_prefix, root, dsl)?;
+    create_agent_guide(name, package_prefix, root, dsl)?;
     Ok(())
+}
+
+/// The framework's guide for coding agents, relative to the krabik-ui-dsl
+/// directory.
+const AGENT_GUIDE: &str = "docs/for-agents.md";
+
+/// Writes `AGENTS.md`, which coding agents read before changing the project,
+/// and a `CLAUDE.md` that includes it for Claude Code.
+///
+/// The guide is read from the checkout like the Android boilerplate, so it
+/// matches the framework the project uses. It is optional: an older checkout
+/// without it still gets the project-specific part.
+fn create_agent_guide(
+    name: &ProjectName,
+    package_prefix: &str,
+    root: &Path,
+    dsl: &str,
+) -> Result<()> {
+    let guide = fs::read_to_string(Path::new(dsl).join(AGENT_GUIDE)).ok();
+    write(
+        &root.join("AGENTS.md"),
+        &agents_md(name, package_prefix, dsl, guide.as_deref()),
+    )?;
+    write(&root.join("CLAUDE.md"), "@AGENTS.md\n")
+}
+
+/// The project's `AGENTS.md`: what is specific to this project, followed by
+/// the framework's `guide` with its links made absolute, because the docs
+/// stay in the checkout.
+fn agents_md(name: &ProjectName, package_prefix: &str, dsl: &str, guide: Option<&str>) -> String {
+    let install = install_function(name);
+    let jni_install = format!(
+        "{}_AppBridge_install",
+        name.jni_symbol_prefix(package_prefix)
+    );
+    let package = name.package_name();
+
+    let mut text = format!(
+        r#"# AGENTS.md
+
+`{package}` is a krabik-ui-dsl app: the UI is written in Rust and drawn with
+native Android and iOS widgets.
+
+- `rust/`: the app crate, where all app code goes (`rust/src/lib.rs`).
+- `android/`, `ios/`: thin platform shells. Leave them alone unless a task is
+  about the platform project itself.
+- The framework is the local checkout at `{dsl}`; its documentation is in
+  `{dsl}/docs`.
+
+Keep the entry points in `rust/src/lib.rs` under these names, the shells call
+them: `{install}` (iOS), `{jni_install}` (Android), and the
+`krabik_ui_dsl::hot_reload!` line.
+
+## Commands
+
+```sh
+krabik run                    # build, install and start on Android
+krabik run --platform ios     # the same on the iOS simulator
+krabik watch                  # hot reload, keeps state (add --platform ios)
+krabik plugin sync            # after changing plugin dependencies
+cargo test --manifest-path rust/Cargo.toml
+cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+```
+"#
+    );
+
+    if let Some(guide) = guide {
+        let docs = format!("]({dsl}/docs/");
+        let checkout = format!("]({dsl}/");
+        text.push('\n');
+        text.push_str(&guide.replace("](./", &docs).replace("](../", &checkout));
+    } else {
+        text.push_str(&format!(
+            "\nHow to write the app: `{dsl}/docs/tutorial/README.md` and the widget reference in `{dsl}/docs/reference`.\n"
+        ));
+    }
+    text
 }
 
 /// Writes a file, creating the directories above it.
@@ -653,6 +731,43 @@ mod tests {
         assert!(lib.contains("krabik_ui_dsl::hot_reload!(Counter);"));
         // the braces of the template are not left doubled
         assert!(!lib.contains("{{"), "{lib}");
+    }
+
+    #[test]
+    fn test_agents_md_names_the_project_and_makes_the_guide_links_absolute() {
+        let name = ProjectName::parse("my-app").unwrap();
+        let guide = "# Guide\n\n[tutorial](./tutorial/README.md), [gaps](../MISSING.md)\n";
+        let text = agents_md(&name, "com.example", DSL, Some(guide));
+
+        assert!(text.contains("`my-app` is a krabik-ui-dsl app"), "{text}");
+        assert!(text.contains("`my_app_install`"), "{text}");
+        assert!(
+            text.contains("`Java_com_example_my_1app_AppBridge_install`"),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "[tutorial](/work/krabik/packages/krabik-ui-dsl/docs/tutorial/README.md)"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("[gaps](/work/krabik/packages/krabik-ui-dsl/MISSING.md)"),
+            "{text}"
+        );
+        assert!(!text.contains("{{"), "{text}");
+    }
+
+    #[test]
+    fn test_agents_md_without_a_guide_points_to_the_docs() {
+        let name = ProjectName::parse("my-app").unwrap();
+        let text = agents_md(&name, "com.example", DSL, None);
+
+        assert!(text.contains("`my-app` is a krabik-ui-dsl app"), "{text}");
+        assert!(
+            text.contains("/work/krabik/packages/krabik-ui-dsl/docs/tutorial/README.md"),
+            "{text}"
+        );
     }
 
     #[test]

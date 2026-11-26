@@ -56,6 +56,10 @@ a complete Android widget browser and the integration reference.
 
 ## Development
 
+Coding agents: see [AGENTS.md](AGENTS.md). Agents writing a krabik-ui-dsl app
+should read [its guide](packages/krabik-ui-dsl/docs/for-agents.md), which
+`krabik create --with-dsl` also copies into new projects.
+
 ```sh
 cargo check --workspace
 cargo test --workspace

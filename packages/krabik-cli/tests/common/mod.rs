@@ -67,6 +67,10 @@ pub fn fake_dsl(parent: &Path) -> PathBuf {
         ("shared/android/rust.gradle.kts", "// builds ../rust\n"),
         ("shared/ios/KrabikIOS.h", "// the C interface\n"),
         ("shared/build-rust-ios.sh", "#!/bin/sh\n"),
+        (
+            "docs/for-agents.md",
+            "# Guide\n\nRead [the tutorial](./tutorial/README.md).\n",
+        ),
         ("example-todo-minimal/android/gradlew.bat", "@rem gradle\n"),
         (
             "example-todo-minimal/android/gradle/libs.versions.toml",
