@@ -137,7 +137,7 @@ registered; call set_app_factory before creating a root view".
 
 The native code cannot call `NotesApp::install()` directly; it can only call functions with a C
 or JNI signature. So the crate exports one of each. They are at the bottom of
-`notes/rust/src/lib.rs`, before the tests (with `Counter` in place of `NotesApp` until you
+`notes/rust/src/lib.rs`, before the tests (with `SampleApp` in place of `NotesApp` until you
 renamed it in chapter 2):
 
 ```rust,ignore

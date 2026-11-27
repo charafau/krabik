@@ -2,7 +2,7 @@
 
 This chapter covers how things are placed on screen and which widgets exist. Layout in krabik is
 flexbox, computed by Taffy, and once you have the mental model the handful of layout methods
-explain themselves. By the end the counter from chapter 1 is replaced by the first version of the
+explain themselves. By the end the sample screen from chapter 1 is replaced by the first version of the
 Notes app: a title, a text field, an Add button and the notes below.
 
 ## The mental model: everything is a flex container
@@ -588,10 +588,11 @@ leave out `on_change`, the field cannot be edited in any lasting way.
 
 ## Starting the Notes app
 
-Replace the counter with the first version of Notes. The state is the list of notes and the text
-being typed. In a project made by `krabik create`, keep the lines below `impl App` and change
-`Counter` to `NotesApp` in them: `impl Default`, `krabik_ui_dsl::hot_reload!(NotesApp);` and the
-two install functions.
+Replace the sample screen with the first version of Notes. The state is the list of notes and the
+text being typed. Notes starts as a single file: delete `rust/src/sample/` and the `mod sample;`
+line, and write the app in `lib.rs`. In a project made by `krabik create`, keep the lines below
+`impl App` and change `SampleApp` to `NotesApp` in them: `impl Default`,
+`krabik_ui_dsl::hot_reload!(NotesApp);` and the two install functions.
 
 ```rust,ignore
 pub struct NotesApp {
@@ -794,7 +795,7 @@ impl Component for NotesApp {
 impl App for NotesApp {}
 ```
 
-And the tests, replacing the counter's:
+And the tests, at the end of `lib.rs` (the sample's tests went with `sample/`):
 
 ```rust,ignore
 #[cfg(test)]

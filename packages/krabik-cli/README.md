@@ -269,7 +269,9 @@ The `--package` prefix must be dot-separated valid Java identifiers, for example
 ```text
 my-app/
 ├── rust/                          # The app: a Rust library (cdylib + staticlib)
-│   ├── src/lib.rs                 # A counter in a Scaffold, `hot_reload!`, the two install functions
+│   ├── src/lib.rs                 # `SampleApp`: wires state and view, `hot_reload!`, the two install functions
+│   ├── src/sample/state.rs        # `SampleState`, the `SampleMsg` messages and `update`: no widgets
+│   ├── src/sample/view.rs         # `SampleView`: the Scaffold and its body, reads the state
 │   ├── src/theme.rs               # The app's light and dark palettes
 │   └── Cargo.toml                 # Depends on krabik-ui-dsl by absolute path
 ├── android/                       # Gradle app shell
@@ -286,8 +288,9 @@ my-app/
 └── rust-toolchain.toml            # Toolchain and required Rust targets
 ```
 
-The app is a counter written with krabik-ui-dsl, in a `Scaffold` whose app bar
-is titled with the project name. Gradle and Xcode build the
+The app is one sample screen written with krabik-ui-dsl: a number and two
+buttons in a `Scaffold` whose app bar is titled with the project name. Its state
+and its view are in separate files, the pattern to follow for new screens. Gradle and Xcode build the
 Rust library as part of their own build, so there is no `jniLibs` directory and
 no generated bindings. The Xcode project is generated and ignored by git. The
 Gradle wrapper, the manifest and the resources are copied from

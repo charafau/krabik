@@ -1,7 +1,7 @@
 # 1. Your first app
 
 This chapter explains what the framework is and builds the smallest possible app with it: a
-counter. You will meet the `Component` trait (state, messages, `update`, `view`), the `App` trait
+number and two buttons, with its state and its view in separate files. You will meet the `Component` trait (state, messages, `update`, `view`), the `App` trait
 and `set_app_factory`, and you will test the app on your own machine with no phone or emulator.
 At the end you will understand the loop every krabik app runs in, which the rest of the tutorial
 builds on.
@@ -85,25 +85,40 @@ that ends up on the phone contains both your app and the framework. The path is 
 location of the krabik checkout on your machine, because the framework is not published anywhere
 yet. `jni` and the `hot-reload` feature are explained in chapter 10; neither matters before.
 
-`notes/rust/src/lib.rs` already contains a small app, a counter. The rest of this chapter explains
-it. Below the counter the file has a few lines this chapter does not cover: `impl Default`, a
-`hot_reload!` line and two install functions. Leave them where they are; chapter 10 explains
-them.
+`notes/rust/src` already contains a small app: one sample screen with a number and two buttons.
+It is split over three files, and the rest of this chapter explains them:
+
+```text
+rust/src/
+  lib.rs              SampleApp: connects the state to the view, plus the entry points
+  theme.rs            the app's colors and type scale (chapter 7)
+  sample/
+    mod.rs            names the two files below
+    state.rs          SampleState, the SampleMsg messages and update: no widgets
+    view.rs           SampleView: draws the state, changes nothing
+```
+
+`lib.rs` also has a few lines this chapter does not cover: `impl Default`, a `hot_reload!` line and
+two install functions. Leave them where they are; chapter 10 explains them.
 
 > **Without the CLI.** A crate is all the first nine chapters need. `mkdir -p notes/rust/src`
 > inside `packages/krabik-ui-dsl`, a `Cargo.toml` like the one above with
-> `krabik-ui-dsl = { path = "../../rust" }` as its only dependency, and the counter below as
-> `src/lib.rs` work just as well. `example-todo-minimal/rust/Cargo.toml` is such a file.
+> `krabik-ui-dsl = { path = "../../rust" }` as its only dependency, and the complete code at the
+> end of this chapter as `src/lib.rs` work just as well. `example-todo-minimal/rust/Cargo.toml` is such a file.
 
 ## A component: state, messages, update, view
 
 Everything in a krabik app is a *component*. A component has four parts:
 
-1. **State**: a plain Rust struct. Here it is one number.
-2. **A message type**: an enum that lists everything that can happen to the component. Here:
-   the user pressed "+1", or the user pressed "Reset".
+1. **State**: a plain Rust struct. Here it is `SampleState`, one number.
+2. **A message type**: an enum that lists everything that can happen to the component. Here
+   `SampleMsg`: the user pressed "+1", or the user pressed "Reset".
 3. **`update`**: takes one message and changes the state.
-4. **`view`**: looks at the state and returns a description of the UI.
+4. **`view`**: looks at the state and returns a description of the UI. Here `SampleView`.
+
+The generated app keeps the first three in `sample/state.rs` and the fourth in `sample/view.rs`, so
+the logic never touches widgets and the view never changes data. `SampleApp` in `lib.rs` is the
+component the framework sees; it only passes messages to the state and the state to the view.
 
 The trait is short enough to quote whole:
 
@@ -131,37 +146,102 @@ connects the two.
 request. Nothing in the first ten chapters needs one, so every `update` you will see ends with
 `Command::none()`. Chapter 11 explains what else it can return.
 
-Here is the counter, as it stands in `notes/rust/src/lib.rs` (the generated file also starts with
-`mod theme;`, which brings in the app's theme from `rust/src/theme.rs`, and imports two `jni`
-types for the install functions):
+The state comes first, `notes/rust/src/sample/state.rs`:
 
-```rust
-# mod theme {
-#     use krabik_ui_dsl::ui::{Palette, Typography};
-#     pub const LIGHT: Palette = Palette { primary: 0xFF63_66F1, ..Palette::LIGHT };
-#     pub const DARK: Palette = Palette { primary: 0xFF4F_52DD, ..Palette::DARK };
-#     pub const TYPOGRAPHY: Typography = Typography::MATERIAL;
-# }
-use krabik_ui_dsl::app::{App, Component, set_app_factory};
+```rust,ignore
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
-use krabik_ui_dsl::ui::{Button, Color, Column, Text, TextRole, Theme, ThemeMode, Widget};
 
-/// Everything the user can do in the app.
+/// Everything the user can do on the sample screen.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Msg {
+pub enum SampleMsg {
     Increment,
     Reset,
 }
 
-/// The state of the app.
-pub struct Counter {
+/// The data the sample screen shows.
+#[derive(Debug, Default)]
+pub struct SampleState {
     count: i64,
 }
 
-impl Counter {
+impl SampleState {
     pub fn new() -> Self {
-        Self { count: 0 }
+        Self::default()
+    }
+
+    /// The number the screen shows.
+    pub fn count(&self) -> i64 {
+        self.count
+    }
+
+    pub fn update(&mut self, msg: SampleMsg) -> Command<SampleMsg> {
+        match msg {
+            SampleMsg::Increment => self.count += 1,
+            SampleMsg::Reset => self.count = 0,
+        }
+        Command::none()
+    }
+}
+```
+
+Nothing here imports a widget. `count` is private, so only `update` changes it; the view reads it
+through `count()`.
+
+The view, `notes/rust/src/sample/view.rs`:
+
+```rust,ignore
+use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
+use krabik_ui_dsl::ui::{Button, Color, Column, Text, TextRole, Widget};
+
+use super::{SampleMsg, SampleState};
+
+/// The sample screen's UI.
+pub struct SampleView;
+
+impl SampleView {
+    pub fn render(state: &SampleState) -> Widget<SampleMsg> {
+        Scaffold::new()
+            .app_bar(AppBar::new("notes"))
+            .body(
+                Column::new()
+                    .padding(24)
+                    .spacing(12)
+                    .child(
+                        Text::new(format!("Count: {}", state.count()))
+                            .style(TextRole::HeadlineMedium)
+                            .color(Color::PRIMARY),
+                    )
+                    .child(Button::filled("+1").on_click(SampleMsg::Increment))
+                    .child(Button::outlined("Reset").on_click(SampleMsg::Reset)),
+            )
+            .into()
+    }
+}
+```
+
+`render` takes `&SampleState`: like `view` it can only describe, never change.
+
+And `notes/rust/src/lib.rs`, which joins them (the generated file also imports two `jni` types for
+the install functions):
+
+```rust,ignore
+mod sample;
+mod theme;
+
+use krabik_ui_dsl::app::{App, Component, set_app_factory};
+use krabik_ui_dsl::command::Command;
+use krabik_ui_dsl::ui::{Theme, ThemeMode, Widget};
+use sample::{SampleMsg, SampleState, SampleView};
+
+/// The app: it owns the state and hands messages and rendering to the
+/// sample screen.
+pub struct SampleApp {
+    state: SampleState,
+}
+
+impl SampleApp {
+    pub fn new() -> Self {
+        Self { state: SampleState::new() }
     }
 
     /// Registers the app with the framework. The host calls this at startup.
@@ -170,37 +250,19 @@ impl Counter {
     }
 }
 
-impl Component for Counter {
-    type Msg = Msg;
+impl Component for SampleApp {
+    type Msg = SampleMsg;
 
-    fn update(&mut self, msg: Msg) -> Command<Msg> {
-        match msg {
-            Msg::Increment => self.count += 1,
-            Msg::Reset => self.count = 0,
-        }
-        Command::none()
+    fn update(&mut self, msg: SampleMsg) -> Command<SampleMsg> {
+        self.state.update(msg)
     }
 
-    fn view(&self) -> Widget<Msg> {
-        Scaffold::new()
-            .app_bar(AppBar::new("notes"))
-            .body(
-                Column::new()
-                    .padding(24)
-                    .spacing(12)
-                    .child(
-                        Text::new(format!("Count: {}", self.count))
-                            .style(TextRole::HeadlineMedium)
-                            .color(Color::PRIMARY),
-                    )
-                    .child(Button::filled("+1").on_click(Msg::Increment))
-                    .child(Button::outlined("Reset").on_click(Msg::Reset)),
-            )
-            .into()
+    fn view(&self) -> Widget<SampleMsg> {
+        SampleView::render(&self.state)
     }
 }
 
-impl App for Counter {
+impl App for SampleApp {
     fn theme(&self) -> Theme {
         Theme::new(theme::LIGHT, theme::DARK)
             .typography(theme::TYPOGRAPHY)
@@ -209,7 +271,11 @@ impl App for Counter {
 }
 ```
 
-Read `view` slowly, because every screen in this tutorial is written the same way.
+`mod sample;` brings in `sample/mod.rs`, which declares `state` and `view` and re-exports their
+types. `mod theme;` brings in the theme from `rust/src/theme.rs`. A bigger app adds one module like
+`sample` per screen; chapter 4 shows how a parent passes messages to child components.
+
+Read `SampleView::render` slowly, because every screen in this tutorial is written the same way.
 
 - `Scaffold::new()` is the screen. Its app bar is native: the platform draws the bar and its
   title, and the scaffold's `body` is the content under it. A scaffold has more slots (a floating
@@ -226,12 +292,13 @@ Read `view` slowly, because every screen in this tutorial is written the same wa
   filled and the outlined button, and the native app bar. The theme also carries the app's type
   scale, `TYPOGRAPHY`, which `TextRole`s refer to. Chapter 7 covers colors, the theme and
   typography.
-- `Button::filled("+1").on_click(Msg::Increment)` is the important line. The button does not get a
+- `Button::filled("+1").on_click(SampleMsg::Increment)` is the important line. The button does not get a
   callback. It gets a *value*: the message to send when it is pressed.
-- `.into()` converts the finished `Scaffold` into a `Widget<Msg>`, the type `view` returns.
+- `.into()` converts the finished `Scaffold` into a `Widget<SampleMsg>`, the type `render` and
+  `view` return.
 
 Every widget is a *builder*: a value you create with `new`, configure with chained methods, and
-hand to a parent with `child`. Nothing native exists yet when `view` returns. A `Widget` is a
+hand to a parent with `child`. Nothing native exists yet when `render` returns. A `Widget` is a
 plain description, cheap to build and to throw away.
 
 ### Why messages are values
@@ -278,8 +345,8 @@ pub trait App: Component + Send + 'static {
 
 (from `rust/src/app.rs`, doc comments removed)
 
-Every method has a default, so `impl App for Counter {}` would be a complete single-screen app;
-the counter only overrides `theme`. The other hooks are the subject of chapters 5 and 6. The `Send` bound means your state struct must be
+Every method has a default, so `impl App for SampleApp {}` would be a complete single-screen app;
+the sample only overrides `theme`. The other hooks are the subject of chapters 5 and 6. The `Send` bound means your state struct must be
 safe to move to another thread; a struct of plain data is.
 
 The framework cannot know your type, so you tell it how to create your app:
@@ -333,8 +400,9 @@ In words:
    frame for every node with Taffy, and creates the native views.
 3. The user taps "+1". The native button reports "the widget with this identifier was clicked".
 4. The framework finds that widget in the tree it built from your last `view`, takes the handler
-   you attached with `on_click`, and gets `Msg::Increment` from it.
-5. It calls `update(Msg::Increment)`. Your state changes.
+   you attached with `on_click`, and gets `SampleMsg::Increment` from it.
+5. It calls `update(SampleMsg::Increment)`, which `SampleApp` hands to `SampleState::update`. Your
+   state changes.
 6. It calls `view` again, builds a new tree, compares it with the previous one, and applies only
    the differences. Here that is one operation: change the text of one label.
 
@@ -368,30 +436,32 @@ How the tree, the identifiers, the layout and the diff work is the subject of
 
 ## Testing without a device
 
-`update` is an ordinary method on an ordinary struct. Nothing about it needs Android or iOS, so
-the app's logic is tested with plain `cargo test`. The generated file ends with a `tests` module
-that holds one test; make it look like this:
+`SampleState::update` is an ordinary method on an ordinary struct. Nothing about it needs Android
+or iOS, so the app's logic is tested with plain `cargo test`. `sample/state.rs` ends with a `tests`
+module that holds one test. Make it look like this, with a second test that looks at the view:
 
 ```rust,ignore
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sample::SampleView;
 
     #[test]
     fn counting_and_resetting() {
-        let mut app = Counter::new();
-        app.update(Msg::Increment);
-        app.update(Msg::Increment);
-        assert_eq!(app.count, 2);
+        let mut state = SampleState::new();
+        state.update(SampleMsg::Increment);
+        state.update(SampleMsg::Increment);
+        assert_eq!(state.count, 2);
 
-        app.update(Msg::Reset);
-        assert_eq!(app.count, 0);
+        state.update(SampleMsg::Reset);
+        assert_eq!(state.count, 0);
     }
 
     #[test]
     fn the_view_has_a_label_and_two_buttons() {
-        let app = Counter::new();
-        assert_eq!(app.view().children().len(), 3);
+        let view = SampleView::render(&SampleState::new());
+        // the scaffold's one child is its body, the column
+        assert_eq!(view.children()[0].children().len(), 3);
     }
 }
 ```
@@ -402,10 +472,11 @@ Run it from `notes/rust`:
 cargo test
 ```
 
-The first test drives the app exactly the way the framework does: it sends messages and looks at
-the state. The test module is a child of the file's module, so it can read the private `count`
-field directly. The second test calls `view` and inspects the description. `children()` is a
-method of `RawWidget`, the untyped description a `Widget` dereferences to
+The first test drives the state exactly the way the framework does: it sends messages and looks
+at the result. The test module is a child of the state's module, so it can read the private
+`count` field directly. It needs no app and no view, which is the point of keeping the state on
+its own. The second test renders the view for a state and inspects the description: the scaffold
+has one child, its body, and the column in it has three. `children()` is a method of `RawWidget`, the untyped description a `Widget` dereferences to
 (`rust/src/widget.rs`). Chapter 9 shows how to look deeper into a view.
 
 This is the main practical benefit of the architecture: almost all of an app's behaviour is in
@@ -418,7 +489,9 @@ desktop only the platform-independent parts are built, and that is all a test ne
 
 ## The complete code so far
 
-`notes/rust/src/lib.rs`, after its `mod theme;` line:
+The three files, joined into one block. In the project each `// file:` comment starts a file of
+its own, and `mod sample` is `sample/mod.rs`, which only declares `state` and `view` and re-exports
+their types.
 
 ```rust
 # mod theme {
@@ -427,26 +500,93 @@ desktop only the platform-independent parts are built, and that is all a test ne
 #     pub const DARK: Palette = Palette { primary: 0xFF4F_52DD, ..Palette::DARK };
 #     pub const TYPOGRAPHY: Typography = Typography::MATERIAL;
 # }
-use krabik_ui_dsl::app::{App, Component, set_app_factory};
+# mod sample {
+# pub use state::{SampleMsg, SampleState};
+# pub use view::SampleView;
+# mod state {
+// file: rust/src/sample/state.rs
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
-use krabik_ui_dsl::ui::{Button, Color, Column, Text, TextRole, Theme, ThemeMode, Widget};
 
-/// Everything the user can do in the app.
+/// Everything the user can do on the sample screen.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Msg {
+pub enum SampleMsg {
     Increment,
     Reset,
 }
 
-/// The state of the app.
-pub struct Counter {
+/// The data the sample screen shows.
+#[derive(Debug, Default)]
+pub struct SampleState {
     count: i64,
 }
 
-impl Counter {
+impl SampleState {
     pub fn new() -> Self {
-        Self { count: 0 }
+        Self::default()
+    }
+
+    /// The number the screen shows.
+    pub fn count(&self) -> i64 {
+        self.count
+    }
+
+    pub fn update(&mut self, msg: SampleMsg) -> Command<SampleMsg> {
+        match msg {
+            SampleMsg::Increment => self.count += 1,
+            SampleMsg::Reset => self.count = 0,
+        }
+        Command::none()
+    }
+}
+# }
+# mod view {
+
+// file: rust/src/sample/view.rs
+use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
+use krabik_ui_dsl::ui::{Button, Color, Column, Text, TextRole, Widget};
+
+use super::{SampleMsg, SampleState};
+
+/// The sample screen's UI.
+pub struct SampleView;
+
+impl SampleView {
+    pub fn render(state: &SampleState) -> Widget<SampleMsg> {
+        Scaffold::new()
+            .app_bar(AppBar::new("notes"))
+            .body(
+                Column::new()
+                    .padding(24)
+                    .spacing(12)
+                    .child(
+                        Text::new(format!("Count: {}", state.count()))
+                            .style(TextRole::HeadlineMedium)
+                            .color(Color::PRIMARY),
+                    )
+                    .child(Button::filled("+1").on_click(SampleMsg::Increment))
+                    .child(Button::outlined("Reset").on_click(SampleMsg::Reset)),
+            )
+            .into()
+    }
+}
+# }
+# }
+
+// file: rust/src/lib.rs, after `mod sample;` and `mod theme;`
+use krabik_ui_dsl::app::{App, Component, set_app_factory};
+use krabik_ui_dsl::command::Command;
+use krabik_ui_dsl::ui::{Theme, ThemeMode, Widget};
+use sample::{SampleMsg, SampleState, SampleView};
+
+/// The app: it owns the state and hands messages and rendering to the
+/// sample screen.
+pub struct SampleApp {
+    state: SampleState,
+}
+
+impl SampleApp {
+    pub fn new() -> Self {
+        Self { state: SampleState::new() }
     }
 
     /// Registers the app with the framework. The host calls this at startup.
@@ -455,37 +595,19 @@ impl Counter {
     }
 }
 
-impl Component for Counter {
-    type Msg = Msg;
+impl Component for SampleApp {
+    type Msg = SampleMsg;
 
-    fn update(&mut self, msg: Msg) -> Command<Msg> {
-        match msg {
-            Msg::Increment => self.count += 1,
-            Msg::Reset => self.count = 0,
-        }
-        Command::none()
+    fn update(&mut self, msg: SampleMsg) -> Command<SampleMsg> {
+        self.state.update(msg)
     }
 
-    fn view(&self) -> Widget<Msg> {
-        Scaffold::new()
-            .app_bar(AppBar::new("notes"))
-            .body(
-                Column::new()
-                    .padding(24)
-                    .spacing(12)
-                    .child(
-                        Text::new(format!("Count: {}", self.count))
-                            .style(TextRole::HeadlineMedium)
-                            .color(Color::PRIMARY),
-                    )
-                    .child(Button::filled("+1").on_click(Msg::Increment))
-                    .child(Button::outlined("Reset").on_click(Msg::Reset)),
-            )
-            .into()
+    fn view(&self) -> Widget<SampleMsg> {
+        SampleView::render(&self.state)
     }
 }
 
-impl App for Counter {
+impl App for SampleApp {
     fn theme(&self) -> Theme {
         Theme::new(theme::LIGHT, theme::DARK)
             .typography(theme::TYPOGRAPHY)
@@ -494,8 +616,9 @@ impl App for Counter {
 }
 ```
 
-plus the `tests` module shown above. In a project made by `krabik create`, the file also keeps
-its `impl Default`, the `hot_reload!` line and the two install functions.
+plus the `tests` module shown above, at the end of `sample/state.rs`. In a project made by
+`krabik create`, `lib.rs` also keeps its `impl Default`, the `hot_reload!` line and the two install
+functions.
 
 ## Where this lives
 

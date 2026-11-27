@@ -63,10 +63,17 @@ fn create_creates_an_app_crate_that_uses_the_framework() {
         lib.contains("fn Java_com_example_my_1app_AppBridge_install"),
         "{lib}"
     );
-    assert!(lib.contains("hot_reload!(Counter)"), "{lib}");
+    assert!(lib.contains("hot_reload!(SampleApp)"), "{lib}");
+    assert!(lib.contains("mod sample;"), "{lib}");
+
+    // the sample screen keeps its state and its view in separate files
+    let state = fs::read_to_string(project.join("rust/src/sample/state.rs")).unwrap();
+    assert!(state.contains("pub struct SampleState"), "{state}");
+    assert!(state.contains("pub enum SampleMsg"), "{state}");
+    let view = fs::read_to_string(project.join("rust/src/sample/view.rs")).unwrap();
     // the screen is a scaffold with a native app bar named after the project
-    assert!(lib.contains("Scaffold::new()"), "{lib}");
-    assert!(lib.contains("AppBar::new(\"my-app\")"), "{lib}");
+    assert!(view.contains("Scaffold::new()"), "{view}");
+    assert!(view.contains("AppBar::new(\"my-app\")"), "{view}");
 
     // the framework's guide for coding agents, with links into the checkout
     let agents = fs::read_to_string(project.join("AGENTS.md")).unwrap();
@@ -381,12 +388,13 @@ fn create_writes_a_light_and_dark_theme() {
     assert!(lib.contains("fn theme(&self) -> Theme {"), "{lib}");
     assert!(lib.contains(".typography(theme::TYPOGRAPHY)"), "{lib}");
     assert!(lib.contains(".mode(ThemeMode::System)"), "{lib}");
-    assert!(lib.contains(".style(TextRole::HeadlineMedium)"), "{lib}");
+    let view = read("rust/src/sample/view.rs");
+    assert!(view.contains(".style(TextRole::HeadlineMedium)"), "{view}");
     assert!(
         theme.contains("pub const TYPOGRAPHY: Typography = Typography {"),
         "{theme}"
     );
-    assert!(lib.contains("Button::filled(\"+1\")"), "{lib}");
+    assert!(view.contains("Button::filled(\"+1\")"), "{view}");
 
     // iOS: the accent color, named in project.yml
     let accent = read("ios/Sources/Assets.xcassets/AccentColor.colorset/Contents.json");

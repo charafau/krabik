@@ -155,7 +155,12 @@ fn agents_md(name: &ProjectName, package_prefix: &str, dsl: &str, guide: Option<
 `{package}` is a krabik-ui-dsl app: the UI is written in Rust and drawn with
 native Android and iOS widgets.
 
-- `rust/`: the app crate, where all app code goes (`rust/src/lib.rs`).
+- `rust/`: the app crate, where all app code goes. `rust/src/lib.rs` only
+  wires the app together (`SampleApp`, the entry points). Each screen is a
+  module with its state and its view in separate files: `rust/src/sample/state.rs`
+  (`SampleState`, the `SampleMsg` messages and `update`, no widgets) and
+  `rust/src/sample/view.rs` (`SampleView`, which only reads the state). Add
+  screens the same way, and rename `sample` once the app has a real purpose.
 - The colors are the `LIGHT` and `DARK` palettes in `rust/src/theme.rs`.
   `App::theme` in `lib.rs` puts them in a `Theme` with a `ThemeMode`
   (`System`, `Light`, `Dark`); the framework's default colors and the native
@@ -248,6 +253,9 @@ fn create_rust(name: &ProjectName, package_prefix: &str, root: &Path, dsl: &str)
         &cargo_toml(name.package_name(), dsl),
     )?;
     write(&rust_dir.join("src/lib.rs"), &lib_rs(name, package_prefix))?;
+    write(&rust_dir.join("src/sample/mod.rs"), SAMPLE_MOD_RS)?;
+    write(&rust_dir.join("src/sample/state.rs"), SAMPLE_STATE_RS)?;
+    write(&rust_dir.join("src/sample/view.rs"), &sample_view_rs(name))?;
     write(&rust_dir.join("src/theme.rs"), &theme::theme_rs())?;
     write(&rust_dir.join(".gitignore"), "/target\n")?;
 
@@ -280,13 +288,14 @@ jni = "0.22"
     )
 }
 
-/// The app: a counter in a scaffold, and the two functions the hosts call
-/// to install it.
+/// The app's entry point: `SampleApp` wires the sample screen's state and
+/// view together, and the two functions the hosts call install it.
+///
+/// It holds no logic and draws nothing itself, so a new user sees where each
+/// part of a screen goes: the state in `sample/state.rs`, the view in
+/// `sample/view.rs`.
 fn lib_rs(name: &ProjectName, package_prefix: &str) -> String {
     let install = install_function(name);
-    // the launcher label of the Android app, see `strings_xml`; a project
-    // name has no character a Rust string literal would need escaped
-    let title = name.dir_name();
     let jni_install = format!(
         "{}_AppBridge_install",
         name.jni_symbol_prefix(package_prefix)
@@ -295,31 +304,31 @@ fn lib_rs(name: &ProjectName, package_prefix: &str) -> String {
     format!(
         r#"//! The app. `krabik run` builds and starts it, `krabik watch` puts every
 //! change into the running app.
+//!
+//! This file only wires things together. The screen lives in `sample/`: its
+//! state and messages in `sample/state.rs`, its view in `sample/view.rs`.
 
+mod sample;
 mod theme;
 
 use jni::EnvUnowned;
 use jni::objects::JObject;
 use krabik_ui_dsl::app::{{App, Component, set_app_factory}};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::scaffold::{{AppBar, Scaffold}};
-use krabik_ui_dsl::ui::{{Button, Color, Column, Text, TextRole, Theme, ThemeMode, Widget}};
+use krabik_ui_dsl::ui::{{Theme, ThemeMode, Widget}};
+use sample::{{SampleMsg, SampleState, SampleView}};
 
-/// Everything the user can do in the app.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Msg {{
-    Increment,
-    Reset,
+/// The app: it owns the state and hands messages and rendering to the
+/// sample screen.
+pub struct SampleApp {{
+    state: SampleState,
 }}
 
-/// The state of the app.
-pub struct Counter {{
-    count: i64,
-}}
-
-impl Counter {{
+impl SampleApp {{
     pub fn new() -> Self {{
-        Self {{ count: 0 }}
+        Self {{
+            state: SampleState::new(),
+        }}
     }}
 
     /// Registers the app with the framework. The hosts call this at startup.
@@ -328,24 +337,151 @@ impl Counter {{
     }}
 }}
 
-impl Default for Counter {{
+impl Default for SampleApp {{
     fn default() -> Self {{
         Self::new()
     }}
 }}
 
-impl Component for Counter {{
-    type Msg = Msg;
+impl Component for SampleApp {{
+    type Msg = SampleMsg;
 
-    fn update(&mut self, msg: Msg) -> Command<Msg> {{
-        match msg {{
-            Msg::Increment => self.count += 1,
-            Msg::Reset => self.count = 0,
-        }}
-        Command::none()
+    fn update(&mut self, msg: SampleMsg) -> Command<SampleMsg> {{
+        self.state.update(msg)
     }}
 
-    fn view(&self) -> Widget<Msg> {{
+    fn view(&self) -> Widget<SampleMsg> {{
+        SampleView::render(&self.state)
+    }}
+}}
+
+impl App for SampleApp {{
+    /// The app's light and dark palettes and its type scale, from
+    /// `theme.rs`, and which palette to show: `ThemeMode::System` follows
+    /// the device, `ThemeMode::Light` and `ThemeMode::Dark` always show one.
+    /// Keep the mode in the state to let the user choose it.
+    fn theme(&self) -> Theme {{
+        Theme::new(theme::LIGHT, theme::DARK)
+            .typography(theme::TYPOGRAPHY)
+            .mode(ThemeMode::System)
+    }}
+}}
+
+// Lets `krabik watch` hand a rebuilt library to the running app. The state
+// is kept as long as the layout of `SampleApp`, `SampleState` and
+// `SampleMsg` stays the same.
+krabik_ui_dsl::hot_reload!(SampleApp);
+
+/// Called by the iOS host before it creates the root view.
+#[unsafe(no_mangle)]
+pub extern "C" fn {install}() {{
+    SampleApp::install();
+}}
+
+/// Called by the Android host before it creates the root view.
+#[unsafe(no_mangle)]
+pub extern "system" fn {jni_install}<'caller>(
+    _env: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+) {{
+    SampleApp::install();
+}}
+"#
+    )
+}
+
+/// The sample screen's module: it only names its two halves, so the state
+/// and the view stay in files of their own.
+const SAMPLE_MOD_RS: &str = r#"//! The sample screen: its state in `state.rs`, its view in `view.rs`.
+//! Add more screens the same way, one module each.
+
+mod state;
+mod view;
+
+pub use state::{SampleMsg, SampleState};
+pub use view::SampleView;
+"#;
+
+/// The sample screen's state, its messages and how a message changes the
+/// state. It uses no widgets, so it is tested with plain `cargo test`.
+const SAMPLE_STATE_RS: &str = r#"//! What the sample screen knows, and how messages change it. Nothing here
+//! draws anything: the view in `view.rs` reads this state.
+
+use krabik_ui_dsl::command::Command;
+
+/// Everything the user can do on the sample screen.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SampleMsg {
+    Increment,
+    Reset,
+}
+
+/// The data the sample screen shows.
+#[derive(Debug, Default)]
+pub struct SampleState {
+    count: i64,
+}
+
+impl SampleState {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The number the screen shows.
+    pub fn count(&self) -> i64 {
+        self.count
+    }
+
+    /// Applies a message to the state. The framework renders the view again
+    /// afterwards. Slow work goes into the returned `Command`.
+    pub fn update(&mut self, msg: SampleMsg) -> Command<SampleMsg> {
+        match msg {
+            SampleMsg::Increment => self.count += 1,
+            SampleMsg::Reset => self.count = 0,
+        }
+        Command::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn increments_and_resets() {
+        let mut state = SampleState::new();
+        let _ = state.update(SampleMsg::Increment);
+        let _ = state.update(SampleMsg::Increment);
+        assert_eq!(state.count(), 2);
+
+        let _ = state.update(SampleMsg::Reset);
+        assert_eq!(state.count(), 0);
+    }
+}
+"#;
+
+/// The sample screen's view: a scaffold with the project's name in the app
+/// bar, the state's number and two buttons.
+fn sample_view_rs(name: &ProjectName) -> String {
+    // the launcher label of the Android app, see `strings_xml`; a project
+    // name has no character a Rust string literal would need escaped
+    let title = name.dir_name();
+
+    format!(
+        r#"//! How the sample screen looks. The view only reads the state; a button
+//! sends a message, and `SampleState::update` in `state.rs` handles it.
+
+use krabik_ui_dsl::scaffold::{{AppBar, Scaffold}};
+use krabik_ui_dsl::ui::{{Button, Color, Column, Text, TextRole, Widget}};
+
+use super::{{SampleMsg, SampleState}};
+
+/// The sample screen's UI.
+pub struct SampleView;
+
+impl SampleView {{
+    /// Describes the screen for `state`. It runs again after every message.
+    pub fn render(state: &SampleState) -> Widget<SampleMsg> {{
         // The scaffold is the screen: the platform draws its app bar, and
         // the column is its body. It also has slots for a floating action
         // button, a drawer, a bottom navigation bar and a snackbar.
@@ -361,61 +497,14 @@ impl Component for Counter {{
                     .padding(24)
                     .spacing(12)
                     .child(
-                        Text::new(format!("Count: {{}}", self.count))
+                        Text::new(format!("Count: {{}}", state.count()))
                             .style(TextRole::HeadlineMedium)
                             .color(Color::PRIMARY),
                     )
-                    .child(Button::filled("+1").on_click(Msg::Increment))
-                    .child(Button::outlined("Reset").on_click(Msg::Reset)),
+                    .child(Button::filled("+1").on_click(SampleMsg::Increment))
+                    .child(Button::outlined("Reset").on_click(SampleMsg::Reset)),
             )
             .into()
-    }}
-}}
-
-impl App for Counter {{
-    /// The app's light and dark palettes and its type scale, from
-    /// `theme.rs`, and which palette to show: `ThemeMode::System` follows
-    /// the device, `ThemeMode::Light` and `ThemeMode::Dark` always show one.
-    /// Keep the mode in the state to let the user choose it.
-    fn theme(&self) -> Theme {{
-        Theme::new(theme::LIGHT, theme::DARK)
-            .typography(theme::TYPOGRAPHY)
-            .mode(ThemeMode::System)
-    }}
-}}
-
-// Lets `krabik watch` hand a rebuilt library to the running app. The state
-// is kept as long as the layout of `Counter` and `Msg` stays the same.
-krabik_ui_dsl::hot_reload!(Counter);
-
-/// Called by the iOS host before it creates the root view.
-#[unsafe(no_mangle)]
-pub extern "C" fn {install}() {{
-    Counter::install();
-}}
-
-/// Called by the Android host before it creates the root view.
-#[unsafe(no_mangle)]
-pub extern "system" fn {jni_install}<'caller>(
-    _env: EnvUnowned<'caller>,
-    _this: JObject<'caller>,
-) {{
-    Counter::install();
-}}
-
-#[cfg(test)]
-mod tests {{
-    use super::*;
-
-    #[test]
-    fn counts_and_resets() {{
-        let mut app = Counter::new();
-        let _ = app.update(Msg::Increment);
-        let _ = app.update(Msg::Increment);
-        assert_eq!(app.count, 2);
-
-        let _ = app.update(Msg::Reset);
-        assert_eq!(app.count, 0);
     }}
 }}
 "#
@@ -868,9 +957,24 @@ mod tests {
             ),
             "{lib}"
         );
-        assert!(lib.contains("krabik_ui_dsl::hot_reload!(Counter);"));
+        assert!(lib.contains("krabik_ui_dsl::hot_reload!(SampleApp);"));
+        assert!(lib.contains("mod sample;"));
         // the braces of the template are not left doubled
         assert!(!lib.contains("{{"), "{lib}");
+    }
+
+    #[test]
+    fn test_sample_screen_keeps_state_and_view_apart() {
+        let name = ProjectName::parse("my-app").unwrap();
+        let view = sample_view_rs(&name);
+
+        assert!(view.contains("AppBar::new(\"my-app\")"), "{view}");
+        assert!(view.contains("pub struct SampleView;"), "{view}");
+        assert!(!view.contains("{{"), "{view}");
+
+        // the state is plain data and logic, it draws nothing
+        assert!(SAMPLE_STATE_RS.contains("pub struct SampleState"));
+        assert!(!SAMPLE_STATE_RS.contains("krabik_ui_dsl::ui"));
     }
 
     #[test]
