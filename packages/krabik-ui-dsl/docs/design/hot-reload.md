@@ -31,7 +31,7 @@ does not use Dioxus's `subsecond`.
    ```
 
 `example-todo-minimal` is set up this way, and so is every app made with
-`krabik create <name> --with-dsl`, which writes steps 1 and 2 for you. The other apps in this
+`krabik create <name>`, which writes steps 1 and 2 for you. The other apps in this
 package (`harness`, `example`, `example-todo`) do not enable the feature; `krabik watch` in one
 of those rebuilds and relaunches the app on every change instead. `krabik watch` hot reloads when the app's `rust/Cargo.toml`
 enables the feature; it needs `adb` on the `PATH` and `ANDROID_NDK_HOME` for Android, and the

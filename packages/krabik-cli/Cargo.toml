@@ -5,9 +5,9 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Scaffold and build cross-platform Rust mobile apps (Android/iOS) with UniFFI"
+description = "Scaffold and build cross-platform Rust mobile apps (Android/iOS) with native UI"
 readme = "README.md"
-keywords = ["android", "ios", "uniffi", "scaffolding", "cli"]
+keywords = ["android", "ios", "mobile", "scaffolding", "cli"]
 categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]

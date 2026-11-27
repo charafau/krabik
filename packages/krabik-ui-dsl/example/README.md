@@ -3,7 +3,7 @@
 A widget catalog whose entire UI is described by a standalone Rust crate and rendered as real
 native views — UIKit on iOS, `android.widget` views on Android. It consumes
 [`krabik-ui-dsl`](../) as a path dependency and mirrors the `rust/` + platform-shell layout of a
-project made with `krabik create <name> --with-dsl` ([krabik](../../krabik-cli)), so
+project made with `krabik create <name>` ([krabik](../../krabik-cli)), so
 `krabik run` builds and starts it as well as the commands below.
 
 The home page lists every widget; each entry opens a native navigation screen that demonstrates

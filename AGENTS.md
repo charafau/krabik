@@ -8,7 +8,7 @@ packages:
 
 | Package | What it is | Agent guide |
 |---|---|---|
-| `packages/krabik-cli` | The `krabik` CLI: create, build, run, watch and release Android and iOS apps; plugin tooling | this file |
+| `packages/krabik-cli` | The `krabik` CLI: create, build, run and watch Android and iOS apps; plugin tooling | this file |
 | `packages/krabik-ui-dsl` | A UI framework: the whole app in Rust, drawn with native widgets, hot reload | [packages/krabik-ui-dsl/AGENTS.md](packages/krabik-ui-dsl/AGENTS.md) |
 | `packages/krabik-ui-android` | Declarative Android view bindings for Rust over JNI | its [README](packages/krabik-ui-android/README.md) |
 
@@ -81,12 +81,11 @@ every crate you edited.
 | Command | Meaning |
 |---|---|
 | `doctor` | Check the development environment |
-| `create <name> [--with-dsl] [--package] [--dsl-path]` | New project: UniFFI core + your own Kotlin/Swift UI, or a krabik-ui-dsl app with `--with-dsl` |
+| `create <name> [--package] [--dsl-path]` | New krabik-ui-dsl app |
 | `toolchain` | Install the needed Rust targets |
 | `devices [-a]`, `launch <emulator> <platform>` | List devices, boot an emulator or simulator |
 | `run [device] [--platform ios] [--abi]` | Build, install and start |
-| `watch` | Hot reload a DSL app (rebuild for other projects) |
-| `release <platform>`, `bindings <platform>` | Release build; UniFFI bindings |
+| `watch` | Hot reload the app (rebuild it without the `hot-reload` feature) |
 | `plugin new <name> [--view]` | New plugin crate with Kotlin and Swift sides |
 | `plugin generate [--check]` | Regenerate a plugin's Kotlin and Swift from its Rust API |
 | `plugin sync` | Link an app's plugins into its Android and iOS projects |

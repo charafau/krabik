@@ -61,14 +61,14 @@ The [documentation](docs/README.md) is in five parts:
 | [`harness/`](harness) | The gallery the framework is developed and UI-tested against |
 | [`example/`](example) | A showcase with one screen per widget, navigation, dialog and sheet |
 | [`example-todo/`](example-todo) | A todo app with filtering, sorting and a recycled list |
-| [`example-todo-minimal/`](example-todo-minimal) | The smallest complete app; `krabik create <name> --with-dsl` starts your own from its shells |
+| [`example-todo-minimal/`](example-todo-minimal) | The smallest complete app; `krabik create <name>` starts your own from its shells |
 
 ## Quick start
 
 Your own app, with the [krabik CLI](../krabik-cli) installed from this checkout:
 
 ```sh
-krabik create my-app --with-dsl   # a counter app with Android and iOS shells
+krabik create my-app              # a counter app with Android and iOS shells
 cd my-app
 krabik run                        # build, install and start it on the emulator
 krabik watch                      # hot reload: every saved change, state kept

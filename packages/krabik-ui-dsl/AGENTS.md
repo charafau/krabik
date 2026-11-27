@@ -6,7 +6,7 @@ the [root AGENTS.md](../../AGENTS.md).
 
 **Writing app code** (an `update`, a `view`, a screen)? Read
 [docs/for-agents.md](docs/for-agents.md) first; it is also what
-`krabik create --with-dsl` puts into new projects as their `AGENTS.md`, so
+`krabik create` puts into new projects as their `AGENTS.md`, so
 keep it accurate when you change a public API.
 
 ## Where things are

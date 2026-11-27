@@ -168,7 +168,7 @@ package that has this table. It then writes, with paths relative to the app:
 | `ios/KrabikPlugins/GeneratedPluginRegistrant.swift` | `@objc(KrabikGeneratedPluginRegistrant)`, which creates each plugin and calls `onAttach`. |
 
 An app without plugins gets these files too, empty, because the Gradle settings and `project.yml`
-include them unconditionally. `krabik create --with-dsl` writes them, and the repository's apps
+include them unconditionally. `krabik create` writes them, and the repository's apps
 commit them.
 
 `krabik run` calls `sync` before it builds, on both platforms. A build started from Android Studio

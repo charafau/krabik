@@ -34,7 +34,7 @@ If you are new to the codebase and want the whole picture:
 
 ## Part 1: Tutorial
 
-Builds one small Notes app, starting from `krabik create notes --with-dsl`: a counter, widgets and layout, lists,
+Builds one small Notes app, starting from `krabik create notes`: a counter, widgets and layout, lists,
 components, navigation and the scaffold, dialogs and sheets, colours and dark mode, the `view!`
 macro, testing, running on both platforms with `krabik run` and hot reload with `krabik watch`,
 and background work and timers. Every chapter ends with the complete code so far.

@@ -20,11 +20,9 @@ fn project() -> TempDir {
         "android/.kotlin/2.0",
         "android/build/outputs",
         "android/app/build/outputs",
-        "android/app/src/main/java/uniffi",
         "android/app/src/main/java/com/example",
         "android/app/src/main/jniLibs/arm64-v8a",
         "ios/build/Build/Products",
-        "ios/Generated",
         "ios/App.xcodeproj",
     ] {
         fs::create_dir_all(tmp.path().join(dir)).unwrap();
@@ -44,14 +42,7 @@ fn project() -> TempDir {
         "",
     )
     .unwrap();
-    fs::write(
-        tmp.path()
-            .join("android/app/src/main/java/uniffi/Uniffi.kt"),
-        "",
-    )
-    .unwrap();
     fs::write(tmp.path().join("ios/project.yml"), "name: App\n").unwrap();
-    fs::write(tmp.path().join("ios/Generated/App.swift"), "").unwrap();
 
     tmp
 }
@@ -79,9 +70,7 @@ fn clean_removes_build_artifacts() {
         "rust/target",
         "android/build",
         "android/app/build",
-        "android/app/src/main/java/uniffi",
         "ios/build",
-        "ios/Generated",
     ] {
         assert_missing(&tmp.path().join(path));
     }

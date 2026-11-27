@@ -18,7 +18,7 @@ Install the [krabik CLI](../../../krabik-cli/README.md) from a checkout of the r
 (`cargo install --path packages/krabik-cli`), then create the project the tutorial works in:
 
 ```sh
-krabik create notes --with-dsl
+krabik create notes
 ```
 
 The project refers to the checkout by path, so keep the checkout where it is.

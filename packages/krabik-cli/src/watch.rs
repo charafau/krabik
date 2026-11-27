@@ -34,8 +34,8 @@ struct WatchPath {
 }
 
 /// Watches the Rust sources of the project and brings the app up to date on
-/// every change: a krabik-ui-dsl app with the `hot-reload` feature is hot
-/// reloaded, every other project is rebuilt.
+/// every change: an app with the `hot-reload` feature of krabik-ui-dsl is hot
+/// reloaded, one without it is rebuilt and reinstalled.
 ///
 /// The project is built once up front, so that the app is up to date when
 /// the watch starts. Afterwards every change triggers another build. A build
@@ -168,26 +168,15 @@ fn rebuild(device: &str, platforms: Platforms, serial: Option<&str>) {
 fn watch_paths() -> Vec<WatchPath> {
     let mut paths = Vec::new();
 
-    for dir in [
-        "rust/src",
-        "rust/uniffi-bindgen/src",
-        "rust/uniffi-bindgen-swift/src",
-    ] {
-        let path = PathBuf::from(dir);
-        if path.is_dir() {
-            paths.push(WatchPath {
-                path,
-                recursive: true,
-            });
-        }
+    let sources = PathBuf::from("rust/src");
+    if sources.is_dir() {
+        paths.push(WatchPath {
+            path: sources,
+            recursive: true,
+        });
     }
 
-    for file in [
-        "rust/Cargo.toml",
-        "rust/build.rs",
-        "rust/uniffi-bindgen/Cargo.toml",
-        "rust/uniffi-bindgen-swift/Cargo.toml",
-    ] {
+    for file in ["rust/Cargo.toml", "rust/build.rs"] {
         let path = PathBuf::from(file);
         if path.exists() {
             paths.push(WatchPath {

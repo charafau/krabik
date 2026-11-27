@@ -780,7 +780,7 @@ the app and launches it. Release builds are made with Gradle and Xcode directly.
 
 | Flutter | Here |
 |---|---|
-| `flutter create` | `krabik create <name> --with-dsl`; the project refers to a local checkout of the framework, which is not published yet |
+| `flutter create` | `krabik create <name>`; the project refers to a local checkout of the framework, which is not published yet |
 | `flutter run` | `krabik run` (debug build, install, launch); it does not stay attached |
 | `flutter build apk` / `ipa` | Gradle and Xcode directly |
 | `flutter doctor` | `krabik doctor` |

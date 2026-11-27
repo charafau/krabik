@@ -31,11 +31,11 @@ SVG assets; see section 9 of [TODO.md](TODO.md)). What is left:
 
 ## Project tooling
 
-- Available now: `krabik create <name> --with-dsl`, `krabik run` and
+- Available now: `krabik create <name>`, `krabik run` and
   `krabik watch` ([krabik-cli](../krabik-cli)).
 - Still missing: a published framework. A created project refers to a krabik
-  checkout by absolute path. `krabik release` does not handle such a project,
-  and it has no UI test targets.
+  checkout by absolute path. There is no `krabik release` command yet, and a
+  created project has no UI test targets.
 
 ## Plugins
 

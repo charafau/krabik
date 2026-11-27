@@ -1,4 +1,4 @@
-//! Scaffold and build cross-platform Rust mobile apps with UniFFI.
+//! Scaffold and build cross-platform Rust mobile apps with krabik-ui-dsl.
 //!
 //! The CLI lives in [`run`], which dispatches the parsed [`Args`] to the
 //! platform modules. The logic is in the library so that it can be tested
@@ -160,7 +160,7 @@ pub enum Commands {
     /// Check the development environment
     Doctor,
 
-    /// Create a new project
+    /// Create a new krabik-ui-dsl app
     Create {
         /// Project name: lowercase letters, digits, '-' and '_' (e.g. `my-app`)
         name: String,
@@ -169,12 +169,8 @@ pub enum Commands {
         #[arg(long, default_value = "com.example")]
         package: String,
 
-        /// Create a krabik-ui-dsl app (native views built in Rust) instead of a UniFFI project
-        #[arg(long)]
-        with_dsl: bool,
-
         /// The krabik-ui-dsl directory of a krabik checkout [default: the checkout this CLI was built from]
-        #[arg(long, value_name = "DIR", requires = "with_dsl")]
+        #[arg(long, value_name = "DIR")]
         dsl_path: Option<PathBuf>,
     },
 
@@ -210,21 +206,7 @@ pub enum Commands {
         abi: Option<android::Abi>,
     },
 
-    /// Build release build
-    Release {
-        /// The platform to build for.
-        #[arg(long, value_enum, default_value_t = Platform::Android)]
-        platform: Platform,
-    },
-
-    /// Generate UniFFI bindings
-    Bindings {
-        /// The platform to generate the bindings for.
-        #[arg(long, value_enum, default_value_t = Platform::Android)]
-        platform: Platform,
-    },
-
-    /// Watch the Rust sources: hot reload a krabik-ui-dsl app, rebuild any other project
+    /// Watch the Rust sources: hot reload the app, or rebuild it without the hot-reload feature
     Watch {
         /// The device to run on (Android) or the simulator to use (iOS)
         #[arg(default_value = "")]
@@ -273,24 +255,16 @@ pub enum PluginCommand {
     Sync,
 }
 
-/// Creates the Rust, Android and iOS parts of the project in `root`.
+/// Creates the Rust, Android and iOS parts of a krabik-ui-dsl app in `root`.
 ///
-/// With `dsl`, the krabik-ui-dsl directory of a checkout, the project is a
-/// krabik-ui-dsl app. Otherwise it is a UniFFI project.
+/// `dsl` is the krabik-ui-dsl directory of a checkout.
 fn create_project(
     project: &ProjectName,
     package_prefix: &str,
     root: &Path,
-    dsl: Option<&str>,
+    dsl: &str,
 ) -> Result<()> {
-    match dsl {
-        Some(dsl) => dsl::create_dsl_project(project, package_prefix, root, dsl)?,
-        None => {
-            rust::create_rust(project, root)?;
-            android::create_android(project, package_prefix, root)?;
-            ios::create_ios(project, package_prefix, root)?;
-        }
-    }
+    dsl::create_dsl_project(project, package_prefix, root, dsl)?;
 
     // The project declares the targets it needs, so it does not depend on the
     // machine being set up beforehand.
@@ -361,7 +335,6 @@ pub fn run(args: Args) -> Result<()> {
         Commands::Create {
             name,
             package,
-            with_dsl,
             dsl_path,
         } => {
             println!("create: {name}");
@@ -374,11 +347,7 @@ pub fn run(args: Args) -> Result<()> {
 
             // The framework is found before anything is created, relative
             // paths are meant from the current directory.
-            let dsl = if with_dsl {
-                Some(dsl::resolve_dsl_path(dsl_path.as_deref())?)
-            } else {
-                None
-            };
+            let dsl = dsl::resolve_dsl_path(dsl_path.as_deref())?;
 
             let target = PathBuf::from(format!("./{}", project.dir_name()));
             if fs::metadata(&target).is_ok() {
@@ -388,7 +357,7 @@ pub fn run(args: Args) -> Result<()> {
             // The project is built in a staging directory and only moved to
             // its final location once every part was created successfully.
             let staging = StagingDir::create(project.dir_name())?;
-            if let Err(err) = create_project(&project, &package, staging.path(), dsl.as_deref()) {
+            if let Err(err) = create_project(&project, &package, staging.path(), &dsl) {
                 staging.cleanup();
                 return Err(err);
             }
@@ -427,29 +396,6 @@ pub fn run(args: Args) -> Result<()> {
                 ios::build_ios_debug(&device)?
             }
         },
-        Commands::Release { platform } => {
-            if rust::is_dsl_project() {
-                return Err(anyhow!(
-                    "release builds are not supported for krabik-ui-dsl projects yet; \
-                     build them with Gradle or Xcode"
-                ));
-            }
-            match platform {
-                Platform::Android => android::build_android_release()?,
-                Platform::Ios => ios::build_ios_release()?,
-            }
-        }
-        Commands::Bindings { platform } => {
-            if rust::is_dsl_project() {
-                return Err(anyhow!(
-                    "a krabik-ui-dsl project has no UniFFI bindings to generate"
-                ));
-            }
-            match platform {
-                Platform::Android => android::generate_android_bindings()?,
-                Platform::Ios => ios::generate_ios_bindings()?,
-            }
-        }
         Commands::Watch { device, platform } => watch::watch(&device, platform)?,
         Commands::Plugin(command) => match command {
             PluginCommand::New {

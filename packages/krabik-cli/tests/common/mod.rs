@@ -54,7 +54,7 @@ pub fn write_executable(path: &Path, script: &str) {
 pub const FAKE_GRADLEW: &str = "#!/bin/sh\necho \"gradlew $*\" >> \"$FAKE_LOG\"\nexit 0\n";
 
 /// Creates a directory that looks like the krabik-ui-dsl directory of a
-/// checkout, as far as `create --with-dsl` reads it, and returns its path.
+/// checkout, as far as `create` reads it, and returns its path.
 ///
 /// The Android project of the template app has a `gradlew` that records its
 /// calls, and files that must not end up in a created project.

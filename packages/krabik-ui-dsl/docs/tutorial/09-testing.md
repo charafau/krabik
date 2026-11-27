@@ -627,7 +627,7 @@ no condition to wait for.
 
 ### Running them
 
-A project made by `krabik create --with-dsl` has no UI test targets; chapter 10 says what to add
+A project made by `krabik create` has no UI test targets; chapter 10 says what to add
 to its `app/build.gradle.kts` and `project.yml`. The commands below are for an app that has them,
 such as `example-todo-minimal`.
 

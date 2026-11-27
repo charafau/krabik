@@ -12,7 +12,7 @@ This repository is a Cargo workspace with the krabik toolchain and libraries:
 
 | Package | Description |
 | --- | --- |
-| [`packages/krabik-cli`](packages/krabik-cli/) | The `krabik` CLI: scaffold, build, run, and watch Android and iOS apps. A project is either a shared Rust core with UniFFI bindings under a UI you write per platform, or a krabik-ui-dsl app. |
+| [`packages/krabik-cli`](packages/krabik-cli/) | The `krabik` CLI: scaffold, build, run, and watch krabik-ui-dsl apps on Android and iOS. |
 | [`packages/krabik-ui-dsl`](packages/krabik-ui-dsl/) | A UI framework: the whole app is written in Rust and drawn with native Android and iOS widgets, with hot reload during development. |
 | [`packages/krabik-ui-android`](packages/krabik-ui-android/) | Declarative Android view bindings for Rust, created through direct JNI. |
 
@@ -22,21 +22,14 @@ This repository is a Cargo workspace with the krabik toolchain and libraries:
 cargo install --path packages/krabik-cli
 
 krabik doctor          # check your development environment
-krabik create my-app   # scaffold a new project in ./my-app
-cd my-app
-krabik run             # build, install and launch the app
-```
-
-That project has a Rust core and a Kotlin and a Swift UI you write yourself. To
-write the UI in Rust as well, create a [krabik-ui-dsl](packages/krabik-ui-dsl/)
-app:
-
-```sh
-krabik create my-app --with-dsl
+krabik create my-app   # scaffold a new app in ./my-app
 cd my-app
 krabik run             # build, install and launch the app
 krabik watch           # put every change into the running app, state kept
 ```
+
+The app is a [krabik-ui-dsl](packages/krabik-ui-dsl/) app: the whole app, UI
+included, is written in Rust and drawn with native widgets.
 
 See [`packages/krabik-cli/README.md`](packages/krabik-cli/README.md) for the full
 command reference and platform requirements, and the
@@ -58,7 +51,7 @@ a complete Android widget browser and the integration reference.
 
 Coding agents: see [AGENTS.md](AGENTS.md). Agents writing a krabik-ui-dsl app
 should read [its guide](packages/krabik-ui-dsl/docs/for-agents.md), which
-`krabik create --with-dsl` also copies into new projects.
+`krabik create` also copies into new projects.
 
 ```sh
 cargo check --workspace

@@ -20,14 +20,14 @@ example/
   ios/       an Xcode project (generated from project.yml)
 ```
 
-An app made with `krabik create <name> --with-dsl` has the same three directories, anywhere on
+An app made with `krabik create <name>` has the same three directories, anywhere on
 disk. It differs in three ways: every path to the framework (`rust/`, `shared/android`,
 `shared/ios`, `shared/build-rust-ios.sh`) is the absolute path of the krabik checkout instead of
 `../..`; it has its own `rust-toolchain.toml`; and its Xcode project is not committed. Everything
 in this chapter applies to it otherwise, because `krabik run` only starts the builds described
 here: `./gradlew app:installDebug -PkrabikAbis=<the device's ABI>` on Android, and
-`xcodegen generate` followed by `xcodebuild` on iOS. `krabik release` does not support such a
-project yet; a release build is made with Gradle or Xcode as described below.
+`xcodegen generate` followed by `xcodebuild` on iOS. The CLI has no release command
+yet; a release build is made with Gradle or Xcode as described below.
 
 The app crate declares two library types:
 

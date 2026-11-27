@@ -48,14 +48,10 @@ fn create_refuses_existing_directory() {
 }
 
 #[test]
-fn release_outside_project_fails() {
-    let tmp = TempDir::new().unwrap();
-    cli()
-        .current_dir(tmp.path())
-        .arg("release")
-        .assert()
-        .failure()
-        .code(1);
+fn release_and_bindings_are_not_commands() {
+    for command in ["release", "bindings"] {
+        cli().arg(command).assert().failure().code(2);
+    }
 }
 
 #[test]

@@ -79,7 +79,7 @@ impl App for Counter {} // every App hook has a default
 
 ## The app crate
 
-A project made by `krabik create <name> --with-dsl` is `rust/` (the app),
+A project made by `krabik create <name>` is `rust/` (the app),
 `android/` and `ios/` (thin shells you rarely touch). The crate must keep:
 
 ```rust,ignore

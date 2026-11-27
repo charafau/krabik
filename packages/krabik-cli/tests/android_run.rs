@@ -187,7 +187,7 @@ fn create_dsl_project(tools: &FakeToolchain, work: &TempDir) -> std::path::PathB
     cli(tools)
         .current_dir(work.path())
         .env("FAKE_LOG", work.path().join("create.log"))
-        .args(["create", "demo", "--with-dsl", "--dsl-path"])
+        .args(["create", "demo", "--dsl-path"])
         .arg(&dsl)
         .assert()
         .success();
@@ -195,7 +195,7 @@ fn create_dsl_project(tools: &FakeToolchain, work: &TempDir) -> std::path::PathB
 }
 
 #[test]
-fn run_lets_gradle_build_a_dsl_project() {
+fn run_lets_gradle_build_the_project() {
     let tools = dsl_tools();
     let work = TempDir::new().unwrap();
     let project = create_dsl_project(&tools, &work);
@@ -221,8 +221,8 @@ fn run_lets_gradle_build_a_dsl_project() {
         ),
         "{calls}"
     );
-    // neither the library nor UniFFI bindings are built by the CLI; it only
-    // asks cargo for the plugins to link
+    // the library is not built by the CLI; it only asks cargo for the
+    // plugins to link
     assert!(!calls.contains("cargo build"), "{calls}");
     assert!(calls.contains("cargo metadata"), "{calls}");
     // and links them, here none, before Gradle runs
@@ -234,7 +234,7 @@ fn run_lets_gradle_build_a_dsl_project() {
 }
 
 #[test]
-fn run_passes_the_abi_flag_to_gradle_in_a_dsl_project() {
+fn run_passes_the_abi_flag_to_gradle() {
     let tools = dsl_tools();
     let work = TempDir::new().unwrap();
     let project = create_dsl_project(&tools, &work);
@@ -249,27 +249,4 @@ fn run_passes_the_abi_flag_to_gradle_in_a_dsl_project() {
 
     let calls = std::fs::read_to_string(&log).unwrap();
     assert!(calls.contains("-PkrabikAbis=x86_64"), "{calls}");
-}
-
-#[test]
-fn bindings_and_release_are_refused_in_a_dsl_project() {
-    let tools = dsl_tools();
-    let work = TempDir::new().unwrap();
-    let project = create_dsl_project(&tools, &work);
-
-    cli(&tools)
-        .current_dir(&project)
-        .arg("bindings")
-        .assert()
-        .failure()
-        .code(1)
-        .stderr(predicate::str::contains("no UniFFI bindings"));
-
-    cli(&tools)
-        .current_dir(&project)
-        .arg("release")
-        .assert()
-        .failure()
-        .code(1)
-        .stderr(predicate::str::contains("not supported for krabik-ui-dsl"));
 }

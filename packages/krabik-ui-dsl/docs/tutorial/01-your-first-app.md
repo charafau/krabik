@@ -38,7 +38,7 @@ tool from a checkout of this repository (see the [CLI's README](../../../krabik-
 for what it needs), then run this in any directory you like:
 
 ```sh
-krabik create notes --with-dsl
+krabik create notes
 ```
 
 An app has three parts, each in its own directory:

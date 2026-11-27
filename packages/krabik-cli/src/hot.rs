@@ -300,7 +300,7 @@ mod tests {
         let toml = "[dependencies]\nother = { version = \"1\", features = [\"hot-reload\"] }\n";
         assert!(!is_hot_reload_project(toml));
 
-        // a UniFFI project
+        // a project without krabik-ui-dsl
         let toml = "[dependencies]\nuniffi = { version = \"1\" }\n";
         assert!(!is_hot_reload_project(toml));
     }

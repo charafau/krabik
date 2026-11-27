@@ -3,7 +3,7 @@
 The smallest useful todo app built with [`krabik-ui-dsl`](../): a standalone Rust crate rendered as
 real native views — UIKit on iOS, `android.widget` views on Android. It keeps only the core flow
 and has the `rust/` + platform-shell layout of a project made with
-`krabik create <name> --with-dsl` ([krabik](../../krabik-cli)).
+`krabik create <name>` ([krabik](../../krabik-cli)).
 
 That command copies the Android boilerplate of a new project (Gradle wrapper, manifest,
 resources) from this app's `android/` directory, so this directory has to keep its name and

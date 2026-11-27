@@ -1,7 +1,7 @@
 # 10. Running on Android and iOS
 
 This chapter puts the Notes app on an Android emulator and an iOS simulator, and shows how to
-edit it while it runs. `krabik create notes --with-dsl` in chapter 1 already made everything that
+edit it while it runs. `krabik create notes` in chapter 1 already made everything that
 is needed, so the first two sections are three commands. The rest of the chapter explains what
 was created: the three-directory layout of an app, the two install functions your crate exports,
 what the Android and iOS host projects contain and how they build the Rust code for you, and how
@@ -722,8 +722,7 @@ stale library from an earlier build is never packaged.
 
 ### Release builds
 
-`krabik release` does not support a krabik-ui-dsl project yet. Build a release with the platform
-tools: `./gradlew :app:assembleRelease` in `notes/android` (signing is configured in
+The CLI has no release command yet. Build a release with the platform tools: `./gradlew :app:assembleRelease` in `notes/android` (signing is configured in
 `app/build.gradle.kts` as in any Android project), and Product > Archive in Xcode. Both pass
 `--release` to cargo. Before you ship, remove the `hot-reload` feature from `rust/Cargo.toml`
 and the `hot_reload!` line from `lib.rs`.
@@ -745,7 +744,7 @@ and the `hot_reload!` line from `lib.rs`.
 ## Creating the next app
 
 ```sh
-krabik create shopping --with-dsl --package io.acme
+krabik create shopping --package io.acme
 ```
 
 That is the whole list. The command derives every name in this chapter from the two arguments:
@@ -769,7 +768,7 @@ alongside the running showcase app.
 ## Where this lives
 
 - `packages/krabik-cli/src/dsl.rs` (in the repository root): the template of every file
-  `krabik create --with-dsl` writes; `src/hot.rs` next to it: what `krabik watch` does.
+  `krabik create` writes; `src/hot.rs` next to it: what `krabik watch` does.
 - `example-todo-minimal/`: `rust/Cargo.toml`, `rust/src/lib.rs` (install functions at the end),
   `android/`, `ios/`. The same layout written by hand, with UI tests.
 - `shared/android/rust.gradle.kts`: the Gradle side of the Rust build.

@@ -457,7 +457,7 @@ belongs to back.
 
 ## What an app adds
 
-An app's `ios/Sources/` folder holds two files. `krabik create <name> --with-dsl` writes both
+An app's `ios/Sources/` folder holds two files. `krabik create <name>` writes both
 for a new app; its `Bridging.h` includes `KrabikIOS.h` by the absolute path of the krabik
 checkout, because such an app does not live inside this package.
 

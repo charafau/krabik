@@ -1,4 +1,4 @@
-//! Android support: the project template, the toolchain and the build.
+//! Android support: the toolchain, the devices and the build.
 
 use anyhow::{Context, Result, anyhow};
 use clap::ValueEnum;
@@ -8,10 +8,9 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::naming::ProjectName;
 use crate::remove::{remove_files_with_extension, remove_if_exists};
 use crate::rust::InstalledTargets;
-use crate::{check_mark, command_exists, report_check, run_command, rust};
+use crate::{check_mark, command_exists, report_check, run_command};
 
 /// A Rust target that can be built for Android.
 pub struct AndroidTarget {
@@ -114,31 +113,6 @@ fn parse_device_abi(output: &str) -> Option<String> {
     } else {
         Some(abi.to_string())
     }
-}
-
-/// Removes the shared libraries of other architectures from the jniLibs
-/// directory, they may be outdated.
-fn clear_jni_libs(jni_libs: &Path) -> Result<()> {
-    if !jni_libs.is_dir() {
-        return Ok(());
-    }
-
-    for abi_dir in fs::read_dir(jni_libs)? {
-        let abi_dir = abi_dir?.path();
-        if !abi_dir.is_dir() {
-            continue;
-        }
-
-        for entry in fs::read_dir(&abi_dir)? {
-            let path = entry?.path();
-            if path.extension().and_then(|ext| ext.to_str()) == Some("so") {
-                fs::remove_file(&path)
-                    .with_context(|| format!("failed to remove {}", path.display()))?;
-            }
-        }
-    }
-
-    Ok(())
 }
 
 /// Adds required Android Rust compilation targets via `rustup target add`.
@@ -315,11 +289,7 @@ const ANDROID_PURGE_PATHS: &[&str] = &["android/.gradle", "android/.kotlin"];
 pub fn clean_android(purge: bool) -> Result<()> {
     println!("\nAndroid:");
 
-    let mut paths = vec![
-        "android/build",
-        "android/app/build",
-        "android/app/src/main/java/uniffi",
-    ];
+    let mut paths = vec!["android/build", "android/app/build"];
 
     if purge {
         paths.extend(ANDROID_PURGE_PATHS);
@@ -329,194 +299,10 @@ pub fn clean_android(purge: bool) -> Result<()> {
         remove_if_exists(path)?;
     }
 
-    // The shared libraries are copied into jniLibs by `run` and `release`.
+    // The Rust Gradle task copies the shared libraries into jniLibs.
     remove_files_with_extension(Path::new("android/app/src/main/jniLibs"), "so")?;
 
     Ok(())
-}
-
-/// Creates the Android project template, cleans up default files, and configures jniLibs and MainActivity.
-pub fn create_android(name: &ProjectName, package_prefix: &str, root: &Path) -> Result<()> {
-    let package_id = name.java_package(package_prefix);
-    let android_dir = root.join("android");
-
-    // The `android` CLI puts the Kotlin sources into the namespace it is given,
-    // so the package of the generated sources always matches the one we write.
-    let mut output = android_dir.clone().into_os_string();
-    output.push("/");
-
-    let mut cmd = Command::new("android");
-    cmd.arg("create")
-        .arg("--name")
-        .arg(name.dir_name())
-        .arg("--namespace")
-        .arg(&package_id)
-        .arg("--application-id")
-        .arg(&package_id)
-        .arg("-o")
-        .arg(output);
-    run_command(&mut cmd, "android create")?;
-
-    remove_kotlin_files(&android_dir).context("failed to remove Kotlin files")?;
-
-    verify_android_package(&android_dir.join("app/build.gradle.kts"), &package_id)?;
-
-    for target in ANDROID_TARGETS {
-        let path = android_dir
-            .join("app/src/main/jniLibs")
-            .join(target.jni_folder);
-        fs::create_dir_all(&path)
-            .with_context(|| format!("failed to create {}", path.display()))?;
-    }
-
-    create_main_activity(name, package_prefix, root).context("failed to create MainActivity")?;
-
-    Ok(())
-}
-
-/// Verifies that the generated Gradle project uses the package id we asked for.
-fn verify_android_package(gradle_path: &Path, expected: &str) -> Result<()> {
-    let content = fs::read_to_string(gradle_path)
-        .with_context(|| format!("failed to read {}", gradle_path.display()))?;
-    let (namespace, application_id) = parse_android_packages(&content);
-
-    for (label, actual) in [
-        ("namespace", namespace.as_deref()),
-        ("applicationId", application_id.as_deref()),
-    ] {
-        match actual {
-            Some(actual) if actual == expected => {}
-            Some(actual) => {
-                return Err(anyhow!(
-                    "the generated Gradle project declares {label} {actual:?}, expected {expected:?}"
-                ));
-            }
-            None => {
-                return Err(anyhow!(
-                    "could not find {label} in {}",
-                    gradle_path.display()
-                ));
-            }
-        }
-    }
-
-    Ok(())
-}
-
-/// The `android create` command creates a template with sample Kotlin files; this removes them.
-fn remove_kotlin_files<P: AsRef<Path>>(path: P) -> Result<()> {
-    let path = path.as_ref();
-    if !path.exists() {
-        return Ok(());
-    }
-
-    if path.is_dir() {
-        for entry in fs::read_dir(path)? {
-            let entry = entry?;
-            let entry_path = entry.path();
-            if entry_path.is_dir() {
-                remove_kotlin_files(&entry_path)?;
-                if !entry_path.components().any(|c| c.as_os_str() == "jniLibs")
-                    && fs::read_dir(&entry_path)?.next().is_none()
-                {
-                    let _ = fs::remove_dir(&entry_path);
-                }
-            } else if entry_path.extension().and_then(|ext| ext.to_str()) == Some("kt") {
-                fs::remove_file(&entry_path)?;
-            }
-        }
-    } else if path.extension().and_then(|ext| ext.to_str()) == Some("kt") {
-        fs::remove_file(path)?;
-    }
-
-    Ok(())
-}
-
-/// Creates the Android `MainActivity` and layout XML that load the Rust shared library and display a greeting.
-fn create_main_activity(name: &ProjectName, package_prefix: &str, root: &Path) -> Result<()> {
-    // 1. Update rust/src/lib.rs with UniFFI proc macros
-    let lib_rs_path = root.join("rust/src/lib.rs");
-    fs::write(&lib_rs_path, RUST_LIB_CONTENT)
-        .with_context(|| format!("failed to write {}", lib_rs_path.display()))?;
-
-    // 2. Create activity_main.xml layout with LinearLayout and TextView
-    let layout_dir = root.join("android/app/src/main/res/layout");
-    fs::create_dir_all(&layout_dir)
-        .with_context(|| format!("failed to create {}", layout_dir.display()))?;
-    let layout_xml_path = layout_dir.join("activity_main.xml");
-    let layout_content = r#"<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/main_layout"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="16dp">
-
-    <TextView
-        android:id="@+id/sample_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        android:text="Loading..." />
-
-</LinearLayout>
-"#;
-    fs::write(&layout_xml_path, layout_content)
-        .with_context(|| format!("failed to write {}", layout_xml_path.display()))?;
-
-    // 3. Create MainActivity.kt to load the Rust library and set layout text
-    //    The source directory has to mirror the package of the file.
-    let main_activity_dir = root
-        .join("android/app/src/main/java")
-        .join(name.java_package_path(package_prefix));
-    fs::create_dir_all(&main_activity_dir)
-        .with_context(|| format!("failed to create {}", main_activity_dir.display()))?;
-    let main_activity_path = main_activity_dir.join("MainActivity.kt");
-    fs::write(
-        &main_activity_path,
-        main_activity_content(name, package_prefix),
-    )
-    .with_context(|| format!("failed to write {}", main_activity_path.display()))?;
-
-    Ok(())
-}
-
-const RUST_LIB_CONTENT: &str = r#"uniffi::setup_scaffolding!();
-
-include!(concat!(env!("OUT_DIR"), "/uniffi_bindgen_kotlin_jni.uniffi.rs"));
-
-#[uniffi::export]
-pub fn get_greeting() -> String {
-    "Hello from Rust!".to_string()
-}
-"#;
-
-/// Generates the Kotlin source code for `MainActivity` loading and calling the Rust library.
-fn main_activity_content(name: &ProjectName, package_prefix: &str) -> String {
-    format!(
-        r#"package {package}
-
-import android.app.Activity
-import android.os.Bundle
-import android.widget.TextView
-import uniffi.{lib_name}.getGreeting
-
-class MainActivity : Activity() {{
-
-    override fun onCreate(savedInstanceState: Bundle?) {{
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
-        val tv = findViewById<TextView>(R.id.sample_text)
-        tv.text = getGreeting()
-    }}
-}}
-"#,
-        package = name.java_package(package_prefix),
-        lib_name = name.identifier(),
-    )
 }
 
 /// Android device information.
@@ -910,39 +696,11 @@ fn launch_android_app(serial: &str) -> Result<()> {
     run_command(&mut cmd, "adb shell am start")
 }
 
-/// Generates Kotlin UniFFI bindings using `uniffi-bindgen`.
-fn generate_kotlin_bindings() -> Result<()> {
-    println!("\nGenerating Kotlin UniFFI bindings...");
-
-    // uniffi-bindgen-kotlin-jni parses the Rust sources directly (`src:<crate>`),
-    // so no compiled library is needed. Output goes straight into the Android source set
-    // (`uniffi/Uniffi.kt` and `uniffi/<crate>/uniffi.<crate>.kt`).
-    let args = bindgen_args(&rust::get_lib_name()?);
-
-    println!("Running command: cargo {}", args.join(" "));
-
-    let mut cmd = Command::new("cargo");
-    cmd.args(args).current_dir("./rust");
-    run_command(&mut cmd, "cargo run -p uniffi-bindgen")
-}
-
-/// Builds the cargo command arguments for generating Kotlin UniFFI bindings.
-fn bindgen_args(lib_name: &str) -> Vec<String> {
-    [
-        "run",
-        "-p",
-        "uniffi-bindgen",
-        "--",
-        "bindings",
-        &format!("src:{lib_name}"),
-        "../android/app/src/main/java",
-    ]
-    .map(String::from)
-    .to_vec()
-}
-
-/// Builds the Rust library for the architecture of the target device, generates
-/// Kotlin bindings, installs and launches the app.
+/// Builds the app for the architecture of the target device, installs and
+/// launches it.
+///
+/// The Gradle build of the app builds the Rust library itself, so only the
+/// ABI it is built for has to be passed on.
 pub fn build_android_debug(device: &str, abi: Option<Abi>) -> Result<()> {
     println!("\nBuilding android...");
 
@@ -960,90 +718,27 @@ pub fn build_android_debug(device: &str, abi: Option<Abi>) -> Result<()> {
         None => target_for_abi(&device_abi(&serial)?)?,
     };
 
-    if rust::is_dsl_project() {
-        // Links the plugins the app depends on before Gradle reads its settings.
-        crate::plugin::sync(Path::new("."))?;
-        return install_dsl_android_debug(&serial, target);
-    }
-
-    println!(
-        "\nBuilding rust lib for {} ({})...",
-        target.arch, target.jni_folder
-    );
-
-    let ndk_linkers = ndk_linker_env()?;
-
-    let mut cmd = Command::new("cargo");
-    cmd.args([
-        "build",
-        "--manifest-path",
-        "./rust/Cargo.toml",
-        "--target",
-        target.arch,
-    ])
-    .envs(&ndk_linkers);
-    run_command(&mut cmd, "cargo build")?;
-
-    // Copy rust libs
-    let lib_name = rust::get_lib_name()?;
-
-    let so_filename = format!("lib{lib_name}.so");
-    let src_path = format!("./rust/target/{}/debug/{so_filename}", target.arch);
-    let jni_libs = Path::new("android/app/src/main/jniLibs");
-    let dst_dir = jni_libs.join(target.jni_folder);
-
-    // The app is installed on a single device, so only its architecture is
-    // needed and the libraries of an earlier run may be outdated.
-    clear_jni_libs(jni_libs)?;
-
-    fs::create_dir_all(&dst_dir)
-        .with_context(|| format!("failed to create {}", dst_dir.display()))?;
-    fs::copy(&src_path, dst_dir.join(&so_filename)).with_context(|| {
-        format!(
-            "failed to copy {src_path} to {}",
-            dst_dir.join(&so_filename).display()
-        )
-    })?;
-
-    generate_kotlin_bindings()?;
-
-    // Compile Android project
-    let mut gradle = Command::new("./android/gradlew");
-    gradle
-        .args(["-p", "android", "app:installDebug"])
-        .env("ANDROID_SERIAL", &serial);
-    run_command(&mut gradle, "gradlew app:installDebug")?;
-
-    println!("\nAndroid build done.");
-
-    launch_android_app(&serial)?;
-
-    Ok(())
-}
-
-/// Installs and launches a krabik-ui-dsl app.
-///
-/// The Gradle build of such a project builds the Rust library itself, and
-/// there are no bindings to generate.
-fn install_dsl_android_debug(serial: &str, target: &AndroidTarget) -> Result<()> {
     println!(
         "\nBuilding and installing for {} ({})...",
         target.arch, target.jni_folder
     );
 
+    // Links the plugins the app depends on before Gradle reads its settings.
+    crate::plugin::sync(Path::new("."))?;
+
     let mut gradle = Command::new("./android/gradlew");
     gradle
-        .args(dsl_gradle_args(target.jni_folder))
-        .env("ANDROID_SERIAL", serial);
+        .args(gradle_args(target.jni_folder))
+        .env("ANDROID_SERIAL", &serial);
     run_command(&mut gradle, "gradlew app:installDebug")?;
 
     println!("\nAndroid build done.");
 
-    launch_android_app(serial)
+    launch_android_app(&serial)
 }
 
-/// The Gradle arguments that install a krabik-ui-dsl app built for one ABI.
-fn dsl_gradle_args(abi: &str) -> Vec<String> {
+/// The Gradle arguments that install the app built for one ABI.
+fn gradle_args(abi: &str) -> Vec<String> {
     vec![
         "-p".to_string(),
         "android".to_string(),
@@ -1053,69 +748,14 @@ fn dsl_gradle_args(abi: &str) -> Vec<String> {
     ]
 }
 
-/// Builds release Rust shared libraries for all Android targets, generates bindings, and assembles the release APK.
-pub fn build_android_release() -> Result<()> {
-    println!("\nBuilding android release...");
-
-    let ndk_linkers = ndk_linker_env()?;
-
-    println!("\nBuilding rust lib...");
-
-    let lib_name = rust::get_lib_name()?;
-    let so_filename = format!("lib{lib_name}.so");
-
-    for target in ANDROID_TARGETS {
-        let mut cmd = Command::new("cargo");
-        cmd.args([
-            "build",
-            "--manifest-path",
-            "./rust/Cargo.toml",
-            "--target",
-            target.arch,
-            "--release",
-        ])
-        .envs(&ndk_linkers);
-        run_command(
-            &mut cmd,
-            &format!("cargo build --release --target {}", target.arch),
-        )?;
-
-        let src_path = format!("./rust/target/{}/release/{so_filename}", target.arch);
-        let dst_dir = format!("android/app/src/main/jniLibs/{}", target.jni_folder);
-
-        fs::create_dir_all(&dst_dir).with_context(|| format!("failed to create {dst_dir}"))?;
-        fs::copy(&src_path, format!("{dst_dir}/{so_filename}"))
-            .with_context(|| format!("failed to copy {src_path} to {dst_dir}"))?;
-        println!("\nAndroid build for {} done.", target.arch);
-    }
-
-    generate_kotlin_bindings()?;
-
-    println!("\nBuilding release APK...");
-    let mut gradle = Command::new("./android/gradlew");
-    gradle.args(["-p", "android", "app:assembleRelease"]);
-    run_command(&mut gradle, "gradlew app:assembleRelease")?;
-
-    println!(
-        "\nAndroid release APK: android/app/build/outputs/apk/release/app-release-unsigned.apk"
-    );
-
-    Ok(())
-}
-
-/// Generates Android Kotlin bindings by invoking [`generate_kotlin_bindings`].
-pub fn generate_android_bindings() -> Result<()> {
-    generate_kotlin_bindings()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn test_dsl_gradle_args() {
+    fn test_gradle_args() {
         assert_eq!(
-            dsl_gradle_args("arm64-v8a"),
+            gradle_args("arm64-v8a"),
             [
                 "-p",
                 "android",
@@ -1170,39 +810,6 @@ mod tests {
         assert!(parse_device_abi("").is_none());
         assert!(parse_device_abi("\n").is_none());
         assert!(parse_device_abi("   \r\n").is_none());
-    }
-
-    #[test]
-    fn test_clear_jni_libs_removes_shared_libraries() {
-        let unique_id = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let temp_dir = std::env::temp_dir().join(format!("test_jni_libs_{unique_id}"));
-
-        let arm64 = temp_dir.join("arm64-v8a");
-        let x86_64 = temp_dir.join("x86_64");
-        fs::create_dir_all(&arm64).unwrap();
-        fs::create_dir_all(&x86_64).unwrap();
-
-        fs::write(arm64.join("libdemo.so"), "arm64").unwrap();
-        fs::write(x86_64.join("libdemo.so"), "x86_64").unwrap();
-        // other files have to be kept
-        fs::write(x86_64.join("keep.txt"), "keep").unwrap();
-
-        clear_jni_libs(&temp_dir).unwrap();
-
-        assert!(!arm64.join("libdemo.so").exists());
-        assert!(!x86_64.join("libdemo.so").exists());
-        assert!(x86_64.join("keep.txt").exists());
-
-        let _ = fs::remove_dir_all(&temp_dir);
-    }
-
-    #[test]
-    fn test_clear_jni_libs_missing_directory() {
-        let missing = std::env::temp_dir().join("jni_libs_missing_test_12345");
-        assert!(clear_jni_libs(&missing).is_ok());
     }
 
     #[test]
@@ -1380,187 +987,6 @@ dependencies {
             assert_eq!(target.arch, triple);
             assert_eq!(target.jni_folder, folder, "{triple}");
         }
-    }
-
-    #[test]
-    fn test_bindgen_args() {
-        assert_eq!(
-            bindgen_args("demo"),
-            [
-                "run",
-                "-p",
-                "uniffi-bindgen",
-                "--",
-                "bindings",
-                "src:demo",
-                "../android/app/src/main/java",
-            ]
-        );
-    }
-
-    #[test]
-    fn test_main_activity_content() {
-        let name = ProjectName::parse("demo").unwrap();
-        let kt = main_activity_content(&name, "com.example");
-        assert!(kt.starts_with("package com.example.demo\n"));
-        assert!(kt.contains("import uniffi.demo.getGreeting"));
-        assert!(kt.contains("tv.text = getGreeting()"));
-        // the generated bindings load the native library themselves
-        assert!(!kt.contains("System.loadLibrary"));
-    }
-
-    #[test]
-    fn test_main_activity_content_custom_package() {
-        let name = ProjectName::parse("demo").unwrap();
-        let kt = main_activity_content(&name, "io.acme");
-        assert!(kt.starts_with("package io.acme.demo\n"));
-        assert!(kt.contains("import uniffi.demo.getGreeting"));
-    }
-
-    #[test]
-    fn test_main_activity_content_hyphenated_name() {
-        let name = ProjectName::parse("my-app").unwrap();
-        let kt = main_activity_content(&name, "com.example");
-        // a hyphen is not valid in a Kotlin package, it has to become an underscore
-        assert!(kt.starts_with("package com.example.my_app\n"));
-        assert!(kt.contains("import uniffi.my_app.getGreeting"));
-    }
-
-    #[test]
-    fn test_main_activity_package_matches_source_dir() {
-        for raw in ["demo", "my-app", "my_app"] {
-            let name = ProjectName::parse(raw).unwrap();
-            for prefix in ["com.example", "io.acme"] {
-                let kt = main_activity_content(&name, prefix);
-                let package = kt
-                    .lines()
-                    .next()
-                    .and_then(|line| line.strip_prefix("package "))
-                    .expect("first line declares the package");
-
-                // the source directory has to mirror the package of the file
-                assert_eq!(
-                    name.java_package_path(prefix),
-                    package.replace('.', "/"),
-                    "{raw} / {prefix}"
-                );
-                // every segment has to be a valid Java identifier
-                for segment in package.split('.') {
-                    assert!(!segment.contains('-'), "{segment}");
-                    assert!(!segment.is_empty(), "{package}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn test_verify_android_package() {
-        let unique_id = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!("test_pkg_{unique_id}.gradle.kts"));
-        fs::write(
-            &path,
-            "android {\n    namespace = \"com.example.my_app\"\n    defaultConfig {\n        applicationId = \"com.example.my_app\"\n    }\n}\n",
-        )
-        .unwrap();
-
-        verify_android_package(&path, "com.example.my_app").unwrap();
-
-        fs::remove_file(&path).unwrap();
-    }
-
-    #[test]
-    fn test_verify_android_package_rejects_mismatch() {
-        let unique_id = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!("test_pkg_bad_{unique_id}.gradle.kts"));
-        fs::write(
-            &path,
-            "android {\n    namespace = \"com.example.my_app\"\n    defaultConfig {\n        applicationId = \"com.example.my_app\"\n    }\n}\n",
-        )
-        .unwrap();
-
-        let err = verify_android_package(&path, "io.acme.my_app")
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("com.example.my_app"), "{err}");
-
-        fs::remove_file(&path).unwrap();
-    }
-
-    #[test]
-    fn test_rust_lib_content() {
-        assert!(RUST_LIB_CONTENT.contains("uniffi::setup_scaffolding!();"));
-        assert!(RUST_LIB_CONTENT.contains(
-            r#"include!(concat!(env!("OUT_DIR"), "/uniffi_bindgen_kotlin_jni.uniffi.rs"));"#
-        ));
-        assert!(RUST_LIB_CONTENT.contains("#[uniffi::export]\npub fn get_greeting() -> String"));
-    }
-
-    #[test]
-    fn test_remove_kotlin_files() {
-        let unique_id = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let temp_dir = std::env::temp_dir().join(format!("test_remove_kt_{unique_id}"));
-        let sub_dir = temp_dir.join("app/src/main/java/com/example/demo/theme");
-        let jni_dir = temp_dir.join("app/src/main/jniLibs/arm64-v8a");
-        let res_dir = temp_dir.join("app/src/main/res");
-        fs::create_dir_all(&sub_dir).unwrap();
-        fs::create_dir_all(&jni_dir).unwrap();
-        fs::create_dir_all(&res_dir).unwrap();
-
-        let kt_file1 = temp_dir.join("app/src/main/java/com/example/demo/MainActivity.kt");
-        let kt_file2 = sub_dir.join("Theme.kt");
-        let kts_file = temp_dir.join("build.gradle.kts");
-        let xml_file = res_dir.join("AndroidManifest.xml");
-
-        fs::write(&kt_file1, "package com.example.demo").unwrap();
-        fs::write(&kt_file2, "package com.example.demo.theme").unwrap();
-        fs::write(&kts_file, "plugins {}").unwrap();
-        fs::write(&xml_file, "<manifest/>").unwrap();
-
-        assert!(kt_file1.exists());
-        assert!(kt_file2.exists());
-        assert!(kts_file.exists());
-        assert!(xml_file.exists());
-        assert!(jni_dir.exists());
-
-        remove_kotlin_files(&temp_dir).unwrap();
-
-        assert!(!kt_file1.exists(), "MainActivity.kt should be removed");
-        assert!(!kt_file2.exists(), "Theme.kt should be removed");
-        assert!(
-            !sub_dir.exists(),
-            "empty theme package directory should be removed"
-        );
-        assert!(
-            !temp_dir.join("app/src/main/java").exists(),
-            "empty java directory tree should be removed"
-        );
-        assert!(kts_file.exists(), "build.gradle.kts should NOT be removed");
-        assert!(
-            xml_file.exists(),
-            "AndroidManifest.xml should NOT be removed"
-        );
-        assert!(
-            res_dir.exists(),
-            "directory with non-kt files should NOT be removed"
-        );
-        assert!(jni_dir.exists(), "jniLibs directory should be preserved");
-
-        let _ = fs::remove_dir_all(&temp_dir);
-    }
-
-    #[test]
-    fn test_remove_kotlin_files_nonexistent_path() {
-        let temp_dir = std::env::temp_dir().join("nonexistent_path_test_12345");
-        assert!(remove_kotlin_files(&temp_dir).is_ok());
     }
 
     #[test]

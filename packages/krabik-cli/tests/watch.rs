@@ -1,7 +1,7 @@
 //! Tests for the `watch` command.
 //!
-//! A fake toolchain stands in for the Android CLI and the Rust toolchain, so
-//! that the watch loop can be exercised without a device.
+//! A fake toolchain stands in for adb, Gradle and the Rust toolchain, so that
+//! the watch loop can be exercised without a device.
 
 #![cfg(unix)]
 
@@ -25,73 +25,11 @@ fn command(tools: &FakeToolchain) -> std::process::Command {
     cmd
 }
 
-/// A fake `android` CLI that records that it was called.
-const FAKE_ANDROID: &str = r#"#!/bin/sh
-echo "android $*" >> "$FAKE_LOG"
-if [ "$1" = "create" ]; then
-    namespace=""
-    application_id=""
-    output="."
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --namespace) namespace="$2"; shift 2 ;;
-            --application-id) application_id="$2"; shift 2 ;;
-            --output|-o) output="$2"; shift 2 ;;
-            *) shift ;;
-        esac
-    done
-    package_path=$(printf '%s' "$namespace" | tr '.' '/')
-    mkdir -p "$output/app/src/main/java/$package_path"
-    printf 'package %s\n' "$namespace" > "$output/app/src/main/java/$package_path/MainActivity.kt"
-    cat > "$output/app/build.gradle.kts" <<EOF
-android {
-    namespace = "$namespace"
-    defaultConfig {
-        applicationId = "$application_id"
-    }
-}
-EOF
-fi
-exit 0
-"#;
-
-/// A fake `cargo` that records every invocation in `FAKE_LOG`.
+/// A fake `cargo` that records every invocation in `FAKE_LOG`. `cargo
+/// metadata` lists the app's dependencies, here none that is a plugin.
 const FAKE_CARGO: &str = r#"#!/bin/sh
 echo "cargo $*" >> "$FAKE_LOG"
-
-# `cargo new` has to create the crate
-if [ "$1" = "new" ]; then
-    target="$2"
-    mkdir -p "$target/src"
-    package="crate"
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --name) package="$2"; shift 2 ;;
-            *) shift ;;
-        esac
-    done
-    printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\n' "$package" > "$target/Cargo.toml"
-    printf 'pub fn get_greeting() -> String { "Hello".to_string() }\n' > "$target/src/lib.rs"
-    exit 0
-fi
-
-# a build produces the shared library the CLI copies
-if [ "$1" = "build" ]; then
-    manifest=""
-    target="aarch64-linux-android"
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --manifest-path) manifest="$2"; shift 2 ;;
-            --target) target="$2"; shift 2 ;;
-            *) shift ;;
-        esac
-    done
-    dir=$(dirname "$manifest")
-    mkdir -p "$dir/target/$target/debug"
-    printf 'so' > "$dir/target/$target/debug/libdemo.so"
-    exit 0
-fi
-
+[ "$1" = metadata ] && echo '{"packages":[]}'
 exit 0
 "#;
 
@@ -122,23 +60,32 @@ exit 0
 /// The toolchain used by the watch tests.
 fn toolchain() -> FakeToolchain {
     FakeToolchain::new(&[
-        ("android", FAKE_ANDROID),
         ("cargo", FAKE_CARGO),
         ("adb", FAKE_ADB),
         ("xcodegen", FAKE_XCODEGEN),
     ])
 }
 
-/// Creates a project with the fake toolchain and returns its root.
+/// Creates a project without the `hot-reload` feature, which `watch`
+/// rebuilds and reinstalls on every change, and returns its root.
 fn create_project(tools: &FakeToolchain, work: &TempDir) -> std::path::PathBuf {
+    let dsl = fake_dsl(work.path());
     cli(tools)
         .current_dir(work.path())
-        .env("FAKE_LOG", work.path().join("calls.log"))
-        .args(["create", "demo"])
+        .env("FAKE_LOG", work.path().join("create.log"))
+        .args(["create", "demo", "--dsl-path"])
+        .arg(&dsl)
         .assert()
         .success();
 
-    work.path().join("demo")
+    let project = work.path().join("demo");
+    let manifest = project.join("rust/Cargo.toml");
+    let cargo_toml = fs::read_to_string(&manifest).unwrap();
+    let without_hot_reload = cargo_toml.replace(", features = [\"hot-reload\"]", "");
+    assert_ne!(cargo_toml, without_hot_reload, "{cargo_toml}");
+    fs::write(&manifest, without_hot_reload).unwrap();
+
+    project
 }
 
 /// Waits until the log contains the given text, or the timeout expires.
@@ -173,7 +120,7 @@ fn watch_rebuilds_when_a_rust_file_changes() {
 
     // the first build has to happen
     assert!(
-        wait_for_log(&log, "cargo build", Duration::from_secs(20)),
+        wait_for_log(&log, "gradlew", Duration::from_secs(20)),
         "the first build did not run: {:?}",
         fs::read_to_string(&log).unwrap_or_default()
     );
@@ -182,15 +129,11 @@ fn watch_rebuilds_when_a_rust_file_changes() {
     let builds = fs::read_to_string(&log)
         .unwrap_or_default()
         .lines()
-        .filter(|line| line.contains("cargo build"))
+        .filter(|line| line.contains("gradlew"))
         .count();
 
     let source = project.join("rust/src/lib.rs");
-    fs::write(
-        &source,
-        "pub fn get_greeting() -> String { \"Hi\".to_string() }\n",
-    )
-    .unwrap();
+    fs::write(&source, "// changed\n").unwrap();
 
     let start = Instant::now();
     let mut rebuilt = false;
@@ -198,7 +141,7 @@ fn watch_rebuilds_when_a_rust_file_changes() {
         let count = fs::read_to_string(&log)
             .unwrap_or_default()
             .lines()
-            .filter(|line| line.contains("cargo build"))
+            .filter(|line| line.contains("gradlew"))
             .count();
         if count > builds {
             rebuilt = true;
@@ -234,14 +177,14 @@ fn watch_does_not_rebuild_for_changes_outside_of_the_rust_sources() {
         .expect("watch should start");
 
     assert!(
-        wait_for_log(&log, "cargo build", Duration::from_secs(20)),
+        wait_for_log(&log, "gradlew", Duration::from_secs(20)),
         "the first build did not run"
     );
 
     let builds = fs::read_to_string(&log)
         .unwrap_or_default()
         .lines()
-        .filter(|line| line.contains("cargo build"))
+        .filter(|line| line.contains("gradlew"))
         .count();
 
     // the target directory is written by every build and must not trigger one
@@ -257,7 +200,7 @@ fn watch_does_not_rebuild_for_changes_outside_of_the_rust_sources() {
     let after = fs::read_to_string(&log)
         .unwrap_or_default()
         .lines()
-        .filter(|line| line.contains("cargo build"))
+        .filter(|line| line.contains("gradlew"))
         .count();
 
     assert_eq!(
@@ -284,6 +227,7 @@ fn watch_fails_outside_of_a_project() {
 /// sources contain `BROKEN`, and produces the library otherwise.
 const FAKE_CARGO_DSL: &str = r#"#!/bin/sh
 echo "cargo $*" >> "$FAKE_LOG"
+[ "$1" = metadata ] && echo '{"packages":[]}' && exit 0
 
 if [ "$1" = "build" ]; then
     manifest=""
@@ -349,7 +293,7 @@ impl HotWatch {
         cli(&tools)
             .current_dir(work.path())
             .env("FAKE_LOG", work.path().join("create.log"))
-            .args(["create", "demo", "--with-dsl", "--dsl-path"])
+            .args(["create", "demo", "--dsl-path"])
             .arg(&dsl)
             .assert()
             .success();

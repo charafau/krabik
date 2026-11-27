@@ -203,7 +203,7 @@ and the Kotlin package name was written into 26 exported function names.
 Rust macro, and an app's Gradle file is about 45 lines.
 
 **What it made possible.** Because an app's shells are a few short files with nothing but names
-in them, `krabik create <name> --with-dsl` can write them from a template, and `krabik run`
+in them, `krabik create <name>` can write them from a template, and `krabik run`
 needs to know nothing about the framework: it starts Gradle or Xcode.
 
 ## 11. Slow work is a value returned from `update`; its result is a message
@@ -358,6 +358,6 @@ and get an answer back.
 - Creating a widget's native view is still one `match` per platform. It is exhaustive, so it
   cannot be forgotten, but it is one more file to touch.
 - A screen's description is rebuilt after every message; see decision 7.
-- The framework is not published. An app made with `krabik create --with-dsl` refers to a
+- The framework is not published. An app made with `krabik create` refers to a
   krabik checkout by absolute path, so it builds only where that checkout is, and
-  `krabik release` does not handle such an app yet.
+  the CLI has no release command yet.

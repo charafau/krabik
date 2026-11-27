@@ -8,15 +8,11 @@
   <strong>Scaffold, build, and run cross-platform Rust mobile apps.</strong>
 </p>
 
-`krabik` creates projects with a shared Rust core and native Android and iOS
-shells, then drives the rest of the toolchain for you: installing Rust targets,
-listing and booting devices, building native libraries, generating UniFFI
-bindings, and installing and launching the app.
-
-A project is either a UniFFI project, where native Kotlin and Swift UIs call a
-Rust library, or, with `--with-dsl`, a
-[krabik-ui-dsl](../krabik-ui-dsl) app, where the UI itself is written in Rust
-and `krabik watch` hot reloads it.
+`krabik` creates [krabik-ui-dsl](../krabik-ui-dsl) apps, where the whole app,
+UI included, is written in Rust and drawn with native Android and iOS widgets.
+It then drives the rest of the toolchain for you: installing Rust targets,
+listing and booting devices, building, installing and launching the app, and
+hot reloading it with `krabik watch`.
 
 ## Quick start
 
@@ -36,7 +32,7 @@ krabik launch "iPhone 16" --platform ios
 krabik run --platform ios
 ```
 
-> `run`, `release`, `bindings`, `watch`, and `clean` must be executed from the
+> `run`, `watch`, `plugin sync`, and `clean` must be executed from the
 > root of a generated project.
 
 ## What you need
@@ -48,7 +44,7 @@ requirements.
 | --- | --- | --- |
 | Rust 1.99.1+ with `rustup` | everything | Edition 2024. `rustup` installs the mobile targets. |
 | `cargo` | everything | Comes with Rust. |
-| Android CLI (`android`) | `create`, `launch`, `devices -a` | Must support `android create --namespace` and `--application-id`. |
+| Android CLI (`android`) | `launch`, `devices -a` | Lists and boots emulators. |
 | Android SDK | Android builds | `ANDROID_HOME` or `ANDROID_SDK_ROOT`; also detected through `android info`. |
 | Android NDK | Android builds | `ANDROID_NDK_HOME` must point at an NDK installation. |
 | `adb` on `PATH` | Android devices, `run`, `watch` | Used to find and talk to devices. |
@@ -92,14 +88,13 @@ krabik --version
 | Command | Description | Run from |
 | --- | --- | --- |
 | `krabik doctor` | Check the development environment. | anywhere |
-| `krabik create <name> [--package <prefix>] [--with-dsl [--dsl-path <dir>]]` | Scaffold a new project in `./<name>`. | anywhere |
+| `krabik create <name> [--package <prefix>] [--dsl-path <dir>]` | Scaffold a new app in `./<name>`. | anywhere |
 | `krabik toolchain` | Install the Rust targets needed for Android and iOS. | anywhere |
 | `krabik devices [-a]` | List devices. `-a`/`--all` also shows offline devices and shutdown simulators. | anywhere |
 | `krabik launch <device> [--platform android\|ios]` | Boot an Android emulator or an iOS simulator. | anywhere |
 | `krabik run [device] [--platform android\|ios] [--abi <abi>]` | Build, install, and launch a debug build. | project root |
-| `krabik release [--platform android\|ios]` | Build release artifacts. | project root |
-| `krabik bindings [--platform android\|ios]` | Generate Kotlin or Swift UniFFI bindings. | project root |
-| `krabik watch [device] [--platform android\|ios\|both]` | Hot reload a krabik-ui-dsl app, or rebuild and relaunch, on every Rust change. | project root |
+| `krabik watch [device] [--platform android\|ios\|both]` | Hot reload the app, or rebuild and relaunch it, on every Rust change. | project root |
+| `krabik plugin new\|generate\|sync` | Create a plugin, regenerate its Kotlin and Swift sides, or link an app's plugins. | plugin or project root |
 | `krabik clean [--purge]` | Remove build artifacts; `--purge` also removes cached Android directories. | project root |
 
 ### Create a project
@@ -112,23 +107,18 @@ krabik create my-app --package io.acme
 `--package` defaults to `com.example`. It is used as the prefix for the Android
 application id and the iOS bundle id.
 
-The command creates the Rust crate, the Android Gradle project, and the iOS
-XcodeGen project. It is atomic: the project is built in a staging directory and
+The command creates the app's Rust crate, a small counter app, and Android and
+iOS shells that only load it. It is atomic: the project is built in a staging directory and
 only moved into place when every part was generated successfully. A failed
 `create` leaves nothing behind and can simply be retried.
 
 The target directory must not exist yet.
 
-#### A krabik-ui-dsl app
+#### Where the framework comes from
 
 ```sh
-krabik create my-app --with-dsl
-krabik create my-app --with-dsl --dsl-path ~/src/krabik/packages/krabik-ui-dsl
+krabik create my-app --dsl-path ~/src/krabik/packages/krabik-ui-dsl
 ```
-
-`--with-dsl` creates a [krabik-ui-dsl](../krabik-ui-dsl) app instead: a Rust
-crate with a small counter app, and Android and iOS shells that only load it.
-There are no UniFFI bindings, and the `android` CLI is not needed.
 
 The framework is not published yet, so the project refers to a local krabik
 checkout by absolute path: the Rust crate (`rust/Cargo.toml`), the Kotlin host
@@ -142,8 +132,8 @@ If you installed the CLI with `cargo install --git`, pass `--dsl-path` with a
 checkout of your own: the default is then a checkout inside cargo's cache
 (`~/.cargo/git/checkouts`), which cargo may remove.
 
-In such a project `run` and `watch` work as described below, `bindings` and
-`release` are not supported yet.
+`krabik` has no release command yet: build a release with Gradle
+(`./gradlew :app:assembleRelease`) or Xcode.
 
 ### Work with devices
 
@@ -171,10 +161,12 @@ krabik run --platform ios
 krabik run "iPhone 16 Pro" --platform ios
 ```
 
+Gradle and Xcode build the Rust library as part of their own build. `run`
+first links the app's plugins (like `krabik plugin sync`).
+
 On Android, `run` detects the ABI of the connected device
-(`ro.product.cpu.abi`) and builds the Rust library for that architecture. It
-then copies the shared library into `jniLibs`, generates Kotlin bindings,
-installs the debug app with Gradle, and launches `MainActivity`.
+(`ro.product.cpu.abi`), installs the debug app with Gradle built for that
+architecture, and launches `MainActivity`.
 
 Use `--abi` to build for a different architecture:
 
@@ -185,58 +177,21 @@ krabik run --abi x86_64
 krabik run --abi x86
 ```
 
-On iOS, `run` builds for the simulator, generates the Swift bindings, creates
-the Xcode project, and installs and launches the app in the simulator.
-`--abi` is only supported on Android.
-
-In a krabik-ui-dsl project Gradle and Xcode build the Rust library themselves,
-so `run` only installs the app with Gradle (for the ABI of the device, or
-`--abi`) or builds it with `xcodebuild`, and launches it.
-
-### Build a release
-
-```sh
-krabik release                      # Android APK
-krabik release --platform ios       # iOS .app for a physical device
-```
-
-Android release builds compile the Rust library for all four Android targets,
-generate the Kotlin bindings, and assemble the APK:
-
-```text
-android/app/build/outputs/apk/release/app-release-unsigned.apk
-```
-
-iOS release builds are compiled for physical devices and are unsigned:
-
-```text
-ios/build/Build/Products/Release-iphoneos/<App>.app
-```
-
-You will need to sign the resulting artifact before distributing it.
-
-### Generate bindings only
-
-```sh
-krabik bindings                    # Kotlin
-krabik bindings --platform ios     # Swift
-```
-
-Kotlin bindings are written to `android/app/src/main/java`; Swift bindings,
-headers, and the module map are written to `ios/Generated`.
+On iOS, `run` generates the Xcode project, builds it for the simulator with
+`xcodebuild`, and installs and launches the app in the simulator. `--abi` is
+only supported on Android.
 
 ### Watch while developing
 
 `watch` keeps the app in sync with your Rust code. What it does depends on the
 project:
 
-- **Hot reload**, for a krabik-ui-dsl app whose `rust/Cargo.toml` enables the
-  `hot-reload` feature of `krabik-ui-dsl` (projects made with `--with-dsl` do).
+- **Hot reload**, when `rust/Cargo.toml` enables the `hot-reload` feature of
+  `krabik-ui-dsl` (created projects do).
   The crate is rebuilt and the library is handed to the running app, which
   continues with the new code and keeps its state. This takes a second or
   three instead of a reinstall.
-- **Rebuild**, for every other project, including a krabik-ui-dsl app without
-  that feature: it builds once up front, then rebuilds, reinstalls, and
+- **Rebuild**, for an app without that feature: it builds once up front, then rebuilds, reinstalls, and
   relaunches on every change.
 
 ```sh
@@ -245,9 +200,8 @@ krabik watch --platform ios        # iOS simulator
 krabik watch --platform both       # Android and iOS
 ```
 
-- Watched paths: `rust/src`, `rust/Cargo.toml` and `rust/build.rs`; in a
-  UniFFI project also both bindgen crates' sources and their `Cargo.toml`
-  files. Paths that do not exist are skipped.
+- Watched paths: `rust/src`, `rust/Cargo.toml` and `rust/build.rs`. Paths that
+  do not exist are skipped.
 - The target directory is not watched, so builds do not retrigger themselves.
 - Events from a single save are debounced into one build.
 - A build failure is reported but does not stop the watch; the next save is
@@ -281,9 +235,9 @@ krabik clean --purge
 ```
 
 `clean` removes `rust/target`, the Android build directories
-(`android/build` and `android/app/build`), the generated Kotlin bindings, the
-copied `.so` files, `ios/build`, and `ios/Generated`. Sources, configuration,
-and the generated Xcode project are kept.
+(`android/build` and `android/app/build`), the `.so` files Gradle copied into
+`jniLibs`, and `ios/build`. Sources, configuration, and the generated Xcode
+project are kept.
 
 `--purge` additionally removes the cached Android directories
 (`android/.gradle` and `android/.kotlin`).
@@ -311,29 +265,6 @@ The `--package` prefix must be dot-separated valid Java identifiers, for example
 `com.example` or `io.acme`.
 
 ## Generated project layout
-
-```text
-my-app/
-├── rust/                          # Shared Rust library (cdylib + staticlib)
-│   ├── src/lib.rs                 # Exported UniFFI functions
-│   ├── Cargo.toml
-│   ├── build.rs                   # Generates the Android JNI scaffolding
-│   ├── uniffi-bindgen/            # Kotlin bindings generator
-│   └── uniffi-bindgen-swift/      # Swift bindings generator
-├── android/                       # Gradle app shell
-│   └── app/src/main/
-│       ├── java/…/MainActivity.kt
-│       └── jniLibs/               # Rust .so files per ABI
-├── ios/                           # XcodeGen project and SwiftUI app
-│   ├── project.yml
-│   ├── Sources/
-│   └── Generated/                 # Swift bindings and C headers
-└── rust-toolchain.toml            # Toolchain and required Rust targets
-```
-
-Both generated apps call `get_greeting()` from Rust and display the result.
-
-With `--with-dsl`:
 
 ```text
 my-app/
@@ -365,15 +296,11 @@ Notes:
 - The generated `rust-toolchain.toml` declares all Android and iOS targets, so
   `rustup` installs them on the first build. Running `krabik toolchain` first is
   optional.
-- UniFFI crates are pinned to the same git revision because
-  `uniffi-bindgen-kotlin-jni` is not published on crates.io. A `--with-dsl`
-  project does not use UniFFI.
-- Android builds link against NDK API 24, matching the generated `minSdk`.
-  Nothing machine-specific is written into the project; the NDK location is
+- Hot reload builds for Android link against NDK API 24. The NDK location is
   read from `ANDROID_NDK_HOME` at build time.
-- The generated project is a single repository. The Rust crate is created with
-  `--vcs none`, so `git init` in the project root is all you need.
-- A `--with-dsl` project contains the absolute path of the krabik checkout, so
+- The generated project is a single repository: `git init` in the project
+  root is all you need.
+- The project contains the absolute path of the krabik checkout, so
   a clone of it on another machine needs the checkout at the same path.
 - iOS projects target iOS 16.0 and use Swift 5.9.
 
@@ -381,7 +308,7 @@ Notes:
 
 | Variable | Purpose |
 | --- | --- |
-| `ANDROID_NDK_HOME` | Path to the Android NDK. Required for Android `run` and `release`, and for hot reload with `watch`. |
+| `ANDROID_NDK_HOME` | Path to the Android NDK. Required for hot reload with `watch` on Android. |
 | `ANDROID_HOME` / `ANDROID_SDK_ROOT` | Android SDK location. `android info` is preferred when available. |
 | `JAVA_HOME` | JDK used by Gradle. Optional, but if set it must point at an existing JDK. |
 | `NO_COLOR` | Disables colored output. Colors are also disabled when stdout is not a terminal. |
@@ -398,13 +325,11 @@ Notes:
 | `no Rust sources found` | Run `watch` from the root of a generated project. |
 | `… already exists` | Choose another name or remove the existing directory. |
 | Gradle cannot find the SDK | Set `ANDROID_HOME` or configure the SDK in the Android CLI. |
-| `krabik-ui-dsl not found at …` or `… is not a krabik-ui-dsl directory` | `create --with-dsl` needs a krabik checkout. Pass its `packages/krabik-ui-dsl` directory with `--dsl-path`. |
+| `krabik-ui-dsl not found at …` or `… is not a krabik-ui-dsl directory` | `create` needs a krabik checkout. Pass its `packages/krabik-ui-dsl` directory with `--dsl-path`. |
 | `the path … contains …, which a project cannot refer to` | The checkout's path has a character that cannot be written into the project's build files. Move the checkout. |
-| `release builds are not supported for krabik-ui-dsl projects yet` | Build the release with Gradle (`./gradlew :app:assembleRelease`) or Xcode. |
-| `a krabik-ui-dsl project has no UniFFI bindings to generate` | Nothing to do: such a project has no bindings. |
 | `watch`: `the library was not delivered` | The app is not installed or not running on that device. Start it with `krabik run` first. |
 | `watch` says `reloaded` but the app does not change | The app refused the library because its state or message type changed (`adb logcat -s krabik`). Restart it with `krabik run`. |
-| A `--with-dsl` project stopped building after the checkout moved | Fix the path in `rust/Cargo.toml`, `android/settings.gradle.kts`, `ios/project.yml` and `ios/Sources/Bridging.h`. |
+| A project stopped building after the checkout moved | Fix the path in `rust/Cargo.toml`, `android/settings.gradle.kts`, `ios/project.yml` and `ios/Sources/Bridging.h`. |
 
 ## Developing krabik
 
@@ -419,20 +344,21 @@ spawning a process:
 
 - `src/lib.rs` — argument parsing and command dispatch (`krabik::run`)
 - `src/main.rs` — the `krabik` binary
-- `src/android.rs` — Android project creation, devices, build, release, and cleanup
-- `src/ios.rs` — iOS project creation, simulators, build, release, and cleanup
-- `src/rust.rs` — Rust crate generation, toolchain checks, and cleanup
+- `src/android.rs` — Android toolchain checks, devices, build, and cleanup
+- `src/ios.rs` — iOS toolchain checks, simulators, build, and cleanup
+- `src/rust.rs` — Rust toolchain checks, `rust-toolchain.toml`, and cleanup
 - `src/naming.rs` — project name validation and identifier derivation
-- `src/dsl.rs` — the template of a krabik-ui-dsl project (`create --with-dsl`)
+- `src/dsl.rs` — the project template (`create`)
+- `src/plugin.rs` — plugins: creating, generating, and linking them
 - `src/hot.rs` — hot reload: building the app's crate and delivering the library to the running app
 - `src/watch.rs` — the file-watching loop, which hot reloads or rebuilds
 - `src/remove.rs` — helpers for removing generated files and directories
 
-Tests live in `tests/`. They use a fake toolchain (`android`, `xcodegen`,
-`cargo`, `adb`, `gradlew` as shell scripts that log their arguments, in
+Tests live in `tests/`. They use a fake toolchain (`xcodegen`, `cargo`,
+`adb`, `gradlew` as shell scripts that log their arguments, in
 `tests/common`), so project generation, `run` and `watch` can be verified
-without a full mobile SDK installation. The `--with-dsl` tests create projects
-from a small fake framework directory, and one of them from this checkout.
+without a full mobile SDK installation. The `create` tests make projects from
+a small fake framework directory, and one of them from this checkout.
 
 CI (`.github/workflows/ci.yml`) runs formatting, clippy, and tests on Linux and
 macOS, plus the test suite against the minimum supported Rust version (1.99.1).
