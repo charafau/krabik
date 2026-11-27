@@ -3,13 +3,14 @@
 Guidance for coding agents working in this repository. Humans should start
 with [README.md](README.md).
 
-krabik builds cross-platform Rust mobile apps with native UI. It has three
+krabik builds cross-platform Rust mobile apps with native UI. It has four
 packages:
 
 | Package | What it is | Agent guide |
 |---|---|---|
 | `packages/krabik-cli` | The `krabik` CLI: create, build, run and watch Android and iOS apps; plugin tooling | this file |
 | `packages/krabik-ui-dsl` | A UI framework: the whole app in Rust, drawn with native widgets, hot reload | [packages/krabik-ui-dsl/AGENTS.md](packages/krabik-ui-dsl/AGENTS.md) |
+| `packages/krabik-router` | Typed routes for krabik-ui-dsl apps: `#[derive(Routes)]`, a `Router` with tabs, guards and deep links | its [README](packages/krabik-router/README.md) |
 | `packages/krabik-ui-android` | Declarative Android view bindings for Rust over JNI | its [README](packages/krabik-ui-android/README.md) |
 
 **Writing an app with krabik-ui-dsl** (not changing the framework)? Read
@@ -29,6 +30,8 @@ only sees the root one.
   `packages/krabik-ui-dsl/plugins/*`, `packages/krabik-ui-dsl/harness/rust`,
   `harness/plugins/krabik-echo`, and the `rust/` of `example`, `example-todo`,
   `example-todo-minimal`.
+- **`packages/krabik-router`**: its own workspace (router + `macros`); its
+  example app's `rust/` is a standalone crate.
 
 Use `--manifest-path <crate>/Cargo.toml` for everything outside the root
 workspace.
@@ -48,6 +51,12 @@ cargo test --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --workspace --
 
 # each standalone crate you touched: fmt --check, clippy --all-targets -D warnings, test
 cargo test --manifest-path packages/krabik-ui-dsl/example/rust/Cargo.toml
+
+# the router
+cargo fmt --manifest-path packages/krabik-router/Cargo.toml --all --check
+cargo clippy --manifest-path packages/krabik-router/Cargo.toml --workspace --all-targets -- -D warnings
+cargo test --manifest-path packages/krabik-router/Cargo.toml --workspace
+cargo test --manifest-path packages/krabik-router/example/rust/Cargo.toml
 ```
 
 Platform code compiles only for its target; a host build skips it. After
@@ -100,8 +109,9 @@ are Rust string functions there, the Android boilerplate is copied from
 
 - Adding a Swift file under `packages/krabik-ui-dsl/shared/ios` or an app's
   `ios/Sources` needs `xcodegen generate` in **every** app (`harness`,
-  `example`, `example-todo`, `example-todo-minimal`): the committed
-  `.xcodeproj` lists files one by one.
+  `example`, `example-todo`, `example-todo-minimal`, and
+  `packages/krabik-router/example`): the committed `.xcodeproj` lists files
+  one by one.
 - `krabik run --platform ios` and `xcodegen generate` rewrite the committed
   `.xcodeproj` with new random ids. Restore it with `git checkout` unless the
   project really changed.

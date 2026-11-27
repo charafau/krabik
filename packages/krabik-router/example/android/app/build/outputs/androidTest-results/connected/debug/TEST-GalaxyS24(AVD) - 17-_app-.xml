@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="dev.krabik.router_example.RouterTest" tests="2" failures="0" errors="0" skipped="0" time="8.135" timestamp="2026-11-27T07:33:46" hostname="localhost">
+  <properties>
+    <property name="device" value="GalaxyS24(AVD) - 17" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="aLinkReachesTheRunningAppAndWaitsForTheSignIn" classname="dev.krabik.router_example.RouterTest" time="2.622" />
+  <testcase name="pagesGuardsAndTabs" classname="dev.krabik.router_example.RouterTest" time="4.086" />
+</testsuite>

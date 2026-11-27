@@ -694,6 +694,12 @@ the back button are the platform's. When the user swipes back on iOS, the platfo
 popped; the session sends your back message and pushes the screen again if your state still lists
 it.
 
+go_router has a counterpart in the separate `krabik-router` package: `GoRoute` paths become an
+enum with `#[derive(Routes)]` and `#[route("/notes/:id")]` (typed, like go_router's typed routes),
+`context.go` and `context.push` become `Router::go` and `Router::push` in `update`,
+`StatefulShellRoute` becomes `Router::tabs`, and `redirect` becomes the guard passed to
+`Router::navigation`, a function of the app's state. Deep links arrive through `App::open_url`.
+
 ### Chrome
 
 A Flutter `Scaffold` is a widget that lays out other Flutter widgets (`AppBar`,

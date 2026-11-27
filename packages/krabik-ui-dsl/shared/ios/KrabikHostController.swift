@@ -67,6 +67,12 @@ final class KrabikHostController: UIViewController {
     private var sheetContentHeight: CGFloat = 0
     /// How many pushed screens Rust believes are on the stack.
     private var expectedScreens = 0
+    /// The screens Rust asked for this turn, not shown yet; see `setStack`.
+    private var pendingStack: [UIViewController]?
+    /// The transition the last change asked for: 0 slide, 1 fade, 2 none.
+    private var pendingTransition = 0
+    /// A `flushStack` is on its way.
+    private var stackFlushScheduled = false
     /// Whether Rust handles the back action right now.
     private var backEnabled = false
     /// The appearance the application chose; unspecified follows the device.
@@ -85,6 +91,21 @@ final class KrabikHostController: UIViewController {
     private var snackbarTimer: Timer?
     private let drawer = KrabikDrawerView()
     private var drawerPresent = false
+
+    /// The controller on screen, which URLs are handed to.
+    private static weak var current: KrabikHostController?
+    /// A URL that arrived before the session existed, such as the one that
+    /// started the app.
+    private static var pendingURL: URL?
+
+    /// Hands `url` to the Rust application now, or once the session exists.
+    static func open(_ url: URL) {
+        if let controller = current, controller.session != 0 {
+            krabik_ios_open_url(controller.session, url.absoluteString)
+        } else {
+            pendingURL = url
+        }
+    }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
@@ -178,6 +199,12 @@ final class KrabikHostController: UIViewController {
 
         krabik_ios_set_controller(session, Unmanaged.passUnretained(self).toOpaque())
 
+        Self.current = self
+        if let url = Self.pendingURL {
+            Self.pendingURL = nil
+            krabik_ios_open_url(session, url.absoluteString)
+        }
+
         // Subscriptions such as timers only run while the app is in front.
         let center = NotificationCenter.default
         center.addObserver(
@@ -216,48 +243,66 @@ final class KrabikHostController: UIViewController {
         let hostView = RustHostView(frame: .zero)
         hostView.bind(session: session, host: UInt64(host))
         let vc = hostController(hostView)
+        var controllers = rustStack
         // Rust owns the stack, so the system back button asks Rust instead of
         // popping on its own. The first screen has none.
         expectedScreens += 1
-        if navigation.viewControllers.count > 1 {
+        if controllers.count > 1 {
             vc.navigationItem.backAction = UIAction { [weak self] _ in self?.backTapped() }
         } else {
             vc.navigationItem.hidesBackButton = true
         }
-        switch transition {
-        case 1:
-            addFadeTransition()
-            navigation.setNavigationBarHidden(false, animated: false)
-            navigation.pushViewController(vc, animated: false)
-        case 2:
-            navigation.setNavigationBarHidden(false, animated: false)
-            navigation.pushViewController(vc, animated: false)
-        default:
-            navigation.setNavigationBarHidden(false, animated: true)
-            navigation.pushViewController(vc, animated: true)
-        }
+        controllers.append(vc)
+        setStack(controllers, transition: transition)
     }
 
     /// Pops `count` screens in one step, animated with the top screen's transition.
     @objc func krabikPop(_ count: Int, transition: Int) {
-        let controllers = navigation.viewControllers
+        let controllers = rustStack
         guard count > 0, controllers.count > 1 else { return }
-        let target = controllers[max(0, controllers.count - 1 - count)]
+        let kept = max(1, controllers.count - count)
         // Counted before the pop, so `didShow` can tell this pop from one
         // the user made.
         expectedScreens = max(0, expectedScreens - count)
-        switch transition {
-        case 1:
+        setStack(Array(controllers.prefix(kept)), transition: transition)
+    }
+
+    /// The screens as Rust last left them: the change waiting to be shown,
+    /// or what is on screen.
+    private var rustStack: [UIViewController] {
+        pendingStack ?? navigation.viewControllers
+    }
+
+    /// Shows `controllers` once the current turn of the run loop is over.
+    ///
+    /// One render can pop a screen and push two others. UIKit drops a push
+    /// or pop that arrives while another one animates, so every change of a
+    /// turn is collected and shown as one `setViewControllers`, after any
+    /// transition that is still running. The last change chooses the
+    /// animation: a slide, a fade or none.
+    private func setStack(_ controllers: [UIViewController], transition: Int) {
+        pendingStack = controllers
+        pendingTransition = transition
+        guard !stackFlushScheduled else { return }
+        stackFlushScheduled = true
+        DispatchQueue.main.async { [weak self] in self?.flushStack() }
+    }
+
+    private func flushStack() {
+        if let coordinator = navigation.transitionCoordinator {
+            coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.flushStack() }
+            return
+        }
+        stackFlushScheduled = false
+        guard let controllers = pendingStack else { return }
+        pendingStack = nil
+        let animated = pendingTransition == 0
+        if pendingTransition == 1 {
             addFadeTransition()
-            navigation.popToViewController(target, animated: false)
-        case 2:
-            navigation.popToViewController(target, animated: false)
-        default:
-            navigation.popToViewController(target, animated: true)
         }
-        if target === controllers.first {
-            navigation.setNavigationBarHidden(true, animated: transition == 0)
-        }
+        // The main host under the first screen has no bar.
+        navigation.setNavigationBarHidden(controllers.count <= 1, animated: animated)
+        navigation.setViewControllers(controllers, animated: animated)
     }
 
     @objc func krabikSetToolbar(
@@ -269,7 +314,7 @@ final class KrabikHostController: UIViewController {
         actionIcons: [String],
         menuMask: UInt64
     ) {
-        guard let top = navigation.viewControllers.last else { return }
+        guard let top = rustStack.last else { return }
 
         if subtitle.isEmpty {
             top.navigationItem.title = title
@@ -293,7 +338,7 @@ final class KrabikHostController: UIViewController {
         }
 
         // The system back button takes its title from the screen below.
-        let below = navigation.viewControllers.dropLast().last
+        let below = rustStack.dropLast().last
         below?.navigationItem.backButtonTitle = backTitle
 
         var items: [UIBarButtonItem] = []
@@ -484,7 +529,7 @@ final class KrabikHostController: UIViewController {
     /// The first screen has no back button; with a drawer it gets a menu
     /// button in that place.
     private func updateMenuButton() {
-        let controllers = navigation.viewControllers
+        let controllers = rustStack
         // The root screen is the main host when the app has no navigation
         // stack, and the first pushed screen when it has one.
         guard controllers.count <= 2, let root = controllers.last else { return }
@@ -816,7 +861,7 @@ final class KrabikHostController: UIViewController {
         fab.configuration?.baseBackgroundColor = primaryContainer
         fab.configuration?.baseForegroundColor = onPrimaryContainer
 
-        for controller in navigation.viewControllers {
+        for controller in rustStack {
             controller.view.backgroundColor = background
         }
         sheet?.view.backgroundColor = background
@@ -865,6 +910,9 @@ extension KrabikHostController: UINavigationControllerDelegate, UIGestureRecogni
         didShow viewController: UIViewController,
         animated: Bool
     ) {
+        // While Rust's own changes wait to be shown, a shorter stack is not
+        // the user's doing.
+        guard pendingStack == nil else { return }
         let shown = navigation.viewControllers.count - 1
         guard shown < expectedScreens else { return }
         expectedScreens = shown

@@ -667,6 +667,19 @@ impl<P: Platform> Session<P> {
         self.render_all(cx)
     }
 
+    /// The app was opened with `url`. Sends the message the application
+    /// returns for it, if any, and renders.
+    #[cfg_attr(
+        not(any(test, target_os = "android", target_os = "ios")),
+        allow(dead_code)
+    )]
+    pub(crate) fn open_url(&mut self, cx: &mut P::Cx<'_>, url: &str) -> Result<(), P::Error> {
+        match self.app.open_url(url) {
+            Some(message) => self.update(cx, message),
+            None => Ok(()),
+        }
+    }
+
     /// The system back action. Returns whether the application consumed it.
     pub(crate) fn back(&mut self, cx: &mut P::Cx<'_>) -> Result<bool, P::Error> {
         match self.app.back() {
@@ -1428,6 +1441,12 @@ mod tests {
         fn back(&self) -> Option<Msg> {
             let state = self.state();
             (!state.on_back && state.stack.len() > 1).then_some(Msg::Back)
+        }
+
+        fn open_url(&self, url: &str) -> Option<Msg> {
+            url.strip_prefix("test://go/")
+                .and_then(|index| index.parse().ok())
+                .map(Msg::Go)
         }
 
         fn theme(&self) -> Theme {
@@ -2278,6 +2297,22 @@ mod tests {
         // The user changed the device language, which recreates it too.
         recreate(session, "en-GB");
         assert_eq!(told(&app)[2..], [(en, ColorScheme::Dark)]);
+    }
+
+    #[test]
+    fn an_opened_url_becomes_the_application_message() {
+        let (mut session, app, _log) = session(State {
+            stack: vec!["home"],
+            ..State::default()
+        });
+        session.render_all(&mut ()).unwrap();
+
+        session.open_url(&mut (), "test://go/3").unwrap();
+        assert_eq!(app.state().picked, Some(3));
+
+        // A URL the application does not know changes nothing.
+        session.open_url(&mut (), "other://x").unwrap();
+        assert_eq!(app.state().picked, Some(3));
     }
 
     #[test]

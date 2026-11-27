@@ -4,8 +4,10 @@
 //! system log there (`adb logcat -s krabik`) and to standard error elsewhere,
 //! which Xcode's console and `cargo test` both show.
 
-/// Reports a problem.
-pub(crate) fn error(message: &str) {
+/// Reports a problem the caller can continue from, where a developer will
+/// see it: the system log on Android (`adb logcat -s krabik`), standard
+/// error elsewhere.
+pub fn error(message: &str) {
     #[cfg(target_os = "android")]
     {
         use std::ffi::{CString, c_char, c_int};

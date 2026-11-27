@@ -170,6 +170,24 @@ pub trait App: Component + Send + 'static {
         Theme::DEFAULT
     }
 
+    /// The message to send because the app was opened with `url`, such as
+    /// a deep link `myapp://notes/2`, or `None` to ignore it.
+    ///
+    /// Called for the URL that started the app and for every URL that
+    /// reaches it while it runs. The app registers its URL scheme with each
+    /// platform: an intent filter in the Android manifest and
+    /// `CFBundleURLTypes` on iOS; `krabik create` registers `<app name>://`.
+    /// A plugin that handles a URL itself gets it first.
+    ///
+    /// ```ignore
+    /// fn open_url(&self, url: &str) -> Option<Msg> {
+    ///     url.strip_prefix("myapp://notes/")?.parse().ok().map(Msg::OpenNote)
+    /// }
+    /// ```
+    fn open_url(&self, _url: &str) -> Option<Self::Msg> {
+        None
+    }
+
     /// What should keep sending messages in the current state, such as a
     /// clock. Compared by key after every message; see [`Subscription`].
     fn subscriptions(&self) -> Vec<Subscription<Self::Msg>> {
@@ -212,6 +230,7 @@ pub(crate) trait AnyApp: Send {
     fn view(&self) -> RawWidget;
     fn update(&mut self, message: Message) -> Jobs;
     fn theme(&self) -> Theme;
+    fn open_url(&self, url: &str) -> Option<Message>;
     fn subscriptions(&self) -> Vec<Subscription<()>>;
     fn navigation(&self) -> Option<Vec<Route>>;
     fn screen(&self, key: &str) -> Option<RawWidget>;
@@ -253,6 +272,10 @@ impl<A: App> AnyApp for A {
 
     fn theme(&self) -> Theme {
         App::theme(self)
+    }
+
+    fn open_url(&self, url: &str) -> Option<Message> {
+        App::open_url(self, url).map(|message| Box::new(message) as Message)
     }
 
     fn subscriptions(&self) -> Vec<Subscription<()>> {

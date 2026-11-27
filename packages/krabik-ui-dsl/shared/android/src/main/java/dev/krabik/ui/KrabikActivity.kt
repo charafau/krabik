@@ -204,6 +204,20 @@ abstract class KrabikActivity : AppCompatActivity() {
             drawer,
             onBackEnabled = { enabled -> backCallback.isEnabled = enabled },
         )
+        // The URL that started the app, such as a deep link.
+        openUrlOf(intent)
+    }
+
+    /**
+     * Hands the URL of [intent] to Rust once. The activity keeps its intent
+     * when it is recreated, for example for dark mode, so the URL is taken
+     * out of it after it was handed on.
+     */
+    private fun openUrlOf(intent: Intent?) {
+        val url = intent?.dataString ?: return
+        if (intent.action != Intent.ACTION_VIEW) return
+        intent.data = null
+        root.openUrl(url)
     }
 
     /**
@@ -290,6 +304,8 @@ abstract class KrabikActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         KrabikPlugins.onNewIntent(intent)
+        // Plugins have seen it; the application gets the URL too.
+        openUrlOf(intent)
     }
 }
 

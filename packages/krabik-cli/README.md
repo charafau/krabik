@@ -320,6 +320,16 @@ font. Texts use it by role: `Text::new(..).style(TextRole::HeadlineMedium)`.
 To use another palette, change those files together; the palette the CLI
 writes is the `PALETTE` table in `src/theme.rs` of this crate.
 
+#### Deep links
+
+A created app is registered for the URL scheme `<app name>://` (letters,
+digits, `+`, `-` and `.` of the package name): an intent filter in
+`android/app/src/main/AndroidManifest.xml`, whose activity is `singleTask`
+so a link reaches the running app, and `CFBundleURLTypes` in
+`ios/project.yml`. The SwiftUI entry point passes URLs on with
+`.onOpenURL`, and `App::open_url` in Rust turns a URL into a message. The
+`krabik-router` package (`packages/krabik-router`) maps URLs to typed pages.
+
 Notes:
 
 - The generated `rust-toolchain.toml` declares all Android and iOS targets, so

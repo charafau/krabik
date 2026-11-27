@@ -402,3 +402,30 @@ fn create_writes_a_light_and_dark_theme() {
         "{yml}"
     );
 }
+
+#[test]
+fn create_registers_a_url_scheme_for_deep_links() {
+    let (_work, project, _dsl) = create_dsl(&["my-app"]);
+    let read = |path: &str| fs::read_to_string(project.join(path)).unwrap();
+
+    let manifest = read("android/app/src/main/AndroidManifest.xml");
+    assert!(
+        manifest.contains("<data android:scheme=\"my-app\" />"),
+        "{manifest}"
+    );
+    assert!(
+        manifest.contains("android.intent.category.BROWSABLE"),
+        "{manifest}"
+    );
+    // Inside the activity, next to its launcher filter.
+    let filter = manifest.find("android:scheme").unwrap();
+    assert!(filter < manifest.find("</activity>").unwrap());
+
+    let yml = read("ios/project.yml");
+    assert!(yml.contains("CFBundleURLSchemes: [my-app]"), "{yml}");
+    let swift = read("ios/Sources/MyAppApp.swift");
+    assert!(
+        swift.contains(".onOpenURL { url in KrabikPlugins.open(url) }"),
+        "{swift}"
+    );
+}

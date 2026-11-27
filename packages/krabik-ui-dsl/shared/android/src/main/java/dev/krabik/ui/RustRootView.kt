@@ -581,6 +581,13 @@ class RustRootView(
         }
     }
 
+    /** Hands a URL the app was opened with, such as a deep link, to Rust. */
+    fun openUrl(url: String) {
+        if (handle != 0L) {
+            nativeOpenUrl(handle, url)
+        }
+    }
+
     /** Dispatches the system back button to Rust; returns whether it was handled. */
     fun onBackPressed(): Boolean = if (handle != 0L) nativeOnBack(handle) else false
 
@@ -704,6 +711,8 @@ class RustRootView(
     private external fun nativeOnRefresh(handle: Long, host: Long, nodeId: Long)
 
     private external fun nativeOnBack(handle: Long): Boolean
+
+    private external fun nativeOpenUrl(handle: Long, url: String)
 
     private external fun nativeSetActive(handle: Long, active: Boolean)
 

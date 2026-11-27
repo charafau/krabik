@@ -22,6 +22,9 @@ uint64_t krabik_ios_create(void *root, double width, double height, bool dark,
 /// Reports that the user's language changed while the app runs.
 void krabik_ios_set_locale(uint64_t handle, const char *locale);
 
+/// Hands the application a URL the app was opened with, such as a deep link.
+void krabik_ios_open_url(uint64_t handle, const char *url);
+
 /// Reports a switch between the light and the dark appearance.
 void krabik_ios_set_color_scheme(uint64_t handle, bool dark);
 

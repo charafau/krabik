@@ -674,6 +674,27 @@ pub extern "system" fn native_on_modal_dismiss<'caller>(
     });
 }
 
+/// The app was opened with a URL, such as a deep link: at startup or while
+/// it runs. Hands it to the application, which may answer with a message.
+#[unsafe(export_name = native_name!("nativeOpenUrl"))]
+pub extern "system" fn native_open_url<'caller>(
+    mut unenv: EnvUnowned<'caller>,
+    _this: JObject<'caller>,
+    handle: jlong,
+    url: JString<'caller>,
+) {
+    run(&mut unenv, "nativeOpenUrl", |env| {
+        let url = url.try_to_string(env)?;
+        // Not an event on a view, so it is not dropped during a render:
+        // it comes from the activity, outside one.
+        let mut states = states().lock().expect("android states");
+        match states.get_mut(&handle) {
+            Some(session) => session.core.open_url(env, &url),
+            None => Ok(()),
+        }
+    });
+}
+
 /// Android's system back button. Returns whether the application consumed
 /// it; when it did not, the Activity falls back to its normal behaviour.
 #[unsafe(export_name = native_name!("nativeOnBack"))]

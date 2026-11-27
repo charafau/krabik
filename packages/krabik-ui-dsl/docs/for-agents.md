@@ -236,6 +236,9 @@ fn screen(&self, key: &str) -> Option<Widget<Msg>> {
         .body(self.detail_view(key))
         .into())
 }
+fn open_url(&self, url: &str) -> Option<Msg> {   // deep links: <app>://…
+    url.strip_prefix("myapp://note/")?.parse().ok().map(Msg::Open)
+}
 fn dialog(&self) -> Option<Dialog<Msg>> {
     self.confirm_delete.then(|| Dialog::new("Delete?")
         .message("This cannot be undone.")
@@ -247,6 +250,11 @@ fn dialog(&self) -> Option<Dialog<Msg>> {
 - Close a dialog or sheet by making the hook return `None` in `update`.
 - A dialog must stay identical until its button's message arrives; the
   session asks for it again.
+- More than a few screens, tabs with their own stacks, or pages behind a
+  sign-in: use the `krabik-router` crate (`packages/krabik-router`): an enum
+  of pages with `#[derive(Routes)]` and `#[route("/notes/:id")]`, a
+  `Router` in the state, `router.navigation(|page| self.guard(page))` in
+  `App::navigation`, `router.page(key)` in `App::screen`.
 - `Scaffold` also takes `bottom_navigation(BottomNavigation::new([BottomNavItem::new(label, icon)]))`
   and `drawer(Drawer::new([..]))`. See tutorial
   [5](./tutorial/05-navigation-and-scaffold.md) and

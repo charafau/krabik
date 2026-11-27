@@ -98,6 +98,27 @@ pub unsafe extern "C" fn krabik_ios_set_locale(handle: u64, locale: *const c_cha
     });
 }
 
+/// Hands the application a URL the app was opened with, such as a deep
+/// link, and renders what it makes of it.
+///
+/// # Safety
+///
+/// `url` must be null or a C string, and the call must happen on the main
+/// thread.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn krabik_ios_open_url(handle: u64, url: *const c_char) {
+    let Some(mut mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    // SAFETY: the caller passes null or a C string that lives for the call.
+    let url = unsafe { language_tag(url) };
+    guard("open url", || {
+        with_session(handle, |session| {
+            infallible(session.open_url(&mut mtm, &url));
+        });
+    });
+}
+
 fn scheme(dark: bool) -> ColorScheme {
     if dark {
         ColorScheme::Dark

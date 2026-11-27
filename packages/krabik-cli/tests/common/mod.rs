@@ -91,7 +91,7 @@ pub fn fake_dsl(parent: &Path) -> PathBuf {
         ("example-todo-minimal/android/.gitignore", "/build\n"),
         (
             "example-todo-minimal/android/app/src/main/AndroidManifest.xml",
-            "<manifest><application android:label=\"@string/app_name\" /></manifest>\n",
+            "<manifest>\n    <application android:label=\"@string/app_name\">\n        <activity android:name=\".MainActivity\" android:exported=\"true\">\n        </activity>\n    </application>\n</manifest>\n",
         ),
         (
             "example-todo-minimal/android/app/src/main/res/values/themes.xml",

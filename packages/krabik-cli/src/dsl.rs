@@ -147,6 +147,7 @@ fn agents_md(name: &ProjectName, package_prefix: &str, dsl: &str, guide: Option<
         name.jni_symbol_prefix(package_prefix)
     );
     let package = name.package_name();
+    let scheme = url_scheme(name);
 
     let mut text = format!(
         r#"# AGENTS.md
@@ -158,14 +159,19 @@ native Android and iOS widgets.
 - The colors are the `LIGHT` and `DARK` palettes in `rust/src/theme.rs`.
   `App::theme` in `lib.rs` puts them in a `Theme` with a `ThemeMode`
   (`System`, `Light`, `Dark`); the framework's default colors and the native
-  chrome follow it. `TYPOGRAPHY` in the same file is the type scale: give
-  texts a role (`Text::new(..).style(TextRole::TitleLarge)`) rather than a
-  size.
-  Use its roles by name (`Color::PRIMARY`) rather than fixed values. The
-  same palette is in `android/app/src/main/res/values/colors.xml` with the
-  themes in `values/` and `values-night/` (Android, for what shows before
-  Rust and for dialogs) and `ios/Sources/Assets.xcassets` (the iOS accent
-  color): change them together.
+  chrome follow it. Use its roles by name (`Color::PRIMARY`) rather than
+  fixed values. The same palette is in
+  `android/app/src/main/res/values/colors.xml` with the themes in `values/`
+  and `values-night/` (Android, for what shows before Rust and for dialogs)
+  and `ios/Sources/Assets.xcassets` (the iOS accent color): change them
+  together.
+- `TYPOGRAPHY` in `rust/src/theme.rs` is the type scale: give texts a role
+  (`Text::new(..).style(TextRole::TitleLarge)`) rather than a size.
+- Deep links: `{scheme}://…` opens the app (the intent filter in
+  `android/app/src/main/AndroidManifest.xml`, `CFBundleURLTypes` in
+  `ios/project.yml`), and `App::open_url` turns the URL into a message. For
+  typed routes, tabs and guards, use the `krabik-router` crate in
+  `{dsl}/../krabik-router`.
 - `android/`, `ios/`: thin platform shells. Leave them alone unless a task is
   about the platform project itself.
 - The framework is the local checkout at `{dsl}`; its documentation is in
@@ -421,6 +427,37 @@ fn install_function(name: &ProjectName) -> String {
     format!("{}_install", name.identifier())
 }
 
+/// The custom URL scheme the app is opened with, e.g. `myapp://notes/2`:
+/// the package name in lower case without the characters a scheme may not
+/// have. A scheme starts with a letter.
+pub(crate) fn url_scheme(name: &ProjectName) -> String {
+    let scheme: String = name
+        .package_name()
+        .to_ascii_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-'))
+        .collect();
+    if scheme.starts_with(|c: char| c.is_ascii_alphabetic()) {
+        scheme
+    } else {
+        format!("app{scheme}")
+    }
+}
+
+/// The intent filter that opens the app for `scheme://` links.
+fn deep_link_filter(scheme: &str) -> String {
+    format!(
+        r#"            <!-- Deep links: {scheme}://… opens the app, and App::open_url hears the URL. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="{scheme}" />
+            </intent-filter>
+"#
+    )
+}
+
 /// Creates the Android shell.
 fn create_android(name: &ProjectName, package_prefix: &str, root: &Path, dsl: &str) -> Result<()> {
     let android_dir = root.join("android");
@@ -461,6 +498,32 @@ fn create_android(name: &ProjectName, package_prefix: &str, root: &Path, dsl: &s
         &main_activity(&package, name.identifier()),
     )?;
     write(&sources.join("AppBridge.kt"), &app_bridge(&package))?;
+
+    // The copied manifest learns the app's URL scheme.
+    let manifest_path = android_dir.join("app/src/main/AndroidManifest.xml");
+    let manifest = fs::read_to_string(&manifest_path)
+        .with_context(|| format!("reading {}", manifest_path.display()))?;
+    let end = "        </activity>";
+    if !manifest.contains(end) {
+        return Err(anyhow!(
+            "{} has no activity to add the URL scheme to",
+            manifest_path.display()
+        ));
+    }
+    let manifest = manifest
+        .replacen(
+            end,
+            &format!("{}{end}", deep_link_filter(&url_scheme(name))),
+            1,
+        )
+        // A link must reach the running app through `onNewIntent`. Without
+        // this Android starts a second activity, with a new app, for it.
+        .replacen(
+            "android:exported=\"true\"",
+            "android:exported=\"true\"\n            android:launchMode=\"singleTask\"",
+            1,
+        );
+    write(&manifest_path, &manifest)?;
 
     Ok(())
 }
@@ -615,6 +678,7 @@ fn create_ios(name: &ProjectName, package_prefix: &str, root: &Path, dsl: &str) 
             name.identifier(),
             package_prefix,
             &name.bundle_id(package_prefix),
+            &url_scheme(name),
             dsl,
         ),
     )?;
@@ -659,6 +723,7 @@ fn project_yml(
     lib_name: &str,
     package_prefix: &str,
     bundle_id: &str,
+    scheme: &str,
     dsl: &str,
 ) -> String {
     format!(
@@ -694,6 +759,14 @@ targets:
   {app}:
     type: application
     platform: iOS
+    # XcodeGen writes this file; the keys Xcode generates are added to it.
+    info:
+      path: Sources/Info.plist
+      properties:
+        # Deep links: {scheme}://… opens the app, and App::open_url hears the URL.
+        CFBundleURLTypes:
+          - CFBundleURLName: {bundle_id}
+            CFBundleURLSchemes: [{scheme}]
     sources:
       - path: Sources
       # The framework's Swift host, in a local krabik checkout.
@@ -752,6 +825,8 @@ struct {app}App: App {{
     var body: some Scene {{
         WindowGroup {{
             ContentView()
+                // Deep links: plugins get them first, then App::open_url.
+                .onOpenURL {{ url in KrabikPlugins.open(url) }}
         }}
     }}
 }}
@@ -862,7 +937,15 @@ mod tests {
 
     #[test]
     fn test_project_yml() {
-        let yml = project_yml("MyApp", "my_app", "com.example", "com.example.my-app", DSL);
+        let yml = project_yml(
+            "MyApp",
+            "my_app",
+            "com.example",
+            "com.example.my-app",
+            "my-app",
+            DSL,
+        );
+        assert!(yml.contains("CFBundleURLSchemes: [my-app]"));
         assert!(yml.contains("\nname: MyApp\n"));
         assert!(yml.contains("PRODUCT_BUNDLE_IDENTIFIER: com.example.my-app"));
         assert!(yml.contains("RUST_LIB: my_app"));

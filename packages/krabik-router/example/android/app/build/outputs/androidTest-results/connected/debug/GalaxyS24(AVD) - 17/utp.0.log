@@ -1,0 +1,59 @@
+INFO: Constructing runner from config.
+INFO: Configuring Android Instrumentation driver: android_instrumentation_runtime {
+  instrumentation_info {
+    app_package: "dev.krabik.router_example"
+    test_package: "dev.krabik.router_example.test"
+    test_runner_class: "androidx.test.runner.AndroidJUnitRunner"
+  }
+  instrumentation_args {
+    args_map {
+      key: "additionalTestOutputDir"
+      value: "/sdcard/Android/media/dev.krabik.router_example/additional_test_output"
+    }
+  }
+}
+am_instrument_timeout: 31536000
+
+INFO: Configuring AndroidTestApkInstallerPlugin: apks_to_install {
+  apk_paths: "/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/apk/debug/app-debug.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+apks_to_install {
+  apk_paths: "/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+instrumentation_target_package_id: "dev.krabik.router_example"
+
+INFO: No installables found in test fixture. Nothing to install.
+INFO: Installing [/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/apk/debug/app-debug.apk] on device emulator-5554.
+INFO: Installing [/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk] on device emulator-5554.
+INFO: Start logcat streaming.
+INFO: Running Android Instrumentation driver.
+INFO: Copying files from device to host: /sdcard/Android/media/dev.krabik.router_example/additional_test_output to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-1.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-1.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-2.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-2.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-3.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-3.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-4.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-4.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-5.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-5.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-6.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-6.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-7.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-7.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-8.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-8.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-hierarchy-9.txt to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-hierarchy-9.txt
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-1.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-1.png
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-2.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-2.png
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-3.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-3.png
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-4.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-4.png
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-5.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-5.png
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-6.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-6.png
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-7.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-7.png
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-8.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-8.png
+INFO: Copying /sdcard/Android/media/dev.krabik.router_example/additional_test_output/view-op-error-9.png to /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/GalaxyS24(AVD) - 17/view-op-error-9.png
+INFO: Stop logcat streaming.
+INFO: Uninstalling dev.krabik.router_example for device emulator-5554.
+INFO: Uninstalling dev.krabik.router_example.test for device emulator-5554.
+INFO: Execute dev.krabik.router_example.RouterTest.aLinkReachesTheRunningAppAndWaitsForTheSignIn: PASSED
+INFO: Execute dev.krabik.router_example.RouterTest.pagesGuardsAndTabs: PASSED

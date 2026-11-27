@@ -85,11 +85,17 @@ final class KrabikPlugins: NSObject {
         plugin.onAttach(KrabikPluginBinding())
     }
 
-    /// Offers `url` to the plugins. Returns whether one of them took it.
+    /// Offers `url` to the plugins, and to the Rust application when none
+    /// of them takes it. Returns whether a plugin took it. The app calls it
+    /// from SwiftUI's `.onOpenURL`.
     @discardableResult
     static func open(_ url: URL) -> Bool {
         install()
-        return urlListeners.contains { $0(url) }
+        if urlListeners.contains(where: { $0(url) }) {
+            return true
+        }
+        KrabikHostController.open(url)
+        return false
     }
 
     /// Runs a call of the API on `channel` with its implementation, or

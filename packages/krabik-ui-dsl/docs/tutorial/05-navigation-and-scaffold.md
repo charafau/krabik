@@ -477,6 +477,30 @@ You did not call anything to make that happen.
 The title "Notes" moves from the body into the app bar, so the list body loses its first line and
 some padding.
 
+## Deep links
+
+A URL can open the app at a screen: `notes://note/2`. `krabik create` registers the scheme
+`<app name>://` with both platforms (an intent filter in the Android manifest, `CFBundleURLTypes` in
+`ios/project.yml`), and the framework hands every URL the app is opened with, at startup or while
+it runs, to `App::open_url`. Like every other hook it answers with a message:
+
+```rust,ignore
+impl App for Notes {
+    fn open_url(&self, url: &str) -> Option<Msg> {
+        let id = url.strip_prefix("notes://note/")?.parse().ok()?;
+        Some(Msg::Open(id))
+    }
+}
+```
+
+`Msg::Open` already puts the note on the stack, so the link needs nothing else. A plugin that
+handles a URL itself, such as a sign-in callback, sees it first.
+
+Keys like `"note:2"` and URLs read by hand are fine for a few screens. For more, the
+[`krabik-router`](../../../krabik-router/README.md) package turns the pages into an enum with a
+path each (`#[route("/notes/:id")] Note { id: u32 }`) and adds `go` for deep links, tabs that keep
+their own stacks, and guards that show a login page in place of a page that needs a user.
+
 ## The complete code so far
 
 `notes/rust/src/lib.rs`:
