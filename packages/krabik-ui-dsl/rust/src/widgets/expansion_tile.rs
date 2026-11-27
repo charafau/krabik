@@ -100,7 +100,11 @@ impl<M: 'static> From<ExpansionTile<M>> for Widget<M> {
             .grow(1)
             .child(Text::new(parts.title.clone()));
         if let Some(subtitle) = parts.subtitle {
-            texts = texts.child(Text::new(subtitle).size(14).color(Color::SECONDARY_TEXT));
+            texts = texts.child(
+                Text::new(subtitle)
+                    .style(crate::typography::TextRole::BodyMedium)
+                    .color(Color::SECONDARY_TEXT),
+            );
         }
         let arrow = if parts.expanded {
             Icon::chevron_up()

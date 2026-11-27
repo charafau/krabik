@@ -7,6 +7,7 @@ use crate::engine::measure::Measure;
 use crate::message::Handler;
 use crate::style::Color;
 use crate::style::{Font, FontWeight};
+use crate::typography::TextRole;
 use crate::widgets::IntrinsicSize;
 use crate::widgets::TextProps;
 
@@ -33,6 +34,10 @@ pub struct ButtonProps {
     /// Font weight.
     #[widget(default = FontWeight::Normal)]
     pub weight: FontWeight,
+    /// The text role the label's size and weight come from, if any, and
+    /// what was set by hand.
+    #[widget(default = crate::typography::Typeset::default())]
+    pub typeset: crate::typography::Typeset,
     /// The font of the label; the system's unless a file is named.
     #[widget(set)]
     pub font: Font,
@@ -67,14 +72,15 @@ impl IntrinsicSize for ButtonProps {
 
 impl<M> Button<M> {
     /// Creates a button that stands out: [`Color::ON_PRIMARY`] text on
-    /// [`Color::PRIMARY`], the theme's accent, with rounded ends. For the one main action of a screen.
+    /// [`Color::PRIMARY`], the theme's accent, with rounded ends. The label
+    /// is in the theme's [`TextRole::LabelLarge`]. For the one main action of a screen.
     ///
     /// It is a [`Button::new`] with a look, so every style method still
     /// applies and replaces what it sets.
     pub fn filled(label: impl Into<String>) -> Self {
         Self::new(label)
+            .style(TextRole::LabelLarge)
             .color(Color::ON_PRIMARY)
-            .weight(FontWeight::Medium)
             .background(Color::ACCENT)
             .corner_radius(22)
     }
@@ -84,8 +90,8 @@ impl<M> Button<M> {
     /// For an action next to a filled one.
     pub fn outlined(label: impl Into<String>) -> Self {
         Self::new(label)
+            .style(TextRole::LabelLarge)
             .color(Color::ACCENT)
-            .weight(FontWeight::Medium)
             .border(1, Color::OUTLINE)
             .corner_radius(22)
     }

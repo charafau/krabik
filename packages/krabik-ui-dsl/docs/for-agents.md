@@ -158,6 +158,12 @@ Prefer them in views. `Color::adaptive(light_argb, dark_argb)` is a value of
 its own that follows dark mode but not the theme, `Color::fixed(argb)`
 neither. Define app colours as `const` values.
 
+**Text styles**: the theme's `Typography` has a `TextStyle` per Material 3
+role (`display_*`, `headline_*`, `title_*`, `body_*`, `label_*`);
+`Theme::typography(..)` sets it. Give texts a role, not a size:
+`Text::new(..).style(TextRole::TitleLarge)`; a size or weight set after
+`style` wins. Caption = `BodySmall` + `Color::ON_SURFACE_VARIANT`.
+
 ## The `view!` macro
 
 Optional syntax for the same builder calls ([chapter](./tutorial/08-the-view-macro.md)):

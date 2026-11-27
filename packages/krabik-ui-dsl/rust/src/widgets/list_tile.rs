@@ -102,7 +102,11 @@ impl<M: 'static> From<ListTile<M>> for Widget<M> {
             .grow(1)
             .child(Text::new(parts.title));
         if let Some(subtitle) = parts.subtitle {
-            texts = texts.child(Text::new(subtitle).size(14).color(Color::SECONDARY_TEXT));
+            texts = texts.child(
+                Text::new(subtitle)
+                    .style(crate::typography::TextRole::BodyMedium)
+                    .color(Color::SECONDARY_TEXT),
+            );
         }
         let mut row = Row::<M>::new().spacing(16).align_items(Align::Center);
         if let Some(leading) = parts.leading {

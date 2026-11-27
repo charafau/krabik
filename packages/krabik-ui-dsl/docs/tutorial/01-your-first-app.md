@@ -137,14 +137,15 @@ types for the install functions):
 
 ```rust
 # mod theme {
-#     use krabik_ui_dsl::ui::Palette;
+#     use krabik_ui_dsl::ui::{Palette, Typography};
 #     pub const LIGHT: Palette = Palette { primary: 0xFF63_66F1, ..Palette::LIGHT };
 #     pub const DARK: Palette = Palette { primary: 0xFF4F_52DD, ..Palette::DARK };
+#     pub const TYPOGRAPHY: Typography = Typography::MATERIAL;
 # }
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
-use krabik_ui_dsl::ui::{Button, Color, Column, Text, Theme, ThemeMode, Widget};
+use krabik_ui_dsl::ui::{Button, Color, Column, Text, TextRole, Theme, ThemeMode, Widget};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -189,8 +190,7 @@ impl Component for Counter {
                     .spacing(12)
                     .child(
                         Text::new(format!("Count: {}", self.count))
-                            .size(24)
-                            .bold()
+                            .style(TextRole::HeadlineMedium)
                             .color(Color::PRIMARY),
                     )
                     .child(Button::filled("+1").on_click(Msg::Increment))
@@ -202,7 +202,9 @@ impl Component for Counter {
 
 impl App for Counter {
     fn theme(&self) -> Theme {
-        Theme::new(theme::LIGHT, theme::DARK).mode(ThemeMode::System)
+        Theme::new(theme::LIGHT, theme::DARK)
+            .typography(theme::TYPOGRAPHY)
+            .mode(ThemeMode::System)
     }
 }
 ```
@@ -214,12 +216,16 @@ Read `view` slowly, because every screen in this tutorial is written the same wa
   action button, a drawer, a bottom navigation bar, a snackbar); chapters 5 and 6 use them.
 - `Column::new()` creates a vertical container. `.padding(24)` and `.spacing(12)` are layout
   settings in logical points (dp on Android, points on iOS). Chapter 2 covers layout.
-- `.child(...)` appends a child. `Text::new(...)` is a label; `.size(24).bold()` style it.
+- `.child(...)` appends a child. `Text::new(...)` is a label. `.style(TextRole::HeadlineMedium)`
+  gives it the theme's headline style instead of a size written by hand; `.size(24).bold()` would
+  work too.
 - `Color::PRIMARY` is a role of the app's theme, not a value. `App::theme` returns the theme:
   the `LIGHT` and `DARK` palettes from `rust/src/theme.rs`, and a mode. `ThemeMode::System`
   shows the palette of the appearance the device is in; `ThemeMode::Light` or `ThemeMode::Dark`
   would always show one. Every color the framework paints follows it: the page, the text, the
-  filled and the outlined button, and the native app bar. Chapter 7 covers colors and the theme.
+  filled and the outlined button, and the native app bar. The theme also carries the app's type
+  scale, `TYPOGRAPHY`, which `TextRole`s refer to. Chapter 7 covers colors, the theme and
+  typography.
 - `Button::filled("+1").on_click(Msg::Increment)` is the important line. The button does not get a
   callback. It gets a *value*: the message to send when it is pressed.
 - `.into()` converts the finished `Scaffold` into a `Widget<Msg>`, the type `view` returns.
@@ -416,14 +422,15 @@ desktop only the platform-independent parts are built, and that is all a test ne
 
 ```rust
 # mod theme {
-#     use krabik_ui_dsl::ui::Palette;
+#     use krabik_ui_dsl::ui::{Palette, Typography};
 #     pub const LIGHT: Palette = Palette { primary: 0xFF63_66F1, ..Palette::LIGHT };
 #     pub const DARK: Palette = Palette { primary: 0xFF4F_52DD, ..Palette::DARK };
+#     pub const TYPOGRAPHY: Typography = Typography::MATERIAL;
 # }
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
-use krabik_ui_dsl::ui::{Button, Color, Column, Text, Theme, ThemeMode, Widget};
+use krabik_ui_dsl::ui::{Button, Color, Column, Text, TextRole, Theme, ThemeMode, Widget};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -468,8 +475,7 @@ impl Component for Counter {
                     .spacing(12)
                     .child(
                         Text::new(format!("Count: {}", self.count))
-                            .size(24)
-                            .bold()
+                            .style(TextRole::HeadlineMedium)
                             .color(Color::PRIMARY),
                     )
                     .child(Button::filled("+1").on_click(Msg::Increment))
@@ -481,7 +487,9 @@ impl Component for Counter {
 
 impl App for Counter {
     fn theme(&self) -> Theme {
-        Theme::new(theme::LIGHT, theme::DARK).mode(ThemeMode::System)
+        Theme::new(theme::LIGHT, theme::DARK)
+            .typography(theme::TYPOGRAPHY)
+            .mode(ThemeMode::System)
     }
 }
 ```

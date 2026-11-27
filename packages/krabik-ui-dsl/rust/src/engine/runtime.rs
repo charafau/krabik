@@ -292,6 +292,7 @@ impl Runtime {
             &self.list_heights,
         );
         tree::resolve_colors(&mut tree, &ColorContext::new(self.scheme, &self.theme));
+        tree::resolve_text(&mut tree, &self.theme.typography);
         tree::scale_text(&mut tree, self.text_scale);
         (tree, info)
     }
@@ -512,6 +513,7 @@ impl Runtime {
     pub(crate) fn build_subtree(&self, element: &RawWidget, root: NodeId) -> UiNode {
         let mut tree = tree::build_at(element, root).0;
         tree::resolve_colors(&mut tree, &ColorContext::new(self.scheme, &self.theme));
+        tree::resolve_text(&mut tree, &self.theme.typography);
         tree::scale_text(&mut tree, self.text_scale);
         tree
     }
@@ -1503,6 +1505,46 @@ mod tests {
             runtime.tree().children[0].style.background,
             Some(Color::fixed(0xFF00_0000))
         );
+    }
+
+    #[test]
+    fn a_new_typography_restyles_only_the_texts_that_use_it() {
+        use crate::theme::Theme;
+        use crate::typography::{TextRole, Typography};
+        fn page() -> Widget {
+            Column::new()
+                .child(Text::new("Title").style(TextRole::HeadlineLarge))
+                .child(Text::new("Fixed").size(20))
+                .into()
+        }
+        let size = |runtime: &Runtime, index: usize| match &runtime.tree().children[0].children
+            [index]
+            .kind
+        {
+            NodeKind::Leaf(LeafWidget::Text(props)) => props.size,
+            other => panic!("expected text, got {other:?}"),
+        };
+        let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
+        runtime.update(&page().into_raw(), viewport());
+        assert_eq!((size(&runtime, 0), size(&runtime, 1)), (32.0, 20.0));
+
+        let mut typography = Typography::DEFAULT;
+        typography.headline_large.size = 40.0;
+        runtime.set_theme(Theme::DEFAULT.typography(typography));
+        let update = runtime.update(&page().into_raw(), viewport());
+        assert!(
+            update.ops.iter().all(
+                |op| !matches!(op, Op::Update(node) if node.id == runtime.tree().children[0].children[1].id)
+            ),
+            "{:?}",
+            update.ops
+        );
+        assert_eq!((size(&runtime, 0), size(&runtime, 1)), (40.0, 20.0));
+
+        // The user's text size setting multiplies the role's size.
+        runtime.set_text_scale(1.5);
+        runtime.update(&page().into_raw(), viewport());
+        assert_eq!((size(&runtime, 0), size(&runtime, 1)), (60.0, 30.0));
     }
 
     #[test]

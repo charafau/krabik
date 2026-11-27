@@ -87,6 +87,10 @@ pub struct TextFieldProps {
     /// Font weight.
     #[widget(default = FontWeight::Normal)]
     pub weight: FontWeight,
+    /// The text role the size and weight come from, and what was set by
+    /// hand.
+    #[widget(default = crate::typography::Typeset::role(crate::typography::TextRole::BodyLarge))]
+    pub typeset: crate::typography::Typeset,
 }
 
 impl<M> TextField<M> {

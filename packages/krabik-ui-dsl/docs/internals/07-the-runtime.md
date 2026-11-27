@@ -632,7 +632,11 @@ pub fn set_theme(&mut self, theme: Theme) {
 
 Each only stores the value. A colour that stands for a theme role (`Color::PRIMARY`) takes its
 value from the theme's palette for the scheme; any other colour takes its own light or dark
-value. The next `update` resolves colours with it in `build`, and the nodes
+value. The theme's typography is applied the same way, by `tree::resolve_text` before
+`tree::scale_text`: every text with a role gets the role's size, weight, line height, letter
+spacing and font, except what was set by hand.
+
+The next `update` resolves colours with it in `build`, and the nodes
 whose resolved colours differ come out of the diff as `Update`s. Because the tree is not equal to
 the previous one, that update takes the slow path and lays out, although no frame changes and the
 layout diff then returns nothing. A theme switch is rare enough that this does not matter.

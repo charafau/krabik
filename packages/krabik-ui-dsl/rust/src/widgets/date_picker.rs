@@ -187,6 +187,9 @@ pub struct DatePickerProps {
     pub color: Color,
     /// Font weight of the compact field's text.
     pub weight: FontWeight,
+    /// The text role the label's size and weight come from, if any, and
+    /// what was set by hand.
+    pub typeset: crate::typography::Typeset,
 }
 
 impl DatePickerProps {
@@ -201,6 +204,7 @@ impl DatePickerProps {
             size: 16.0,
             color: Color::TEXT,
             weight: FontWeight::Normal,
+            typeset: Default::default(),
         }
     }
 }
@@ -337,6 +341,7 @@ impl WidgetProps for DatePickerProps {
             size: &mut self.size,
             color: &mut self.color,
             weight: &mut self.weight,
+            typeset: &mut self.typeset,
         })
     }
 

@@ -31,6 +31,9 @@ pub struct TabBarProps {
     pub color: Color,
     /// Font weight of the labels.
     pub weight: FontWeight,
+    /// The text role the label's size and weight come from, if any, and
+    /// what was set by hand.
+    pub typeset: crate::typography::Typeset,
 }
 
 impl TabBarProps {
@@ -43,6 +46,7 @@ impl TabBarProps {
             size: 14.0,
             color: Color::TEXT,
             weight: FontWeight::Normal,
+            typeset: Default::default(),
         }
     }
 }
@@ -188,6 +192,7 @@ impl WidgetProps for TabBarProps {
             size: &mut self.size,
             color: &mut self.color,
             weight: &mut self.weight,
+            typeset: &mut self.typeset,
         })
     }
 

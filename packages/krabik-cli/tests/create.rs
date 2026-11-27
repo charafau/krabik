@@ -379,9 +379,12 @@ fn create_writes_a_light_and_dark_theme() {
     let lib = read("rust/src/lib.rs");
     assert!(lib.contains("mod theme;"), "{lib}");
     assert!(lib.contains("fn theme(&self) -> Theme {"), "{lib}");
+    assert!(lib.contains(".typography(theme::TYPOGRAPHY)"), "{lib}");
+    assert!(lib.contains(".mode(ThemeMode::System)"), "{lib}");
+    assert!(lib.contains(".style(TextRole::HeadlineMedium)"), "{lib}");
     assert!(
-        lib.contains("Theme::new(theme::LIGHT, theme::DARK).mode(ThemeMode::System)"),
-        "{lib}"
+        theme.contains("pub const TYPOGRAPHY: Typography = Typography {"),
+        "{theme}"
     );
     assert!(lib.contains("Button::filled(\"+1\")"), "{lib}");
 

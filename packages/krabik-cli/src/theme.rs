@@ -212,7 +212,84 @@ pub(crate) fn themes_xml(dark: bool) -> String {
     xml
 }
 
-/// `rust/src/theme.rs` of the app: every role as a `Color` constant.
+/// One role of the sample type scale: the Material 3 sizes, line heights
+/// and letter spacing, with heavier display, headline and label weights.
+struct TypeRole {
+    /// The field of `Typography`.
+    field: &'static str,
+    /// The font size in points.
+    size: &'static str,
+    /// The line height in points.
+    line_height: &'static str,
+    /// The letter spacing in points; `None` for none.
+    letter_spacing: Option<&'static str>,
+    /// The `FontWeight` variant.
+    weight: &'static str,
+}
+
+/// A role of [`TYPE_SCALE`].
+const fn type_role(
+    field: &'static str,
+    size: &'static str,
+    line_height: &'static str,
+    letter_spacing: Option<&'static str>,
+    weight: &'static str,
+) -> TypeRole {
+    TypeRole {
+        field,
+        size,
+        line_height,
+        letter_spacing,
+        weight,
+    }
+}
+
+/// The sample type scale of a created app, one entry per `TextRole`.
+const TYPE_SCALE: [TypeRole; 15] = [
+    type_role("display_large", "57.0", "64.0", Some("-0.25"), "Bold"),
+    type_role("display_medium", "45.0", "52.0", None, "Bold"),
+    type_role("display_small", "36.0", "44.0", None, "Bold"),
+    type_role("headline_large", "32.0", "40.0", None, "SemiBold"),
+    type_role("headline_medium", "28.0", "36.0", None, "SemiBold"),
+    type_role("headline_small", "24.0", "32.0", None, "SemiBold"),
+    type_role("title_large", "22.0", "28.0", None, "Medium"),
+    type_role("title_medium", "16.0", "24.0", Some("0.15"), "Medium"),
+    type_role("title_small", "14.0", "20.0", Some("0.1"), "Medium"),
+    type_role("body_large", "16.0", "24.0", Some("0.5"), "Normal"),
+    type_role("body_medium", "14.0", "20.0", Some("0.25"), "Normal"),
+    type_role("body_small", "12.0", "16.0", Some("0.4"), "Normal"),
+    type_role("label_large", "14.0", "20.0", Some("0.1"), "SemiBold"),
+    type_role("label_medium", "12.0", "16.0", Some("0.5"), "SemiBold"),
+    type_role("label_small", "11.0", "16.0", Some("0.5"), "SemiBold"),
+];
+
+/// One `Typography` field as rustfmt lays it out: the whole chain on one
+/// line when it is short enough, one call per line otherwise.
+fn type_field(role: &TypeRole) -> String {
+    let mut calls = vec![format!(
+        "TextStyle::new({}, FontWeight::{})",
+        role.size, role.weight
+    )];
+    calls.push(format!(".line_height({})", role.line_height));
+    if let Some(spacing) = role.letter_spacing {
+        calls.push(format!(".letter_spacing({spacing})"));
+    }
+    let chain = calls.concat();
+    // rustfmt's `chain_width` is 60 by default.
+    if chain.len() <= 60 {
+        format!("    {}: {chain},\n", role.field)
+    } else {
+        let mut field = format!("    {}: {}", role.field, calls[0]);
+        for call in &calls[1..] {
+            field.push_str(&format!("\n        {call}"));
+        }
+        field.push_str(",\n");
+        field
+    }
+}
+
+/// `rust/src/theme.rs` of the app: the light and dark palettes and the
+/// type scale.
 pub(crate) fn theme_rs() -> String {
     let mut rust = String::from(
         "//! The app's colors: a palette for the light appearance and one for the\n\
@@ -227,8 +304,11 @@ pub(crate) fn theme_rs() -> String {
          //! `android/app/src/main/res/values/colors.xml`, for what shows before\n\
          //! Rust does and for dialogs, and iOS its accent color (primary) in\n\
          //! `ios/Sources/Assets.xcassets`: change them together.\n\
+         //!\n\
+         //! `TYPOGRAPHY` is the app's type scale: a style per text role, used\n\
+         //! with `Text::new(..).style(TextRole::HeadlineLarge)`.\n\
          \n\
-         use krabik_ui_dsl::ui::Palette;\n",
+         use krabik_ui_dsl::ui::{FontWeight, Palette, TextStyle, Typography};\n",
     );
     for (name, doc, dark) in [
         ("LIGHT", "The app's colors in the light appearance.", false),
@@ -247,6 +327,16 @@ pub(crate) fn theme_rs() -> String {
         }
         rust.push_str("};\n");
     }
+    rust.push_str(
+        "\n/// The app's text styles, one per text role, in the system font. Name a\n\
+         /// bundled font file in `heading_font` (display, headline, title) or\n\
+         /// `body_font` (body, label) to use another.\n\
+         pub const TYPOGRAPHY: Typography = Typography {\n",
+    );
+    for role in &TYPE_SCALE {
+        rust.push_str(&type_field(role));
+    }
+    rust.push_str("    heading_font: None,\n    body_font: None,\n};\n");
     rust
 }
 
@@ -303,6 +393,21 @@ mod tests {
     fn argb_literal_is_opaque_and_grouped() {
         assert_eq!(argb_literal(0x6366F1), "0xFF63_66F1");
         assert_eq!(argb_literal(0x000000), "0xFF00_0000");
+    }
+
+    #[test]
+    fn every_text_role_is_in_the_typography() {
+        let rust = theme_rs();
+        for role in &TYPE_SCALE {
+            assert!(
+                rust.contains(&format!("    {}: TextStyle::new(", role.field)),
+                "{}",
+                role.field
+            );
+        }
+        assert!(rust.contains(
+            "    display_large: TextStyle::new(57.0, FontWeight::Bold)\n        .line_height(64.0)"
+        ));
     }
 
     #[test]

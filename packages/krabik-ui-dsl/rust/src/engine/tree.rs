@@ -296,6 +296,19 @@ pub(crate) fn resolve_colors(node: &mut UiNode, cx: &crate::style::ColorContext<
     }
 }
 
+/// Fills in, for every text, the style its role has in `typography`.
+///
+/// It runs before [`scale_text`] and before layout, so the user's text size
+/// setting multiplies the role's size and measurement sees the final style.
+pub(crate) fn resolve_text(node: &mut UiNode, typography: &crate::typography::Typography) {
+    if let NodeKind::Leaf(widget) = &mut node.kind {
+        widget.resolve_text(typography);
+    }
+    for child in &mut node.children {
+        resolve_text(child, typography);
+    }
+}
+
 /// Stamps the current render revision into every recycled list.
 ///
 /// RecyclerView's adapter needs a signal to rebind its attached cells when the

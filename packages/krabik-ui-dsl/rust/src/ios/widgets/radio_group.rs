@@ -54,6 +54,7 @@ pub(crate) fn update_radio_group(
                 size: props.size,
                 color: props.color,
                 weight: props.weight,
+                typeset: props.typeset,
             },
             true,
         );

@@ -313,6 +313,32 @@ fn the_button_looks_are_styles_of_the_same_button() {
 }
 
 #[test]
+fn a_filled_button_label_takes_the_theme_label_style() {
+    let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
+    let mut typography = Typography::DEFAULT;
+    typography.label_large = TextStyle::new(14.0, FontWeight::SemiBold);
+    runtime.set_theme(Theme::DEFAULT.typography(typography));
+    let page: Widget = Column::new()
+        .child(Button::filled("Save"))
+        .child(Button::new("Plain"))
+        .into();
+    runtime.update(&page.into_raw(), Size::new(320.0, 640.0));
+
+    let labels: Vec<(f32, FontWeight)> = crate::engine::tree::preorder(runtime.tree())
+        .into_iter()
+        .filter_map(|node| match &node.kind {
+            NodeKind::Leaf(LeafWidget::Button(button)) => Some((button.size, button.weight)),
+            _ => None,
+        })
+        .collect();
+    // A plain button keeps the platform's look; a filled one follows the theme.
+    assert_eq!(
+        labels,
+        [(14.0, FontWeight::SemiBold), (16.0, FontWeight::Normal)]
+    );
+}
+
+#[test]
 fn a_filled_button_takes_the_theme_accent() {
     let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
     runtime.set_theme(Theme::new(

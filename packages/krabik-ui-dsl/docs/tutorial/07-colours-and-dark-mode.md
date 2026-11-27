@@ -1,7 +1,7 @@
 # 7. Colours and dark mode
 
 This chapter explains the `Color` type, gives Notes a small palette of its own, gives the whole app
-a theme, and follows what happens on each platform when the user switches between light and dark
+a theme with colours and a type scale, and follows what happens on each platform when the user switches between light and dark
 appearance. Afterwards you
 will know how to make an app look right in both, and why Android and iOS take different routes to
 the same result.
@@ -432,6 +432,81 @@ colours change are updated (the test `a_new_theme_updates_only_the_nodes_that_us
 (`the_application_colours_the_chrome_with_its_theme` in `rust/src/host/session.rs`). An app that
 keeps `Theme::DEFAULT` sends nothing, and its chrome keeps the platform's colours.
 
+## Typography
+
+The theme carries the text styles too, like Flutter's `TextTheme`. A `Typography`
+(`rust/src/typography.rs`) has one `TextStyle` (size, weight, line height and letter spacing, in
+points) for each role of the Material 3 type scale:
+
+| Role | For | Material 3 size / line height |
+| ---- | --- | ----------------------------- |
+| `DisplayLarge`, `DisplayMedium`, `DisplaySmall` | the largest text, such as a big number | 57/64, 45/52, 36/44 |
+| `HeadlineLarge`, `HeadlineMedium`, `HeadlineSmall` | headings of screens and sections | 32/40, 28/36, 24/32 |
+| `TitleLarge`, `TitleMedium`, `TitleSmall` | titles of dialogs, cards, list items | 22/28, 16/24, 14/20 |
+| `BodyLarge`, `BodyMedium`, `BodySmall` | text to read; captions | 16/24, 14/20, 12/16 |
+| `LabelLarge`, `LabelMedium`, `LabelSmall` | buttons, tabs, chips, badges | 14/20, 12/16, 11/16 |
+
+A text names its role rather than a size:
+
+```rust
+use krabik_ui_dsl::ui::{Color, Text, TextRole};
+
+let title: Text<()> = Text::new("Notes").style(TextRole::HeadlineLarge);
+let caption: Text<()> = Text::new("Saved")
+    .style(TextRole::BodySmall)
+    .color(Color::ON_SURFACE_VARIANT);
+# let _ = (title, caption);
+```
+
+The engine looks the role up in the theme's typography when it builds the tree, the same way it
+looks a colour role up in the palette, so changing the typography restyles every text that uses
+it. The defaults use roles too: a `Text` and a `TextField` are `BodyLarge`, the label of
+`Button::filled` and `Button::outlined` is `LabelLarge`, a list item's subtitle is `BodyMedium`.
+A plain `Button::new` keeps the platform's look.
+
+**The last call wins.** A size, weight, line height, letter spacing or font set after `.style(..)`
+stays; one set before it is replaced. So `.style(TextRole::TitleLarge).bold()` is a bold title,
+and a one-off size never needs a role of its own. A `Span` of a rich text takes a role of its own
+the same way.
+
+There is no "caption" or "link" role. A caption is `BodySmall` in `Color::ON_SURFACE_VARIANT`, and a
+link or an error message is ordinary text in `Color::PRIMARY`, `Color::SECONDARY` or
+`Color::ERROR`: the colour is the difference, not the type.
+
+An app sets its typography on the theme. Start from `Typography::MATERIAL` (the Material 3 baseline)
+and change what differs:
+
+```rust
+use krabik_ui_dsl::ui::{FontWeight, Palette, TextStyle, Theme, Typography};
+
+const TYPOGRAPHY: Typography = Typography {
+    display_large: TextStyle::new(57.0, FontWeight::Bold)
+        .line_height(64.0)
+        .letter_spacing(-0.25),
+    headline_large: TextStyle::new(32.0, FontWeight::SemiBold).line_height(40.0),
+    // A font file bundled with the app, as for `Font::asset`; the system
+    // font when `None`.
+    heading_font: Some("fonts/Inter-SemiBold.ttf"),
+    ..Typography::MATERIAL
+};
+
+const THEME: Theme = Theme::new(Palette::LIGHT, Palette::DARK).typography(TYPOGRAPHY);
+# let _ = THEME;
+```
+
+`heading_font` is used by the display, headline and title roles, `body_font` by body and label,
+like Material's brand and plain typefaces. Both default to the system font. The file is bundled
+the same way as a font for `Font::asset` (see [Text and images](../reference/text-and-images.md)).
+
+An app that sets no typography gets `Typography::DEFAULT`, which keeps the sizes texts had before
+the type scale was part of the theme: body text at 16 points, button labels at 16 points medium,
+and no line heights or letter spacing. `krabik create` writes a full type scale,
+`TYPOGRAPHY` in `rust/src/theme.rs`, with Material 3 sizes and bold display, semibold headline and
+label weights.
+
+The user's text size setting still applies: the role gives the size, and the setting multiplies
+it (`a_new_typography_restyles_only_the_texts_that_use_it` in `rust/src/engine/runtime.rs`).
+
 ## Letting the user choose
 
 A System / Light / Dark setting is application state. Keep the choice and put it in the theme's
@@ -517,6 +592,8 @@ Chapter 8 ends with the complete final file.
 
 - `rust/src/style.rs`: `Color`, `ColorScheme`, `ColorContext`, `Style::resolve_colors`,
   `dim_color` (how disabled decoration is dimmed in both values).
+- `rust/src/typography.rs`: `Typography`, `TextStyle`, `TextRole`, and how a role fills in what
+  was not set by hand. `rust/src/engine/tree.rs`: `resolve_text`.
 - `rust/src/theme.rs`: `Theme`, `ThemeRole`, the named colours, and the chrome colours sent to
   the platforms. `KrabikTheme` in `shared/android/.../KrabikTheme.kt` and
   `shared/ios/KrabikHostController.swift` applies them.

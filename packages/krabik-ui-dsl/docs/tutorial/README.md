@@ -41,7 +41,8 @@ The project refers to the checkout by path, so keep the checkout where it is.
    state" pattern applied to a dialog, a snackbar with Undo, a bottom sheet, a floating action
    button and a drawer, and which of them are native on each platform.
 7. [Colours and dark mode](07-colours-and-dark-mode.md): `Color`, adaptive and named colours, a
-   palette for the app, and what each platform does when the appearance changes.
+   palette for the app, the app-wide theme and its type scale, and what each platform does when
+   the appearance changes.
 8. [The view macro](08-the-view-macro.md): the rules of `view!`, the same views in both forms,
    when to prefer which, and the complete final app.
 9. [Testing](09-testing.md): unit tests on the app, the framework's fake-platform tests, UI tests

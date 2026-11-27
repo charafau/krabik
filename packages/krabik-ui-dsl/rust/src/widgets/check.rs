@@ -30,6 +30,9 @@ pub struct CheckProps {
     pub color: Color,
     /// Font weight of the label.
     pub weight: FontWeight,
+    /// The text role the label's size and weight come from, if any, and
+    /// what was set by hand.
+    pub typeset: crate::typography::Typeset,
 }
 
 impl CheckProps {
@@ -42,6 +45,7 @@ impl CheckProps {
             size: 16.0,
             color: Color::TEXT,
             weight: FontWeight::Normal,
+            typeset: Default::default(),
         }
     }
 }
@@ -190,6 +194,7 @@ impl WidgetProps for CheckProps {
             size: &mut self.size,
             color: &mut self.color,
             weight: &mut self.weight,
+            typeset: &mut self.typeset,
         })
     }
 

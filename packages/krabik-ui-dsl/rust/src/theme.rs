@@ -33,6 +33,7 @@
 //! whatever the theme.
 
 use crate::style::{Color, ColorScheme};
+use crate::typography::Typography;
 
 /// Declares the roles once: the [`ThemeRole`] variants, the [`Theme`] fields,
 /// the named colours on [`Color`] and the default values all come from this
@@ -238,7 +239,7 @@ impl ThemeMode {
 /// let dark = Theme::new(LIGHT, DARK).mode(ThemeMode::Dark);
 /// # let _ = (theme, dark);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Theme {
     /// The colours of the light appearance.
     pub light: Palette,
@@ -246,6 +247,9 @@ pub struct Theme {
     pub dark: Palette,
     /// Which palette is shown: the device's choice, or always one.
     pub mode: ThemeMode,
+    /// The text styles, one per [`TextRole`](crate::typography::TextRole),
+    /// the same in both appearances.
+    pub typography: Typography,
 }
 
 impl Theme {
@@ -259,7 +263,14 @@ impl Theme {
             light,
             dark,
             mode: ThemeMode::System,
+            typography: Typography::DEFAULT,
         }
+    }
+
+    /// The same theme, with its texts in `typography`.
+    pub const fn typography(mut self, typography: Typography) -> Self {
+        self.typography = typography;
+        self
     }
 
     /// The same theme, shown in `mode`.

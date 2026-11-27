@@ -6,6 +6,7 @@
 pub use crate::message::Handler;
 pub use crate::style::*;
 pub use crate::theme::{Palette, Theme, ThemeMode, ThemeRole};
+pub use crate::typography::{TextRole, TextStyle, Typography};
 pub(crate) use crate::widget::WidgetKind;
 pub use crate::widget::{RawWidget, Widget};
 pub use crate::widgets::*;

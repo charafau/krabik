@@ -36,6 +36,10 @@ pub struct RadioGroupProps {
     /// Font weight of the labels.
     #[widget(default = FontWeight::Normal)]
     pub weight: FontWeight,
+    /// The text role the label's size and weight come from, if any, and
+    /// what was set by hand.
+    #[widget(default = crate::typography::Typeset::default())]
+    pub typeset: crate::typography::Typeset,
     /// The space between two options in logical points.
     #[widget(default = 8.0, set(with = IntoPoints::into_points, from = impl IntoPoints))]
     pub spacing: f32,

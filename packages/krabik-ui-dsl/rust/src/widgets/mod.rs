@@ -181,6 +181,16 @@ impl LeafWidget {
         self.props_mut().text_style()
     }
 
+    /// Fills in the text style the widget's role gives in `typography`, for
+    /// what was not set by hand.
+    pub(crate) fn resolve_text(&mut self, typography: &crate::typography::Typography) {
+        if let LeafWidget::Text(props) = self {
+            props.resolve_text(typography);
+        } else if let Some(style) = self.text_style() {
+            crate::typography::fill(style.typeset, typography, style.size, style.weight);
+        }
+    }
+
     /// Multiplies the size of the text the widget shows by `scale`, and
     /// what else is measured in the unit of that size.
     pub(crate) fn scale_text(&mut self, scale: f32) {
@@ -232,6 +242,8 @@ pub(crate) struct TextStyleMut<'a> {
     pub size: &'a mut f32,
     pub color: &'a mut Color,
     pub weight: &'a mut FontWeight,
+    /// The role the size and weight come from, and what was set by hand.
+    pub typeset: &'a mut crate::typography::Typeset,
 }
 
 /// The width assumed for a control that fills its container when the

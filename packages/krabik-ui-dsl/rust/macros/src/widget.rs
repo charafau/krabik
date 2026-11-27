@@ -176,6 +176,7 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
                     size: &mut self.size,
                     color: &mut self.color,
                     weight: &mut self.weight,
+                    typeset: &mut self.typeset,
                 })
             }
         }

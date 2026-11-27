@@ -500,6 +500,14 @@ macro_rules! __style_builder {
 macro_rules! text_builder {
     ($component:ident) => {
         impl<M> $component<M> {
+            /// Takes the size and weight from `role` in the application's
+            /// [`Typography`]($crate::typography::Typography). A size or
+            /// weight set after this stays; one set before is replaced.
+            pub fn style(mut self, role: $crate::typography::TextRole) -> Self {
+                self.0.set_text_role(role);
+                self
+            }
+
             /// Sets the font size in logical points.
             pub fn size(mut self, size: impl $crate::style::IntoPoints) -> Self {
                 self.0.set_text_size(size.into_points());
@@ -546,6 +554,13 @@ impl RawWidget {
     pub(crate) fn set_text_size(&mut self, size: f32) {
         if let Some(text) = self.text_style() {
             *text.size = size;
+            text.typeset.mark(crate::typography::Typeset::SIZE);
+        }
+    }
+
+    pub(crate) fn set_text_role(&mut self, role: crate::typography::TextRole) {
+        if let Some(text) = self.text_style() {
+            text.typeset.restyle(role);
         }
     }
 
@@ -558,6 +573,7 @@ impl RawWidget {
     pub(crate) fn set_text_weight(&mut self, weight: FontWeight) {
         if let Some(text) = self.text_style() {
             *text.weight = weight;
+            text.typeset.mark(crate::typography::Typeset::WEIGHT);
         }
     }
 }

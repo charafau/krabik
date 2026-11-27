@@ -312,6 +312,11 @@ Material 3 color roles (primary, secondary, tertiary, error, surfaces and their
   for what shows before Rust does and for dialogs.
 - iOS: the accent color in `ios/Sources/Assets.xcassets`, for the same.
 
+`rust/src/theme.rs` also has `TYPOGRAPHY`, the type scale: a text style per
+Material 3 role (display, headline, title, body, label), with Material 3
+sizes and bold display, semibold headline and label weights, in the system
+font. Texts use it by role: `Text::new(..).style(TextRole::HeadlineMedium)`.
+
 To use another palette, change those files together; the palette the CLI
 writes is the `PALETTE` table in `src/theme.rs` of this crate.
 

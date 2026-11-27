@@ -6,6 +6,7 @@ use crate::engine::geometry::{Constraints, Size};
 use crate::engine::measure::Measure;
 use crate::style::Color;
 use crate::style::{Font, FontWeight, IntoPoints, TextAlign};
+use crate::typography::{TextRole, Typeset, Typography, fill, role_font};
 use crate::widget::WidgetKind;
 use crate::widgets::IntrinsicSize;
 use crate::widgets::LeafWidget;
@@ -31,6 +32,10 @@ pub struct TextProps {
     /// Font weight.
     #[widget(default = FontWeight::Normal)]
     pub weight: FontWeight,
+    /// The text role the size, weight, line height, letter spacing and
+    /// font come from, and what was set by hand; see [`Text::style`].
+    #[widget(default = crate::typography::Typeset::role(crate::typography::TextRole::BodyLarge))]
+    pub typeset: crate::typography::Typeset,
     /// Aligns the text horizontally inside its frame.
     #[widget(default = TextAlign::Start, set(name = text_align))]
     pub align: TextAlign,
@@ -51,13 +56,10 @@ pub struct TextProps {
     pub strikethrough: bool,
     /// Extra space between two characters in logical points; negative values
     /// tighten the text.
-    #[widget(set(with = IntoPoints::into_points, from = impl IntoPoints))]
     pub letter_spacing: f32,
     /// The height of one line in logical points; the font's own when `None`.
-    #[widget(set(with = line_height_points, from = impl IntoPoints))]
     pub line_height: Option<f32>,
     /// The font; the system's unless a file is named.
-    #[widget(set)]
     pub font: Font,
     /// The parts of a text made with [`Text::rich`], each with a style of
     /// its own; empty for a text in one style. `content` is all of them
@@ -102,6 +104,9 @@ pub struct Span {
     pub strikethrough: Option<bool>,
     /// The font of the span.
     pub font: Option<Font>,
+    /// The text role the span's size, weight and font come from, unless it
+    /// sets them itself; see [`Span::style`].
+    pub role: Option<TextRole>,
 }
 
 impl Span {
@@ -116,7 +121,19 @@ impl Span {
             underline: None,
             strikethrough: None,
             font: None,
+            role: None,
         }
+    }
+
+    /// Takes the size, weight and font from `role` in the application's
+    /// [`Typography`](crate::typography::Typography). A size, weight or font
+    /// set after this stays; one set before is replaced.
+    pub fn style(mut self, role: TextRole) -> Self {
+        self.role = Some(role);
+        self.size = None;
+        self.weight = None;
+        self.font = None;
+        self
     }
 
     /// Sets the font size in logical points.
@@ -166,6 +183,18 @@ impl Span {
         self
     }
 
+    /// Fills in the size, weight and font the span's role gives and the
+    /// span does not set itself.
+    pub(crate) fn resolve_text(&mut self, typography: &Typography) {
+        let Some(role) = self.role else { return };
+        let style = typography.get(role);
+        self.size.get_or_insert(style.size);
+        self.weight.get_or_insert(style.weight);
+        if self.font.is_none() {
+            self.font = role_font(typography.font(role));
+        }
+    }
+
     /// Picks the value for the appearance and theme in the span's colour.
     pub(crate) fn resolve_colors(&mut self, cx: &crate::style::ColorContext<'_>) {
         if let Some(color) = &mut self.color {
@@ -181,6 +210,40 @@ impl<S: Into<String>> From<S> for Span {
 }
 
 impl<M> Text<M> {
+    /// The text's properties, for the setters written by hand.
+    fn props_mut(&mut self) -> &mut TextProps {
+        match &mut self.0.kind {
+            WidgetKind::Leaf(LeafWidget::Text(props)) => props,
+            _ => unreachable!("a Text holds text properties"),
+        }
+    }
+
+    /// Extra space between two characters in logical points; negative
+    /// values tighten the text.
+    pub fn letter_spacing(mut self, spacing: impl IntoPoints) -> Self {
+        let props = self.props_mut();
+        props.letter_spacing = spacing.into_points();
+        props.typeset.mark(Typeset::LETTER_SPACING);
+        self
+    }
+
+    /// The height of one line in logical points; the font's own when not
+    /// positive.
+    pub fn line_height(mut self, height: impl IntoPoints) -> Self {
+        let props = self.props_mut();
+        props.line_height = line_height_points(height);
+        props.typeset.mark(Typeset::LINE_HEIGHT);
+        self
+    }
+
+    /// Draws the text in `font`; the system's unless a file is named.
+    pub fn font(mut self, font: Font) -> Self {
+        let props = self.props_mut();
+        props.font = font;
+        props.typeset.mark(Typeset::FONT);
+        self
+    }
+
     /// Creates a text from parts that each have a style of their own.
     ///
     /// The style set on the text itself applies to every span that does not
@@ -255,6 +318,30 @@ pub(crate) struct TextMeasureKey {
 }
 
 impl TextProps {
+    /// Fills in what the text's role gives and was not set by hand: size,
+    /// weight, line height, letter spacing and font, and the same for each
+    /// span with a role of its own.
+    pub(crate) fn resolve_text(&mut self, typography: &Typography) {
+        if let Some((style, font, keep)) =
+            fill(&self.typeset, typography, &mut self.size, &mut self.weight)
+        {
+            if !keep.has(Typeset::LINE_HEIGHT) {
+                self.line_height = style.line_height;
+            }
+            if !keep.has(Typeset::LETTER_SPACING) {
+                self.letter_spacing = style.letter_spacing;
+            }
+            if !keep.has(Typeset::FONT)
+                && let Some(font) = role_font(font)
+            {
+                self.font = font;
+            }
+        }
+        for span in &mut self.spans {
+            span.resolve_text(typography);
+        }
+    }
+
     /// The key under which a measurement of this text may be cached.
     #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
     pub(crate) fn measure_key(&self) -> TextMeasureKey {
@@ -470,6 +557,87 @@ mod tests {
         // 'a' is one unit, the emoji two, 'é' one
         assert_eq!((runs[0].start, runs[0].end), (0, 4));
         assert_eq!((runs[1].start, runs[1].end), (4, 5));
+    }
+
+    /// A text's properties after its role was looked up in `typography`.
+    fn styled(text: Text<()>, typography: &Typography) -> TextProps {
+        let mut text = props(text.into());
+        text.resolve_text(typography);
+        text
+    }
+
+    #[test]
+    fn a_text_takes_its_style_from_its_role() {
+        let typography = Typography::MATERIAL;
+        let plain = styled(Text::new("a"), &typography);
+        assert_eq!((plain.size, plain.line_height), (16.0, Some(24.0)));
+        assert_eq!(plain.letter_spacing, 0.5);
+
+        let title = styled(Text::new("a").style(TextRole::HeadlineLarge), &typography);
+        assert_eq!((title.size, title.line_height), (32.0, Some(40.0)));
+    }
+
+    #[test]
+    fn what_is_set_after_the_role_stays_and_what_is_set_before_does_not() {
+        let typography = Typography::MATERIAL;
+        let after = styled(
+            Text::new("a")
+                .style(TextRole::HeadlineLarge)
+                .size(30)
+                .bold()
+                .line_height(50),
+            &typography,
+        );
+        assert_eq!((after.size, after.weight), (30.0, FontWeight::Bold));
+        assert_eq!(after.line_height, Some(50.0));
+        // Not set by hand, so from the role.
+        assert_eq!(after.letter_spacing, 0.0);
+
+        let before = styled(
+            Text::new("a")
+                .size(30)
+                .bold()
+                .style(TextRole::HeadlineLarge),
+            &typography,
+        );
+        assert_eq!((before.size, before.weight), (32.0, FontWeight::Normal));
+    }
+
+    #[test]
+    fn a_role_brings_the_typography_font() {
+        let typography = Typography {
+            heading_font: Some("fonts/Heading.ttf"),
+            ..Typography::MATERIAL
+        };
+        let title = styled(Text::new("a").style(TextRole::TitleLarge), &typography);
+        assert_eq!(title.font, Font::asset("fonts/Heading.ttf"));
+        let body = styled(Text::new("a"), &typography);
+        assert_eq!(body.font, Font::System);
+        let own = styled(
+            Text::new("a")
+                .style(TextRole::TitleLarge)
+                .font(Font::asset("fonts/Own.ttf")),
+            &typography,
+        );
+        assert_eq!(own.font, Font::asset("fonts/Own.ttf"));
+    }
+
+    #[test]
+    fn a_span_takes_its_own_role() {
+        let text = styled(
+            Text::rich([
+                Span::new("a"),
+                Span::new("b").style(TextRole::LabelSmall),
+                Span::new("c").size(30).style(TextRole::LabelSmall).bold(),
+            ]),
+            &Typography::MATERIAL,
+        );
+        assert_eq!(text.spans[0].size, None);
+        assert_eq!(text.spans[1].size, Some(11.0));
+        assert_eq!(text.spans[1].weight, Some(FontWeight::Medium));
+        // The size before the role is replaced, the weight after it stays.
+        assert_eq!(text.spans[2].size, Some(11.0));
+        assert_eq!(text.spans[2].weight, Some(FontWeight::Bold));
     }
 
     #[test]

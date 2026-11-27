@@ -158,7 +158,9 @@ native Android and iOS widgets.
 - The colors are the `LIGHT` and `DARK` palettes in `rust/src/theme.rs`.
   `App::theme` in `lib.rs` puts them in a `Theme` with a `ThemeMode`
   (`System`, `Light`, `Dark`); the framework's default colors and the native
-  chrome follow it.
+  chrome follow it. `TYPOGRAPHY` in the same file is the type scale: give
+  texts a role (`Text::new(..).style(TextRole::TitleLarge)`) rather than a
+  size.
   Use its roles by name (`Color::PRIMARY`) rather than fixed values. The
   same palette is in `android/app/src/main/res/values/colors.xml` with the
   themes in `values/` and `values-night/` (Android, for what shows before
@@ -295,7 +297,7 @@ use jni::objects::JObject;
 use krabik_ui_dsl::app::{{App, Component, set_app_factory}};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::scaffold::{{AppBar, Scaffold}};
-use krabik_ui_dsl::ui::{{Button, Color, Column, Text, Theme, ThemeMode, Widget}};
+use krabik_ui_dsl::ui::{{Button, Color, Column, Text, TextRole, Theme, ThemeMode, Widget}};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -344,17 +346,17 @@ impl Component for Counter {{
         Scaffold::new()
             .app_bar(AppBar::new("{title}"))
             .body(
-                // Every color here comes from the theme `App::theme` returns:
-                // the page, the text and the buttons. `Color::PRIMARY` names a
-                // role of the theme; the framework takes it from the light or
-                // the dark palette, whichever is on screen.
+                // Every color and text style here comes from the theme
+                // `App::theme` returns: the page, the text and the buttons.
+                // `Color::PRIMARY` and `TextRole::HeadlineMedium` name roles
+                // of the theme; the color comes from the light or the dark
+                // palette, whichever is on screen.
                 Column::new()
                     .padding(24)
                     .spacing(12)
                     .child(
                         Text::new(format!("Count: {{}}", self.count))
-                            .size(24)
-                            .bold()
+                            .style(TextRole::HeadlineMedium)
                             .color(Color::PRIMARY),
                     )
                     .child(Button::filled("+1").on_click(Msg::Increment))
@@ -365,12 +367,14 @@ impl Component for Counter {{
 }}
 
 impl App for Counter {{
-    /// The app's light and dark palettes, from `theme.rs`, and which one to
-    /// show: `ThemeMode::System` follows the device, `ThemeMode::Light` and
-    /// `ThemeMode::Dark` always show one. Keep the mode in the state to let
-    /// the user choose it.
+    /// The app's light and dark palettes and its type scale, from
+    /// `theme.rs`, and which palette to show: `ThemeMode::System` follows
+    /// the device, `ThemeMode::Light` and `ThemeMode::Dark` always show one.
+    /// Keep the mode in the state to let the user choose it.
     fn theme(&self) -> Theme {{
-        Theme::new(theme::LIGHT, theme::DARK).mode(ThemeMode::System)
+        Theme::new(theme::LIGHT, theme::DARK)
+            .typography(theme::TYPOGRAPHY)
+            .mode(ThemeMode::System)
     }}
 }}
 

@@ -526,7 +526,8 @@ What `TextStyle` and `RichText` do is spread over the `Text` builder here:
 | `TapGestureRecognizer` on a span | none |
 | `fontFamily` with fonts declared in `pubspec.yaml` | `.font(Font::asset("Name.ttf"))`; one file is one face, there are no families |
 | text shadows, `fontFeatures` | none |
-| `DefaultTextStyle`, `Theme.of(context).textTheme` | none; write a function that returns a styled `Text` |
+| `Theme.of(context).textTheme.headlineLarge` | `Text::new(..).style(TextRole::HeadlineLarge)`; the type scale is `Theme::typography` |
+| `DefaultTextStyle` | none; a `Text` is `TextRole::BodyLarge` unless it says otherwise |
 | `MediaQuery.textScalerOf(context)` | applied for you on both platforms; the application cannot read the factor or opt a text out |
 
 ### How the result reaches the views
@@ -739,8 +740,9 @@ There is no `Theme.of(context)`. The named colours (`Color::PRIMARY`, `Color::ON
 stand for a role, and the engine looks them up in the palette on screen while building the tree, before
 the diff. Switching to dark mode, or to another theme, is therefore an ordinary render in which
 only nodes whose resolved colour changed get an `Update`. There is no `Theme` widget for a
-subtree, no `TextTheme` and no component themes; shared styling beyond colour is done with
-ordinary Rust: constants and helper functions.
+subtree and no component themes. `TextTheme` is `Typography`: a `TextStyle` per Material 3 role,
+set with `Theme::typography`, and a text names its role with `.style(TextRole::..)`. Other shared
+styling is done with ordinary Rust: constants and helper functions.
 
 ### Accessibility
 
