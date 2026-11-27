@@ -18,6 +18,7 @@ reaches Android and iOS.
 | [Write tests](write-tests.md) | Shows how to test at each level, from an app's `update` to the engine, the session with its fake platform, the macros, Espresso and XCUITest, and how to run a single test. |
 | [Write a plugin](write-a-plugin.md) | For plugin authors: a crate with a typed Rust API, generated Kotlin and Swift interfaces and their implementations, a call, a stream and a native view, linked into an app with `krabik plugin sync`. |
 | [Embed a native view](embed-a-native-view.md) | For applications, not for changing the framework: placing a view made by the app's own Kotlin and Swift code (a map, a video player) in a Rust-described screen. |
+| [Railway-oriented programming](railway-oriented-programming.md) | For applications: a use case that can fail in many ways as a railway of `Result`s, with pure steps in `update`, the rest in a `Command`, and the outcome rendered whatever track it is on. The app is [`example-rop`](../../example-rop/README.md). |
 | [Debug a render](debug-a-render.md) | Gives a stage-by-stage procedure for finding out why something on screen is wrong, and the causes that have occurred in this codebase. |
 
 ## Three commands worth memorising

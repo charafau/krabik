@@ -62,6 +62,7 @@ The [documentation](docs/README.md) is in five parts:
 | [`example/`](example) | A showcase with one screen per widget, navigation, dialog and sheet |
 | [`example-todo/`](example-todo) | A todo app with filtering, sorting and a recycled list |
 | [`example-todo-minimal/`](example-todo-minimal) | The smallest complete app; `krabik create <name>` starts your own from its shells |
+| [`example-rop/`](example-rop) | Railway-oriented programming: a sign-up whose steps are a railway of `Result`s, with every failure track shown |
 
 ## Quick start
 

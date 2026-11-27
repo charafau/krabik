@@ -1,0 +1,19 @@
+[package]
+name = "example-rop"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+# The staticlib is linked into the iOS app, the cdylib is loaded by the
+# Android app.
+crate-type = ["staticlib", "cdylib"]
+
+[dependencies]
+# The framework is used from a local krabik checkout. `hot-reload` lets
+# `krabik watch` put new code into the running app during development.
+krabik-ui-dsl = { path = "../../rust", features = ["hot-reload"] }
+jni = "0.22"
+
+# The crate is a project of its own. The empty table keeps cargo from
+# adopting a workspace in a directory above.
+[workspace]

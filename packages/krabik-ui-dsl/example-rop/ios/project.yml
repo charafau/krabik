@@ -1,0 +1,79 @@
+# The Xcode project is generated from this file: `krabik run --platform ios`
+# does that, or run `xcodegen generate` here.
+name: ExampleRop
+# The plugins the Rust crate depends on, linked by `krabik plugin sync`.
+include:
+  - krabik-plugins.yml
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+# `Local.xcconfig` is optional: put DEVELOPMENT_TEAM = <your team id> there to
+# run on a device. The simulator needs no signing identity.
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    GENERATE_INFOPLIST_FILE: YES
+    CODE_SIGN_STYLE: Automatic
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    # The Rust build phase runs cargo, which reads and writes outside the
+    # script's declared inputs.
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  ExampleRop:
+    type: application
+    platform: iOS
+    # XcodeGen writes this file; the keys Xcode generates are added to it.
+    info:
+      path: Sources/Info.plist
+      properties:
+        # Deep links: example-rop://… opens the app, and App::open_url hears the URL.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.example-rop
+            CFBundleURLSchemes: [example-rop]
+    sources:
+      - path: Sources
+      # The framework's Swift host, in a local krabik checkout.
+      - path: ../../shared/ios
+    preBuildScripts:
+      # Builds ../rust so the app never links a stale library.
+      - name: Build Rust library
+        basedOnDependencyAnalysis: false
+        script: |
+          "$SRCROOT/../../shared/build-rust-ios.sh"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.example-rop
+        PRODUCT_NAME: ExampleRop
+        # The app's primary color, light and dark, from Sources/Assets.xcassets.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # The catalog has no app icon yet; add an AppIcon set and name it here.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        RUST_LIB: example_rop
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging.h
+        LIBRARY_SEARCH_PATHS:
+          - $(SRCROOT)/../rust/target/xcode/$(PLATFORM_NAME)-$(CONFIGURATION)
+        OTHER_LDFLAGS:
+          - -l$(RUST_LIB)
+    scheme:
+      testTargets:
+        - ExampleRopUITests
+
+  ExampleRopUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: ExampleRop
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.example-rop-uitests
+        TEST_TARGET_NAME: ExampleRop

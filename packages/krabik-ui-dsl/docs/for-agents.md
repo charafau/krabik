@@ -158,6 +158,12 @@ Prefer them in views. `Color::adaptive(light_argb, dark_argb)` is a value of
 its own that follows dark mode but not the theme, `Color::fixed(argb)`
 neither. Define app colours as `const` values.
 
+**Failure**: model a use case that can fail as a railway of `Result`s
+(`?`, `and_then`, `map_err`, one error `enum`): pure steps in `update`,
+outside-world steps in one `Command::perform` whose message carries the
+whole `Result`, and `view` matching on it. See
+[the recipe](./recipes/railway-oriented-programming.md) and `example-rop/`.
+
 **Text styles**: the theme's `Typography` has a `TextStyle` per Material 3
 role (`display_*`, `headline_*`, `title_*`, `body_*`, `label_*`);
 `Theme::typography(..)` sets it. Give texts a role, not a size:

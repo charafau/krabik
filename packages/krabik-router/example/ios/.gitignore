@@ -1,5 +1,4 @@
 build/
 DerivedData/
-*.xcodeproj
 Local.xcconfig
 .DS_Store

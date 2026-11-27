@@ -73,6 +73,8 @@ mod documentation {
     pub struct Internals09AppNavigationScaffoldPresentation;
     #[doc = include_str!("../../docs/recipes/debug-a-render.md")]
     pub struct RecipesDebugARender;
+    #[doc = include_str!("../../docs/recipes/railway-oriented-programming.md")]
+    pub struct RecipesRailwayOrientedProgramming;
     #[doc = include_str!("../../docs/recipes/write-tests.md")]
     pub struct RecipesWriteTests;
     #[doc = include_str!("../../docs/tutorial/01-your-first-app.md")]
