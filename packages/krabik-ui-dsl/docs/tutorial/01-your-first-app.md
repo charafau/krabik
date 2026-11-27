@@ -137,7 +137,8 @@ Here is the counter, as it stands in `notes/rust/src/lib.rs` (the generated file
 ```rust
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
+use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
+use krabik_ui_dsl::ui::{Button, Column, Text, Widget};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -174,12 +175,16 @@ impl Component for Counter {
     }
 
     fn view(&self) -> Widget<Msg> {
-        Column::new()
-            .padding(24)
-            .spacing(12)
-            .child(Text::new(format!("Count: {}", self.count)).size(24).bold())
-            .child(Button::new("+1").on_click(Msg::Increment))
-            .child(Button::new("Reset").on_click(Msg::Reset))
+        Scaffold::new()
+            .app_bar(AppBar::new("notes"))
+            .body(
+                Column::new()
+                    .padding(24)
+                    .spacing(12)
+                    .child(Text::new(format!("Count: {}", self.count)).size(24).bold())
+                    .child(Button::new("+1").on_click(Msg::Increment))
+                    .child(Button::new("Reset").on_click(Msg::Reset)),
+            )
             .into()
     }
 }
@@ -189,12 +194,15 @@ impl App for Counter {}
 
 Read `view` slowly, because every screen in this tutorial is written the same way.
 
+- `Scaffold::new()` is the screen. Its app bar is native: the platform draws the bar and its
+  title, and the scaffold's `body` is the content under it. A scaffold has more slots (a floating
+  action button, a drawer, a bottom navigation bar, a snackbar); chapters 5 and 6 use them.
 - `Column::new()` creates a vertical container. `.padding(24)` and `.spacing(12)` are layout
   settings in logical points (dp on Android, points on iOS). Chapter 2 covers layout.
 - `.child(...)` appends a child. `Text::new(...)` is a label; `.size(24).bold()` style it.
 - `Button::new("+1").on_click(Msg::Increment)` is the important line. The button does not get a
   callback. It gets a *value*: the message to send when it is pressed.
-- `.into()` converts the finished `Column` into a `Widget<Msg>`, the type `view` returns.
+- `.into()` converts the finished `Scaffold` into a `Widget<Msg>`, the type `view` returns.
 
 Every widget is a *builder*: a value you create with `new`, configure with chained methods, and
 hand to a parent with `child`. Nothing native exists yet when `view` returns. A `Widget` is a
@@ -388,7 +396,8 @@ desktop only the platform-independent parts are built, and that is all a test ne
 ```rust
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{Button, Column, Widget, Text};
+use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
+use krabik_ui_dsl::ui::{Button, Column, Text, Widget};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -425,12 +434,16 @@ impl Component for Counter {
     }
 
     fn view(&self) -> Widget<Msg> {
-        Column::new()
-            .padding(24)
-            .spacing(12)
-            .child(Text::new(format!("Count: {}", self.count)).size(24).bold())
-            .child(Button::new("+1").on_click(Msg::Increment))
-            .child(Button::new("Reset").on_click(Msg::Reset))
+        Scaffold::new()
+            .app_bar(AppBar::new("notes"))
+            .body(
+                Column::new()
+                    .padding(24)
+                    .spacing(12)
+                    .child(Text::new(format!("Count: {}", self.count)).size(24).bold())
+                    .child(Button::new("+1").on_click(Msg::Increment))
+                    .child(Button::new("Reset").on_click(Msg::Reset)),
+            )
             .into()
     }
 }

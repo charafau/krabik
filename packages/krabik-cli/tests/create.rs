@@ -64,6 +64,9 @@ fn create_creates_an_app_crate_that_uses_the_framework() {
         "{lib}"
     );
     assert!(lib.contains("hot_reload!(Counter)"), "{lib}");
+    // the screen is a scaffold with a native app bar named after the project
+    assert!(lib.contains("Scaffold::new()"), "{lib}");
+    assert!(lib.contains("AppBar::new(\"my-app\")"), "{lib}");
 
     // the framework's guide for coding agents, with links into the checkout
     let agents = fs::read_to_string(project.join("AGENTS.md")).unwrap();

@@ -107,8 +107,8 @@ krabik create my-app --package io.acme
 `--package` defaults to `com.example`. It is used as the prefix for the Android
 application id and the iOS bundle id.
 
-The command creates the app's Rust crate, a small counter app, and Android and
-iOS shells that only load it. It is atomic: the project is built in a staging directory and
+The command creates the app's Rust crate, a small counter app in a `Scaffold`
+with a native app bar, and Android and iOS shells that only load it. It is atomic: the project is built in a staging directory and
 only moved into place when every part was generated successfully. A failed
 `create` leaves nothing behind and can simply be retried.
 
@@ -269,7 +269,7 @@ The `--package` prefix must be dot-separated valid Java identifiers, for example
 ```text
 my-app/
 ├── rust/                          # The app: a Rust library (cdylib + staticlib)
-│   ├── src/lib.rs                 # A counter, `hot_reload!`, the two install functions
+│   ├── src/lib.rs                 # A counter in a Scaffold, `hot_reload!`, the two install functions
 │   └── Cargo.toml                 # Depends on krabik-ui-dsl by absolute path
 ├── android/                       # Gradle app shell
 │   ├── settings.gradle.kts        # Includes the framework's Kotlin library by absolute path
@@ -283,7 +283,8 @@ my-app/
 └── rust-toolchain.toml            # Toolchain and required Rust targets
 ```
 
-The app is a counter written with krabik-ui-dsl. Gradle and Xcode build the
+The app is a counter written with krabik-ui-dsl, in a `Scaffold` whose app bar
+is titled with the project name. Gradle and Xcode build the
 Rust library as part of their own build, so there is no `jniLibs` directory and
 no generated bindings. The Xcode project is generated and ignored by git. The
 Gradle wrapper, the manifest and the resources are copied from

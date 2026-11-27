@@ -262,9 +262,13 @@ jni = "0.22"
     )
 }
 
-/// The app: a counter, and the two functions the hosts call to install it.
+/// The app: a counter in a scaffold, and the two functions the hosts call
+/// to install it.
 fn lib_rs(name: &ProjectName, package_prefix: &str) -> String {
     let install = install_function(name);
+    // the launcher label of the Android app, see `strings_xml`; a project
+    // name has no character a Rust string literal would need escaped
+    let title = name.dir_name();
     let jni_install = format!(
         "{}_AppBridge_install",
         name.jni_symbol_prefix(package_prefix)
@@ -278,7 +282,8 @@ use jni::EnvUnowned;
 use jni::objects::JObject;
 use krabik_ui_dsl::app::{{App, Component, set_app_factory}};
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{{Button, Column, Widget, Text}};
+use krabik_ui_dsl::scaffold::{{AppBar, Scaffold}};
+use krabik_ui_dsl::ui::{{Button, Column, Text, Widget}};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -321,12 +326,19 @@ impl Component for Counter {{
     }}
 
     fn view(&self) -> Widget<Msg> {{
-        Column::new()
-            .padding(24)
-            .spacing(12)
-            .child(Text::new(format!("Count: {{}}", self.count)).size(24).bold())
-            .child(Button::new("+1").on_click(Msg::Increment))
-            .child(Button::new("Reset").on_click(Msg::Reset))
+        // The scaffold is the screen: the platform draws its app bar, and
+        // the column is its body. It also has slots for a floating action
+        // button, a drawer, a bottom navigation bar and a snackbar.
+        Scaffold::new()
+            .app_bar(AppBar::new("{title}"))
+            .body(
+                Column::new()
+                    .padding(24)
+                    .spacing(12)
+                    .child(Text::new(format!("Count: {{}}", self.count)).size(24).bold())
+                    .child(Button::new("+1").on_click(Msg::Increment))
+                    .child(Button::new("Reset").on_click(Msg::Reset)),
+            )
             .into()
     }}
 }}
