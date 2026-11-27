@@ -3,7 +3,7 @@
 Guidance for coding agents working in this repository. Humans should start
 with [README.md](README.md).
 
-krabik builds cross-platform Rust mobile apps with native UI. It has four
+krabik builds cross-platform Rust mobile apps with native UI. It has three
 packages:
 
 | Package | What it is | Agent guide |
@@ -11,7 +11,6 @@ packages:
 | `packages/krabik-cli` | The `krabik` CLI: create, build, run and watch Android and iOS apps; plugin tooling | this file |
 | `packages/krabik-ui-dsl` | A UI framework: the whole app in Rust, drawn with native widgets, hot reload | [packages/krabik-ui-dsl/AGENTS.md](packages/krabik-ui-dsl/AGENTS.md) |
 | `packages/krabik-router` | Typed routes for krabik-ui-dsl apps: `#[derive(Routes)]`, a `Router` with tabs, guards and deep links | its [README](packages/krabik-router/README.md) |
-| `packages/krabik-ui-android` | Declarative Android view bindings for Rust over JNI | its [README](packages/krabik-ui-android/README.md) |
 
 **Writing an app with krabik-ui-dsl** (not changing the framework)? Read
 [packages/krabik-ui-dsl/docs/for-agents.md](packages/krabik-ui-dsl/docs/for-agents.md).
@@ -22,14 +21,14 @@ There is more than one Cargo workspace. A plain `cargo` command at the root
 only sees the root one.
 
 - **Root workspace**: `krabik-cli` (default member, so `cargo run -- <args>`
-  runs the CLI) and `krabik-ui-android`.
+  runs the CLI).
 - **`packages/krabik-ui-dsl/rust`**: its own workspace (framework + macros)
   with its own `rust-toolchain.toml` that installs the Android and iOS targets.
 - **Standalone crates**, each with an empty `[workspace]` table:
-  `packages/krabik-ui-android/example/rust`, `packages/krabik-ui-dsl/plugin-codegen`,
-  `packages/krabik-ui-dsl/plugins/*`, `packages/krabik-ui-dsl/harness/rust`,
-  `harness/plugins/krabik-echo`, and the `rust/` of `example`, `example-todo`,
-  `example-todo-minimal`, `example-rop`.
+  `packages/krabik-ui-dsl/plugin-codegen`, `packages/krabik-ui-dsl/plugins/*`,
+  `packages/krabik-ui-dsl/harness/rust`, `harness/plugins/krabik-echo`, and
+  the `rust/` of `example`, `example-todo`, `example-todo-minimal`,
+  `example-rop`.
 - **`packages/krabik-router`**: its own workspace (router + `macros`); its
   example app's `rust/` is a standalone crate.
 

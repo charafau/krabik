@@ -14,7 +14,6 @@ This repository is a Cargo workspace with the krabik toolchain and libraries:
 | --- | --- |
 | [`packages/krabik-cli`](packages/krabik-cli/) | The `krabik` CLI: scaffold, build, run, and watch krabik-ui-dsl apps on Android and iOS. |
 | [`packages/krabik-ui-dsl`](packages/krabik-ui-dsl/) | A UI framework: the whole app is written in Rust and drawn with native Android and iOS widgets, with hot reload during development. |
-| [`packages/krabik-ui-android`](packages/krabik-ui-android/) | Declarative Android view bindings for Rust, created through direct JNI. |
 
 ## Quick start
 
@@ -36,17 +35,6 @@ command reference and platform requirements, and the
 [krabik-ui-dsl tutorial](packages/krabik-ui-dsl/docs/tutorial/README.md) for
 writing such an app.
 
-## Using the UI library
-
-`krabik-ui-android` turns a plain Rust element tree into real Android framework
-views. It is application-agnostic: screens, navigation, and click semantics
-stay in your app. See
-[`packages/krabik-ui-android/README.md`](packages/krabik-ui-android/README.md)
-for the component catalogue and the Android bridge setup.
-
-The [`example/`](packages/krabik-ui-android/example/) app inside that package is
-a complete Android widget browser and the integration reference.
-
 ## Development
 
 Coding agents: see [AGENTS.md](AGENTS.md). Agents writing a krabik-ui-dsl app
@@ -67,14 +55,7 @@ repository root runs the CLI:
 cargo run -- create my-app
 ```
 
-The UI example is a standalone Cargo project and is not part of the workspace.
-Build it with:
-
-```sh
-cargo check --manifest-path packages/krabik-ui-android/example/rust/Cargo.toml
-```
-
-`packages/krabik-ui-dsl` is not part of the workspace either; it has its own
+`packages/krabik-ui-dsl` is not part of the workspace; it has its own
 workspace and toolchain file. Test it with:
 
 ```sh
