@@ -552,7 +552,7 @@ class ShowcaseTest {
     @Test
     fun nativeViewsAreLaidOutAndReportBack() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            openPage("Native views")
+            openPage("Plugins")
             awaitText("Stars: 2")
             fun rating(): android.widget.RatingBar {
                 var found: android.widget.RatingBar? = null
@@ -580,8 +580,13 @@ class ShowcaseTest {
                 .perform(click())
             awaitText("Stars: 3")
 
-            // The web view plugin loaded its page and said so.
+            // The web view plugin loaded its page and said so. The counter is
+            // under the web view, below the first screen.
+            swipeTo("Local page")
             awaitText("Pages loaded: 1", 15000)
+            // The view nothing is registered under is at the end of the page.
+            repeat(3) { onView(isRoot()).perform(swipeUp()) }
+            Thread.sleep(500)
             onView(withContentDescription("Missing view")).check(matches(isDisplayed()))
             tapBack()
         }
@@ -594,7 +599,7 @@ class ShowcaseTest {
     @Test
     fun permissionsPluginAnswersThroughItsChannel() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            openPage("Native views")
+            openPage("Plugins")
             // The section is at the end of the page.
             repeat(3) { onView(isRoot()).perform(swipeUp()) }
             Thread.sleep(500)

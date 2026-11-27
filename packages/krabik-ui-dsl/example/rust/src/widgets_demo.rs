@@ -3,27 +3,19 @@
 
 use std::sync::Arc;
 
-use krabik_permissions::{Permission, Permissions, Status};
-use krabik_rating::Rating;
 use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::plugin::PluginError;
 use krabik_ui_dsl::ui::{
     Align, Autocomplete, Avatar, Axis, Badge, Button, Card, Chip, Color, Column, Container,
     Divider, Drag, Dropdown, ExpansionTile, GesturePhase, Grid, Icon, IconButton, Image, Inset,
-    Justify, List, ListTile, Menu, MenuButton, NativeView, NumberStepper, Pinch, RangeSlider, Row,
-    SearchBar, SegmentedControl, Stack, Stepper, Switch, Text, TextAlign, Widget, Wrap,
+    Justify, List, ListTile, Menu, MenuButton, NumberStepper, Pinch, RangeSlider, Row, SearchBar,
+    SegmentedControl, Stack, Stepper, Switch, Text, TextAlign, Widget, Wrap,
 };
-use krabik_video::VideoPlayer;
-use krabik_webview::WebView;
 
 use crate::pages::{COLOR_ACCENT, COLOR_SURFACE, COLOR_TEXT, caption};
 
 const LANGUAGES: [&str; 6] = ["Rust", "Kotlin", "Swift", "Dart", "TypeScript", "Go"];
 const COUNTRIES: [&str; 4] = ["Poland", "Japan", "Norway", "Portugal"];
 const RANGES: [&str; 3] = ["Day", "Week", "Month"];
-/// A page that needs no network.
-const WEB_PAGE: &str = "data:text/html,<body style='font-family:sans-serif;padding:16px'><h2>Hello from a web view</h2><p>This page is a data URL.</p></body>";
-const VIDEO_URL: &str = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 const CITIES: [&str; 8] = [
     "Kraków", "Kyoto", "Tokyo", "Oslo", "Osaka", "Lisbon", "London", "Toronto",
 ];
@@ -51,16 +43,6 @@ pub enum WidgetsMsg {
     Country(usize),
     Range(usize),
     Price((f32, f32)),
-    Stars(i32),
-    CheckPermission(Permission),
-    AskPermission(Permission),
-    Permission(Permission, Result<Status, PluginError>),
-    OpenSettings,
-    SettingsOpened,
-    Loaded(String),
-    VideoPlaying,
-    VideoFailed,
-    ShowVideo,
     DismissRow(u32),
     MoveRow(usize, usize),
     ResetRows,
@@ -214,11 +196,6 @@ pub(crate) struct WidgetsDemo {
     country: Option<usize>,
     range: usize,
     price: (f32, f32),
-    stars: i32,
-    /// What the permissions plugin last answered.
-    permission: String,
-    pages_loaded: u32,
-    video: Option<&'static str>,
     entries: Arc<Vec<Entry>>,
     tiles: Arc<Vec<u32>>,
     gestures: Gestures,
@@ -250,10 +227,6 @@ impl WidgetsDemo {
             country: None,
             range: 0,
             price: (20.0, 80.0),
-            stars: 2,
-            permission: "not asked yet".to_owned(),
-            pages_loaded: 0,
-            video: None,
             entries: Arc::new(entries()),
             tiles: Arc::new((1..=60).collect()),
             gestures: Gestures {
@@ -288,31 +261,6 @@ impl WidgetsDemo {
             WidgetsMsg::Country(index) => self.country = Some(index),
             WidgetsMsg::Range(index) => self.range = index,
             WidgetsMsg::Price(price) => self.price = price,
-            WidgetsMsg::Stars(stars) => self.stars = stars,
-            WidgetsMsg::CheckPermission(permission) => {
-                return Permissions::check(permission, move |status| {
-                    WidgetsMsg::Permission(permission, status)
-                });
-            }
-            WidgetsMsg::AskPermission(permission) => {
-                return Permissions::request(permission, move |status| {
-                    WidgetsMsg::Permission(permission, status)
-                });
-            }
-            WidgetsMsg::Permission(permission, status) => {
-                self.permission = match status {
-                    Ok(status) => format!("{permission:?} {status:?}"),
-                    Err(error) => format!("{permission:?} failed: {error}"),
-                };
-            }
-            WidgetsMsg::OpenSettings => {
-                return Permissions::open_settings(|_| WidgetsMsg::SettingsOpened);
-            }
-            WidgetsMsg::SettingsOpened => {}
-            WidgetsMsg::Loaded(_) => self.pages_loaded += 1,
-            WidgetsMsg::VideoPlaying => self.video = Some("playing"),
-            WidgetsMsg::VideoFailed => self.video = Some("failed"),
-            WidgetsMsg::ShowVideo => self.video = Some("loading"),
             // A header stays: the list shows it again.
             WidgetsMsg::DismissRow(id) => {
                 let mut entries = (*self.entries).clone();
@@ -357,7 +305,6 @@ impl WidgetsDemo {
             "pieces" => self.pieces(),
             "composed-inputs" => self.composed_inputs(),
             "menus" => self.menus(),
-            "native-views" => self.native_views(),
             "gestures" => self.gestures_page(),
             _ => return None,
         })
@@ -822,89 +769,6 @@ impl WidgetsDemo {
         ]
     }
 
-    fn native_views(&self) -> Vec<Widget<WidgetsMsg>> {
-        let mut body: Vec<Widget<WidgetsMsg>> = vec![
-            caption("A star rating from a plugin, drawn by Kotlin and by Swift:").into(),
-            Rating::new(self.stars)
-                .on_changed(WidgetsMsg::Stars)
-                .width(240)
-                .height(56)
-                .into(),
-            Text::new(format!("Stars: {}", self.stars))
-                .color(COLOR_ACCENT)
-                .into(),
-            Button::outlined("One star")
-                .on_click(WidgetsMsg::Stars(1))
-                .into(),
-            caption("A web view from a plugin, showing a page the app wrote:").into(),
-            WebView::new(WEB_PAGE.into())
-                .on_navigate(WidgetsMsg::Loaded)
-                .width_percent(1.0)
-                .height(160)
-                .corner_radius(12)
-                .into(),
-            Text::new(format!("Pages loaded: {}", self.pages_loaded))
-                .color(COLOR_ACCENT)
-                .into(),
-            caption("A name nothing is registered under shows an empty view:").into(),
-            NativeView::new("no-such-view")
-                .width_percent(1.0)
-                .height(24)
-                .background(COLOR_SURFACE)
-                .accessibility_label("Missing view")
-                .into(),
-            caption("A plugin without a view: the platform's permissions.").into(),
-            Wrap::new()
-                .spacing(8)
-                .run_spacing(8)
-                .child(
-                    Button::outlined("Camera status")
-                        .on_click(WidgetsMsg::CheckPermission(Permission::Camera)),
-                )
-                .child(
-                    Button::outlined("Ask for the camera")
-                        .on_click(WidgetsMsg::AskPermission(Permission::Camera)),
-                )
-                .child(
-                    // The example does not declare the microphone.
-                    Button::outlined("Ask for the microphone")
-                        .on_click(WidgetsMsg::AskPermission(Permission::Microphone)),
-                )
-                .child(Button::outlined("Open settings").on_click(WidgetsMsg::OpenSettings))
-                .width_percent(1.0)
-                .into(),
-            Text::new(format!("Permission: {}", self.permission))
-                .color(COLOR_ACCENT)
-                .into(),
-        ];
-        match self.video {
-            // The video comes from the network, so it is only asked for.
-            None => body.push(
-                Button::outlined("Show a video")
-                    .on_click(WidgetsMsg::ShowVideo)
-                    .into(),
-            ),
-            Some(state) => {
-                body.push(
-                    VideoPlayer::new(VIDEO_URL.into())
-                        .muted(Some(true))
-                        .on_playing(WidgetsMsg::VideoPlaying)
-                        .on_failed(WidgetsMsg::VideoFailed)
-                        .width_percent(1.0)
-                        .height(190)
-                        .corner_radius(12)
-                        .into(),
-                );
-                body.push(
-                    Text::new(format!("Video: {state}"))
-                        .color(COLOR_ACCENT)
-                        .into(),
-                );
-            }
-        }
-        body
-    }
-
     /// The list gestures page: swipe a row away, drag it elsewhere, and
     /// section headers that stay at the top.
     pub(crate) fn list_gestures(&self) -> Widget<WidgetsMsg> {
@@ -1011,13 +875,7 @@ mod tests {
     #[test]
     fn every_page_builds_and_the_state_follows_the_messages() {
         let mut demo = WidgetsDemo::new();
-        for key in [
-            "layout-extras",
-            "pieces",
-            "composed-inputs",
-            "menus",
-            "native-views",
-        ] {
+        for key in ["layout-extras", "pieces", "composed-inputs", "menus"] {
             assert!(!demo.body(key).expect("a page").is_empty());
         }
         assert!(demo.body("slider").is_none());

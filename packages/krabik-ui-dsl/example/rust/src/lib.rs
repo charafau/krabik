@@ -30,6 +30,7 @@ const REFRESH_TIME: Duration = Duration::from_millis(1200);
 
 mod checklist;
 mod pages;
+mod plugins_demo;
 mod widgets_demo;
 
 use checklist::Checklist;
@@ -127,6 +128,8 @@ pub enum Msg {
     Stepped(f32),
     /// A message of the pages in `widgets_demo`.
     Widgets(widgets_demo::WidgetsMsg),
+    /// A message of the plugins page.
+    Plugins(plugins_demo::PluginsMsg),
 }
 
 /// The state of the showcase application.
@@ -137,6 +140,8 @@ pub struct ShowcaseApp {
     checklist: Checklist,
     /// The layout additions and the assembled widgets, with their state.
     widgets: widgets_demo::WidgetsDemo,
+    /// The plugins page, with its state.
+    plugins: plugins_demo::PluginsDemo,
     name: String,
     submitted: String,
     taps: i64,
@@ -211,6 +216,7 @@ impl ShowcaseApp {
             stack: vec!["home"],
             checklist: Checklist::new(),
             widgets: widgets_demo::WidgetsDemo::new(),
+            plugins: plugins_demo::PluginsDemo::new(),
             name: String::new(),
             submitted: String::new(),
             taps: 0,
@@ -449,6 +455,7 @@ impl Component for ShowcaseApp {
             Msg::Volume(value) => self.volume = value,
             Msg::Stepped(value) => self.stepped = value,
             Msg::Widgets(message) => return self.widgets.update(message).map(Msg::Widgets),
+            Msg::Plugins(message) => return self.plugins.update(message).map(Msg::Plugins),
         }
         Command::none()
     }
@@ -759,7 +766,7 @@ mod tests {
             "composed-inputs",
             "grid",
             "menus",
-            "native-views",
+            "plugins",
             "list-gestures",
             "gestures",
         ] {

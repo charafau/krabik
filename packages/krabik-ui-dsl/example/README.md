@@ -35,7 +35,8 @@ Home
 ├── Values          Slider · Progress · Spinner
 ├── Media           Image · Scroll view
 ├── Lists           Windowed list · Recycled list
-├── More widgets    Wrap & position · Display pieces · Composed inputs · Grid · Menus & choices · Native views · List gestures
+├── More widgets    Wrap & position · Display pieces · Composed inputs · Grid · Menus & choices · List gestures
+├── Native code     Plugins (rating · web view · video · permissions)
 └── Extras          Styling · Checklist · Dialog · Bottom sheet · Scaffold
 ```
 

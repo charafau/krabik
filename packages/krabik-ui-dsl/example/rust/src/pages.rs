@@ -100,7 +100,7 @@ pub(crate) fn screen_key(action: &str) -> Option<&'static str> {
         "composed-inputs" => "composed-inputs",
         "grid" => "grid",
         "menus" => "menus",
-        "native-views" => "native-views",
+        "plugins" => "plugins",
         "list-gestures" => "list-gestures",
         "gestures" => "gestures",
         "progress" => "progress",
@@ -154,7 +154,7 @@ pub(crate) fn title(key: &str) -> &'static str {
         "composed-inputs" => "Composed inputs",
         "grid" => "Grid",
         "menus" => "Menus & choices",
-        "native-views" => "Native views",
+        "plugins" => "Plugins",
         "list-gestures" => "List gestures",
         "gestures" => "Gestures",
         "progress" => "Progress",
@@ -205,7 +205,8 @@ pub(crate) fn screen(app: &ShowcaseApp, key: &str) -> Option<Widget<Msg>> {
         "slider" => slider_page(app),
         "grid" => app.widgets.grid().map(Msg::Widgets),
         "list-gestures" => app.widgets.list_gestures().map(Msg::Widgets),
-        "layout-extras" | "pieces" | "composed-inputs" | "menus" | "native-views" | "gestures" => {
+        "plugins" => plugins_page(app),
+        "layout-extras" | "pieces" | "composed-inputs" | "menus" | "gestures" => {
             widgets_page(app, key)?
         }
         "progress" => progress_page(app),
@@ -234,7 +235,7 @@ fn page_button(label: &'static str, action: &'static str) -> Button<Msg> {
 }
 
 pub(crate) fn home() -> Widget<Msg> {
-    let catalog: [(&str, &[(&str, &str)]); 9] = [
+    let catalog: [(&str, &[(&str, &str)]); 10] = [
         (
             "Text & layout",
             &[
@@ -304,11 +305,11 @@ pub(crate) fn home() -> Widget<Msg> {
                 ("Composed inputs", "page:composed-inputs"),
                 ("Grid", "page:grid"),
                 ("Menus & choices", "page:menus"),
-                ("Native views", "page:native-views"),
                 ("List gestures", "page:list-gestures"),
                 ("Gestures", "page:gestures"),
             ],
         ),
+        ("Native code", &[("Plugins", "page:plugins")]),
         (
             "Extras",
             &[
@@ -365,10 +366,6 @@ fn widgets_page(app: &ShowcaseApp, key: &str) -> Option<Widget<Msg>> {
             "Display pieces",
             "Cards, tiles, avatars, badges, chips and button looks, assembled from containers.",
         ),
-        "native-views" => (
-            "Native views",
-            "Views the application's own Kotlin and Swift code makes, laid out by Rust, and a web view.",
-        ),
         "gestures" => (
             "Gestures",
             "Double taps, drags and pinches on a container; the application moves and sizes what is under the finger.",
@@ -389,6 +386,21 @@ fn widgets_page(app: &ShowcaseApp, key: &str) -> Option<Widget<Msg>> {
         .map(|element| element.map(Msg::Widgets))
         .collect();
     Some(page(title, subtitle, body))
+}
+
+/// The plugins page: rating, web view, video and permissions.
+fn plugins_page(app: &ShowcaseApp) -> Widget<Msg> {
+    let body = app
+        .plugins
+        .body()
+        .into_iter()
+        .map(|element| element.map(Msg::Plugins))
+        .collect();
+    page(
+        "Plugins",
+        "Crates that bring native code: views drawn by Kotlin and Swift, and calls into the platform.",
+        body,
+    )
 }
 
 fn text_page() -> Widget<Msg> {

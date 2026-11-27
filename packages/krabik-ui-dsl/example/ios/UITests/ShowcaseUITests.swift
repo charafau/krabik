@@ -435,7 +435,7 @@ final class ShowcaseUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: timeout), "\(text) is shown")
         }
 
-        open("Native views")
+        open("Plugins")
         shown("Stars: 2")
         // Five stars from the application's Swift code, in the frame Rust gave.
         let four = app.buttons["4 stars"]
@@ -453,7 +453,7 @@ final class ShowcaseUITests: XCTestCase {
         shown("Pages loaded: 1", timeout: 15)
         XCTAssertTrue(app.webViews.staticTexts["Hello from a web view"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.otherElements["Missing view"].exists)
-        capture("native-views")
+        capture("plugins")
         backToCatalog()
     }
 
@@ -468,7 +468,7 @@ final class ShowcaseUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 8), "\(text) is shown")
         }
 
-        open("Native views")
+        open("Plugins")
         // The section is at the end of the page.
         for _ in 0..<4 {
             app.swipeUp()
