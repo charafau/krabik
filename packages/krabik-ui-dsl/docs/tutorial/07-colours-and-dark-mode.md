@@ -1,7 +1,8 @@
 # 7. Colours and dark mode
 
-This chapter explains the `Color` type, gives Notes a small palette of its own, and follows what
-happens on each platform when the user switches between light and dark appearance. Afterwards you
+This chapter explains the `Color` type, gives Notes a small palette of its own, gives the whole app
+a theme, and follows what happens on each platform when the user switches between light and dark
+appearance. Afterwards you
 will know how to make an app look right in both, and why Android and iOS take different routes to
 the same result.
 
@@ -17,6 +18,8 @@ pub struct Color {
     pub light: u32,
     /// The ARGB value in the dark appearance.
     pub dark: u32,
+    /// The theme role the colour stands for, if any.
+    role: Option<ThemeRole>,
 }
 ```
 
@@ -42,16 +45,20 @@ const CARD: Color = Color::adaptive(0xFFFF_F4C2, 0xFF3A_3320);
 It is a `const fn`, so colours can be constants. `Color::fixed(argb)` is the explicit form of the
 number conversion, for the same reason.
 
-**The named colours** are adaptive colours the framework defines for the common roles:
+**The named colours** stand for a role of the app's theme rather than for a value. There is one
+for every Material 3 role (`Color::PRIMARY`, `Color::ON_PRIMARY`, `Color::SURFACE_CONTAINER`, …,
+see [An app-wide theme](#an-app-wide-theme) below), and these older names stay as aliases:
 
-| Constant | Role | Light | Dark |
-| -------- | ---- | ----- | ---- |
-| `Color::TEXT` | default text | `0xFF000000` | `0xFFE6E1E5` |
-| `Color::SECONDARY_TEXT` | captions, hints | `0xFF666666` | `0xFFA8A8A8` |
-| `Color::BACKGROUND` | the page | `0xFFFFFFFF` | `0xFF121212` |
-| `Color::SURFACE` | a card or field on the page | `0xFFF4F4F4` | `0xFF1E1E1E` |
-| `Color::OUTLINE` | borders, dividers | `0xFFD0D0D0` | `0xFF3A3A3A` |
-| `Color::ACCENT` | sliders, progress, spinners | `0xFF2196F3` | `0xFF64B5F6` |
+| Constant | Theme role | Use | Default light | Default dark |
+| -------- | ---------- | --- | ------------- | ------------ |
+| `Color::TEXT` | `on_surface` | default text | `0xFF000000` | `0xFFE6E1E5` |
+| `Color::SECONDARY_TEXT` | `on_surface_variant` | captions, hints | `0xFF666666` | `0xFFA8A8A8` |
+| `Color::BACKGROUND` | `background` | the page | `0xFFFFFFFF` | `0xFF121212` |
+| `Color::SURFACE` | `surface_container` | a card or field on the page | `0xFFF4F4F4` | `0xFF1E1E1E` |
+| `Color::OUTLINE` | `outline_variant` | borders, dividers | `0xFFD0D0D0` | `0xFF3A3A3A` |
+| `Color::ACCENT` | `primary` | sliders, progress, filled buttons | `0xFF2196F3` | `0xFF64B5F6` |
+
+The values are those of `Theme::DEFAULT`, which an app gets until it returns a theme of its own.
 
 Widgets use them as defaults. A `Text`, a `Button` label and a `TextField` are `Color::TEXT`
 unless you say otherwise (`#[widget(default = Color::TEXT)]` on the `color` field of each
@@ -76,13 +83,13 @@ platform paints it, underneath everything Rust draws:
 - On iOS each screen's view controller uses `.systemBackground`
   (`hostController(_:background:)` in `shared/ios/KrabikHostController.swift`).
 
-So leave the page alone and colour the things on it. There is one mismatch to know about.
-`Color::BACKGROUND` and the other named colours are fixed numbers chosen by the framework. They
-are not the platform's dynamic system colours. The dark `Color::BACKGROUND` is `0xFF121212`,
-while iOS's dark system background is black. If you paint a full-screen container with
-`Color::BACKGROUND`, it will not be exactly the colour the platform would have used. Use
+So leave the page alone and colour the things on it. There is one mismatch to know about while
+the app has no theme of its own. `Color::BACKGROUND` and the other named colours then have the
+framework's values, which are not the platform's dynamic system colours. The dark
+`Color::BACKGROUND` is `0xFF121212`, while iOS's dark system background is black. Use
 `Color::BACKGROUND` for a patch that should *look like* the page (the showcase uses it for a
-bordered box), not to repaint the page.
+bordered box), not to repaint the page. Once the app returns a theme, both platforms paint the
+page with its `background` as well, and the two agree.
 
 ## A palette for Notes
 
@@ -187,17 +194,19 @@ In between, the engine resolves every colour for the current appearance while it
 (`Runtime::update` in `rust/src/engine/runtime.rs` calls `tree::resolve_colors`):
 
 ```rust,ignore
-/// Picks the value for `scheme` in every colour of the tree.
+/// Picks the value for the appearance and the application's theme in every
+/// colour of the tree.
 ///
 /// The renderers only ever see resolved colours, and a change of appearance
-/// reaches them as ordinary updates of the nodes whose colours differ.
-pub(crate) fn resolve_colors(node: &mut UiNode, scheme: crate::style::ColorScheme) {
+/// or theme reaches them as ordinary updates of the nodes whose colours
+/// differ.
+pub(crate) fn resolve_colors(node: &mut UiNode, cx: &crate::style::ColorContext<'_>) {
 ```
 
 (from `rust/src/engine/tree.rs`)
 
-"Resolving" replaces both values with the chosen one (`Color::resolve`), so `argb()` can return
-either. A node's background, gradient and border are resolved in `Style::resolve_colors`; a
+"Resolving" replaces both values with the chosen one, so `argb()` can return either. A colour
+that stands for a role is first looked up in the theme (`Color::resolve_in`). A node's background, gradient and border are resolved in `Style::resolve_colors`; a
 widget's own colours, such as a text colour, in a `resolve_colors` method that
 `#[derive(Widget)]` generates for every field of type `Color`.
 
@@ -348,20 +357,95 @@ The two custom iOS views from chapter 6 are not painted by Rust, so they handle 
 themselves with UIKit dynamic colours. `KrabikSnackbarView` in `shared/ios/KrabikChrome.swift`
 inverts: a dark bar in light mode, a light bar in dark mode.
 
-## Letting the user choose
+## An app-wide theme
 
-A System / Light / Dark setting is application state. Keep the choice and return it from
-`App::appearance`:
+A palette module names the colours of one app's views. A theme goes further: it decides the
+colours the framework itself uses, everywhere. That is the place for the brand colours.
+
+A theme is two palettes and a mode, like Flutter's `theme`, `darkTheme` and `themeMode`
+(`rust/src/theme.rs`):
+
+- A `Palette` is the colours of one appearance: one ARGB value per Material 3 colour role,
+  `primary` and `on_primary` (the accent and text on it), the `secondary` and `tertiary` accents,
+  `error`, `background`, `surface` and the `surface_container` steps, `outline` and
+  `outline_variant`, and the inverse colours, 34 in all. `Palette::LIGHT` and `Palette::DARK` are
+  the framework's own.
+- A `Theme` has a `light` palette, a `dark` palette and a `mode`: `ThemeMode::System` shows the
+  one the device is in, `ThemeMode::Light` and `ThemeMode::Dark` always show one.
+
+```rust
+use krabik_ui_dsl::ui::{Palette, Theme, ThemeMode};
+
+const LIGHT: Palette = Palette {
+    primary: 0xFF63_66F1,
+    on_primary: 0xFFFF_FFFF,
+    background: 0xFFFF_FBFE,
+    ..Palette::LIGHT
+};
+
+const DARK: Palette = Palette {
+    primary: 0xFF4F_52DD,
+    on_primary: 0xFFFF_FFFF,
+    background: 0xFF10_090D,
+    ..Palette::DARK
+};
+
+const THEME: Theme = Theme::new(LIGHT, DARK).mode(ThemeMode::System);
+# let _ = THEME;
+```
+
+The app returns it from `App::theme`:
 
 ```rust,ignore
 impl App for Notes {
-    fn appearance(&self) -> Appearance {
-        self.settings.appearance        // Appearance::System, ::Light or ::Dark
+    fn theme(&self) -> Theme {
+        Theme::new(LIGHT, DARK).mode(ThemeMode::System)
     }
 }
 ```
 
-The runtime compares the answer after every message and tells the platform when it changes.
+A scheme from the Material Theme Builder maps field by field. `krabik create` writes the two
+palettes, `LIGHT` and `DARK` in `rust/src/theme.rs`, with every role filled in.
+
+What follows the theme:
+
+- **Every named colour.** `Color::PRIMARY`, `Color::TEXT` and the rest are looked up in the
+  palette on screen when the tree is built. So the defaults follow it: text, `Button::filled` (`on_primary` on
+  `primary`) and `Button::outlined`, sliders, progress, dividers, selected chips, menus, search
+  bars. Use the named colours in your own views for the same effect. A colour written as a
+  number or with `Color::adaptive` stays what it is.
+- **The native chrome.** The runtime sends both palettes to the platform, which colours the page
+  behind the content (`background`), the app bar (`surface`, text in `on_surface`), the bottom
+  navigation (`surface_container`, with a `secondary_container` indicator), the floating action
+  button (`primary_container`) and the switch (`primary`). On iOS the window's tint becomes
+  `primary`, which reaches bar buttons and the tab bar's selection.
+
+What does not: system alerts and sheets, and on Android whatever is shown before Rust is (the
+window while the app starts). Those take the platform theme: the Android XML theme and the iOS
+accent colour. `krabik create` generates both from the same palette as `theme.rs`; keep them in
+step when you change it.
+
+`App::theme` is read after every message, like the view, so the palettes and the mode are
+ordinary state. An app can let the user pick them and return the choice. When it changes, only the nodes whose resolved
+colours change are updated (the test `a_new_theme_updates_only_the_nodes_that_use_its_roles` in
+`rust/src/engine/runtime.rs`), and the chrome is told once
+(`the_application_colours_the_chrome_with_its_theme` in `rust/src/host/session.rs`). An app that
+keeps `Theme::DEFAULT` sends nothing, and its chrome keeps the platform's colours.
+
+## Letting the user choose
+
+A System / Light / Dark setting is application state. Keep the choice and put it in the theme's
+mode:
+
+```rust,ignore
+impl App for Notes {
+    fn theme(&self) -> Theme {
+        Theme::new(LIGHT, DARK).mode(self.settings.mode)   // ThemeMode::System, ::Light or ::Dark
+    }
+}
+```
+
+The runtime compares the mode after every message and tells the platform when it changes.
 Everything follows, not only the colours Rust paints: the app bar, the tab bar, alerts, sheets and
 the system bars.
 
@@ -431,8 +515,11 @@ Chapter 8 ends with the complete final file.
 
 ## Where this lives
 
-- `rust/src/style.rs`: `Color`, `ColorScheme`, the named colours, `Style::resolve_colors`,
+- `rust/src/style.rs`: `Color`, `ColorScheme`, `ColorContext`, `Style::resolve_colors`,
   `dim_color` (how disabled decoration is dimmed in both values).
+- `rust/src/theme.rs`: `Theme`, `ThemeRole`, the named colours, and the chrome colours sent to
+  the platforms. `KrabikTheme` in `shared/android/.../KrabikTheme.kt` and
+  `shared/ios/KrabikHostController.swift` applies them.
 - `rust/src/engine/tree.rs`: `resolve_colors`. `rust/src/engine/runtime.rs`: `set_color_scheme`
   and the test named above.
 - `rust/src/host/session.rs`: `set_color_scheme`, `into_app`, and the tests

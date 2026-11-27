@@ -313,6 +313,31 @@ fn the_button_looks_are_styles_of_the_same_button() {
 }
 
 #[test]
+fn a_filled_button_takes_the_theme_accent() {
+    let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
+    runtime.set_theme(Theme::new(
+        Palette {
+            primary: 0xFF63_66F1,
+            on_primary: 0xFFFF_FFFE,
+            ..Palette::LIGHT
+        },
+        Palette::DARK,
+    ));
+    let page: Widget = Column::new().child(Button::filled("Save")).into();
+    runtime.update(&page.into_raw(), Size::new(320.0, 640.0));
+
+    let button = crate::engine::tree::preorder(runtime.tree())
+        .into_iter()
+        .find(|node| matches!(node.kind, NodeKind::Leaf(LeafWidget::Button(_))))
+        .expect("a button");
+    assert_eq!(button.style.background, Some(Color::fixed(0xFF63_66F1)));
+    let NodeKind::Leaf(LeafWidget::Button(props)) = &button.kind else {
+        unreachable!()
+    };
+    assert_eq!(props.color.argb(), 0xFFFF_FFFE);
+}
+
+#[test]
 fn an_avatar_is_a_circle() {
     let built = build::<()>(
         Column::new()

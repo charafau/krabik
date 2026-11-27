@@ -603,7 +603,8 @@ The list in [MISSING.md](MISSING.md), closed one at a time.
 - **Language and appearance.** `App::environment_changed` tells the application the device's
   language (a BCP 47 tag) and whether the screen is light or dark, before the first render and
   when either changes, so strings kept in Rust can follow the language without a restart.
-- **A light or dark app.** `App::appearance` returns `System`, `Light` or `Dark`; the colours
+- **A light or dark app.** `App::theme` returns light and dark palettes and a `ThemeMode`
+  (`System`, `Light` or `Dark`); the colours
   Rust paints and the native bars, alerts and sheets follow. `KrabikActivity` is an
   `AppCompatActivity` for this. On Android a cold start shows the device's appearance until the
   application has said what it wants.

@@ -82,23 +82,23 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
         if field_config.colors {
             colors.push(quote! {
                 for item in &mut self.#ident {
-                    item.resolve_colors(scheme);
+                    item.resolve_colors(cx);
                 }
             });
         } else if !field_config.fixed_color {
             // Colours are resolved for the appearance wherever they sit.
             if is_color(&field.ty) {
-                colors.push(quote! { self.#ident = self.#ident.resolve(scheme); });
+                colors.push(quote! { self.#ident = self.#ident.resolve_in(cx); });
             } else if option_payload(&field.ty).is_some_and(is_color) {
                 colors.push(quote! {
                     if let Some(color) = &mut self.#ident {
-                        *color = color.resolve(scheme);
+                        *color = color.resolve_in(cx);
                     }
                 });
             } else if vec_payload(&field.ty).is_some_and(is_color) {
                 colors.push(quote! {
                     for color in &mut self.#ident {
-                        *color = color.resolve(scheme);
+                        *color = color.resolve_in(cx);
                     }
                 });
             }
@@ -229,8 +229,8 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
 
             #text_style
 
-            fn resolve_colors(&mut self, scheme: crate::style::ColorScheme) {
-                let _ = scheme;
+            fn resolve_colors(&mut self, cx: &crate::style::ColorContext<'_>) {
+                let _ = cx;
                 #(#colors)*
             }
         }
@@ -567,7 +567,7 @@ mod tests {
         assert!(code.contains("crate :: widgets :: LeafWidget :: Other (props)"));
         assert!(code.contains("crate :: widget :: text_builder ! (Thing) ;"));
         assert!(code.contains("fn text_style"));
-        assert!(code.contains("self . color = self . color . resolve (scheme) ;"));
+        assert!(code.contains("self . color = self . color . resolve_in (cx) ;"));
     }
 
     #[test]
@@ -585,14 +585,14 @@ mod tests {
             }
         });
         assert!(
-            code.contains("self . tint = self . tint . resolve (scheme) ;"),
+            code.contains("self . tint = self . tint . resolve_in (cx) ;"),
             "{code}"
         );
-        assert!(code.contains("self . qualified = self . qualified . resolve (scheme) ;"));
+        assert!(code.contains("self . qualified = self . qualified . resolve_in (cx) ;"));
         assert!(code.contains("if let Some (color) = & mut self . maybe"));
         assert!(code.contains("for color in & mut self . stops"));
-        assert!(!code.contains("self . brand . resolve"));
-        assert!(!code.contains("self . count . resolve"));
+        assert!(!code.contains("self . brand . resolve_in"));
+        assert!(!code.contains("self . count . resolve_in"));
     }
 
     #[test]

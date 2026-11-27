@@ -4,7 +4,7 @@ use krabik_ui_dsl_macros::Widget;
 
 use crate::engine::geometry::{Constraints, Size};
 use crate::engine::measure::Measure;
-use crate::style::{Color, ColorScheme};
+use crate::style::Color;
 use crate::style::{Font, FontWeight, IntoPoints, TextAlign};
 use crate::widget::WidgetKind;
 use crate::widgets::IntrinsicSize;
@@ -166,10 +166,10 @@ impl Span {
         self
     }
 
-    /// Picks the value for `scheme` in the span's colour.
-    pub(crate) fn resolve_colors(&mut self, scheme: ColorScheme) {
+    /// Picks the value for the appearance and theme in the span's colour.
+    pub(crate) fn resolve_colors(&mut self, cx: &crate::style::ColorContext<'_>) {
         if let Some(color) = &mut self.color {
-            *color = color.resolve(scheme);
+            *color = color.resolve_in(cx);
         }
     }
 }
@@ -477,7 +477,9 @@ mod tests {
         let mut text = props(
             Text::rich([Span::new("a").color(Color::adaptive(0xFF11_1111, 0xFFEE_EEEE))]).into(),
         );
-        crate::widgets::WidgetProps::resolve_colors(&mut text, ColorScheme::Dark);
+        let theme = crate::theme::Theme::DEFAULT;
+        let cx = crate::style::ColorContext::new(crate::style::ColorScheme::Dark, &theme);
+        crate::widgets::WidgetProps::resolve_colors(&mut text, &cx);
         assert_eq!(text.runs()[0].color.argb(), 0xFFEE_EEEE);
     }
 

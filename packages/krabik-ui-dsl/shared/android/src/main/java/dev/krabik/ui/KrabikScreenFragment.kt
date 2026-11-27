@@ -51,8 +51,12 @@ class KrabikScreenFragment : Fragment() {
     }
 }
 
-/** The activity theme's background color, used to back opaque screens. */
+/**
+ * The background of opaque screens: the theme Rust sent, or the activity
+ * theme's background before there is one.
+ */
 internal fun themeBackground(context: Context): Int {
+    KrabikTheme.color(context, KrabikTheme.BACKGROUND)?.let { return it }
     val attributes = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
     return try {
         attributes.getColor(0, Color.WHITE)

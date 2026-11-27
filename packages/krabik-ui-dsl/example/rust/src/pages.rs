@@ -5,10 +5,10 @@ use krabik_ui_dsl::navigation::{BottomNavItem, BottomNavigation};
 use krabik_ui_dsl::presentation::{BottomSheet, Dialog};
 use krabik_ui_dsl::scaffold::{Drawer, DrawerItem, Fab, Scaffold, Snackbar};
 use krabik_ui_dsl::ui::{
-    Align, AnimationCurve, Appearance, Button, Checkbox, Color, ColorScheme, Column, Container,
-    DatePicker, DatePickerMode, DateValue, EdgeInsets, Font, FontWeight, Gradient, Icon, Image,
-    ImageScale, ImageSource, Justify, List, Pager, ProgressIndicator, RadioButton, RadioGroup, Row,
-    ScrollView, Slider, Spacer, Span, Switch, TabBar, Tabs, TabsView, Text, TextAlign, TextField,
+    Align, AnimationCurve, Button, Checkbox, Color, ColorScheme, Column, Container, DatePicker,
+    DatePickerMode, DateValue, EdgeInsets, Font, FontWeight, Gradient, Icon, Image, ImageScale,
+    ImageSource, Justify, List, Pager, ProgressIndicator, RadioButton, RadioGroup, Row, ScrollView,
+    Slider, Spacer, Span, Switch, TabBar, Tabs, TabsView, Text, TextAlign, TextField, ThemeMode,
     TimeValue, Widget, Wrap,
 };
 
@@ -1956,9 +1956,9 @@ fn environment_page(app: &ShowcaseApp) -> Widget<Msg> {
             ),
             RadioGroup::new(["Follow device", "Always light", "Always dark"])
                 .selected(match app.appearance {
-                    Appearance::System => 0,
-                    Appearance::Light => 1,
-                    Appearance::Dark => 2,
+                    ThemeMode::System => 0,
+                    ThemeMode::Light => 1,
+                    ThemeMode::Dark => 2,
                 })
                 .on_select(Msg::Appearance)
                 .accessibility_label("App appearance")

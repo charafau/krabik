@@ -131,14 +131,20 @@ connects the two.
 request. Nothing in the first ten chapters needs one, so every `update` you will see ends with
 `Command::none()`. Chapter 11 explains what else it can return.
 
-Here is the counter, as it stands in `notes/rust/src/lib.rs` (the generated file imports two
-`jni` types as well, for the install functions):
+Here is the counter, as it stands in `notes/rust/src/lib.rs` (the generated file also starts with
+`mod theme;`, which brings in the app's theme from `rust/src/theme.rs`, and imports two `jni`
+types for the install functions):
 
 ```rust
+# mod theme {
+#     use krabik_ui_dsl::ui::Palette;
+#     pub const LIGHT: Palette = Palette { primary: 0xFF63_66F1, ..Palette::LIGHT };
+#     pub const DARK: Palette = Palette { primary: 0xFF4F_52DD, ..Palette::DARK };
+# }
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
-use krabik_ui_dsl::ui::{Button, Column, Text, Widget};
+use krabik_ui_dsl::ui::{Button, Color, Column, Text, Theme, ThemeMode, Widget};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -181,15 +187,24 @@ impl Component for Counter {
                 Column::new()
                     .padding(24)
                     .spacing(12)
-                    .child(Text::new(format!("Count: {}", self.count)).size(24).bold())
-                    .child(Button::new("+1").on_click(Msg::Increment))
-                    .child(Button::new("Reset").on_click(Msg::Reset)),
+                    .child(
+                        Text::new(format!("Count: {}", self.count))
+                            .size(24)
+                            .bold()
+                            .color(Color::PRIMARY),
+                    )
+                    .child(Button::filled("+1").on_click(Msg::Increment))
+                    .child(Button::outlined("Reset").on_click(Msg::Reset)),
             )
             .into()
     }
 }
 
-impl App for Counter {}
+impl App for Counter {
+    fn theme(&self) -> Theme {
+        Theme::new(theme::LIGHT, theme::DARK).mode(ThemeMode::System)
+    }
+}
 ```
 
 Read `view` slowly, because every screen in this tutorial is written the same way.
@@ -200,7 +215,12 @@ Read `view` slowly, because every screen in this tutorial is written the same wa
 - `Column::new()` creates a vertical container. `.padding(24)` and `.spacing(12)` are layout
   settings in logical points (dp on Android, points on iOS). Chapter 2 covers layout.
 - `.child(...)` appends a child. `Text::new(...)` is a label; `.size(24).bold()` style it.
-- `Button::new("+1").on_click(Msg::Increment)` is the important line. The button does not get a
+- `Color::PRIMARY` is a role of the app's theme, not a value. `App::theme` returns the theme:
+  the `LIGHT` and `DARK` palettes from `rust/src/theme.rs`, and a mode. `ThemeMode::System`
+  shows the palette of the appearance the device is in; `ThemeMode::Light` or `ThemeMode::Dark`
+  would always show one. Every color the framework paints follows it: the page, the text, the
+  filled and the outlined button, and the native app bar. Chapter 7 covers colors and the theme.
+- `Button::filled("+1").on_click(Msg::Increment)` is the important line. The button does not get a
   callback. It gets a *value*: the message to send when it is pressed.
 - `.into()` converts the finished `Scaffold` into a `Widget<Msg>`, the type `view` returns.
 
@@ -237,10 +257,11 @@ are not required by the framework, but tests want them.
 ## `App` and `set_app_factory`
 
 `Component` describes a piece of UI. `App` marks the one component at the root and adds the hooks
-for native navigation, dialogs and sheets around it:
+for the app's theme and for native navigation, dialogs and sheets around it:
 
 ```rust,ignore
 pub trait App: Component + Send + 'static {
+    fn theme(&self) -> Theme { Theme::DEFAULT }
     fn navigation(&self) -> Option<Navigation<Self::Msg>> { None }
     fn screen(&self, _key: &str) -> Option<Widget<Self::Msg>> { None }
     fn dialog(&self) -> Option<Dialog<Self::Msg>> { None }
@@ -251,8 +272,8 @@ pub trait App: Component + Send + 'static {
 
 (from `rust/src/app.rs`, doc comments removed)
 
-Every method has a default, so `impl App for Counter {}` is a complete single-screen app. The
-other hooks are the subject of chapters 5 and 6. The `Send` bound means your state struct must be
+Every method has a default, so `impl App for Counter {}` would be a complete single-screen app;
+the counter only overrides `theme`. The other hooks are the subject of chapters 5 and 6. The `Send` bound means your state struct must be
 safe to move to another thread; a struct of plain data is.
 
 The framework cannot know your type, so you tell it how to create your app:
@@ -391,13 +412,18 @@ desktop only the platform-independent parts are built, and that is all a test ne
 
 ## The complete code so far
 
-`notes/rust/src/lib.rs`:
+`notes/rust/src/lib.rs`, after its `mod theme;` line:
 
 ```rust
+# mod theme {
+#     use krabik_ui_dsl::ui::Palette;
+#     pub const LIGHT: Palette = Palette { primary: 0xFF63_66F1, ..Palette::LIGHT };
+#     pub const DARK: Palette = Palette { primary: 0xFF4F_52DD, ..Palette::DARK };
+# }
 use krabik_ui_dsl::app::{App, Component, set_app_factory};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
-use krabik_ui_dsl::ui::{Button, Column, Text, Widget};
+use krabik_ui_dsl::ui::{Button, Color, Column, Text, Theme, ThemeMode, Widget};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -440,15 +466,24 @@ impl Component for Counter {
                 Column::new()
                     .padding(24)
                     .spacing(12)
-                    .child(Text::new(format!("Count: {}", self.count)).size(24).bold())
-                    .child(Button::new("+1").on_click(Msg::Increment))
-                    .child(Button::new("Reset").on_click(Msg::Reset)),
+                    .child(
+                        Text::new(format!("Count: {}", self.count))
+                            .size(24)
+                            .bold()
+                            .color(Color::PRIMARY),
+                    )
+                    .child(Button::filled("+1").on_click(Msg::Increment))
+                    .child(Button::outlined("Reset").on_click(Msg::Reset)),
             )
             .into()
     }
 }
 
-impl App for Counter {}
+impl App for Counter {
+    fn theme(&self) -> Theme {
+        Theme::new(theme::LIGHT, theme::DARK).mode(ThemeMode::System)
+    }
+}
 ```
 
 plus the `tests` module shown above. In a project made by `krabik create`, the file also keeps

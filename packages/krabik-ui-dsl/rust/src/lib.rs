@@ -30,6 +30,7 @@ pub mod plugin;
 pub mod presentation;
 pub mod scaffold;
 pub mod style;
+pub mod theme;
 pub mod ui;
 #[warn(missing_docs)]
 pub mod widgets;

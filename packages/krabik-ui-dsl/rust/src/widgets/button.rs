@@ -66,20 +66,21 @@ impl IntrinsicSize for ButtonProps {
 }
 
 impl<M> Button<M> {
-    /// Creates a button that stands out: white text on the accent color,
-    /// with rounded ends. For the one main action of a screen.
+    /// Creates a button that stands out: [`Color::ON_PRIMARY`] text on
+    /// [`Color::PRIMARY`], the theme's accent, with rounded ends. For the one main action of a screen.
     ///
     /// It is a [`Button::new`] with a look, so every style method still
     /// applies and replaces what it sets.
     pub fn filled(label: impl Into<String>) -> Self {
         Self::new(label)
-            .color(Color::fixed(0xFFFF_FFFF))
+            .color(Color::ON_PRIMARY)
             .weight(FontWeight::Medium)
             .background(Color::ACCENT)
             .corner_radius(22)
     }
 
-    /// Creates a button with an outline: accent text in a rounded border.
+    /// Creates a button with an outline: text in the theme's accent in a
+    /// rounded border.
     /// For an action next to a filled one.
     pub fn outlined(label: impl Into<String>) -> Self {
         Self::new(label)

@@ -14,7 +14,8 @@ use crate::plugin::native::Invoke;
 use crate::plugin::transport;
 use crate::presentation::Dialog;
 use crate::scaffold::{Chrome, Snackbar, split_screen};
-use crate::style::{Appearance, ColorScheme};
+use crate::style::ColorScheme;
+use crate::theme::{Theme, ThemeMode};
 
 use super::{Actions, ChromeEvent, Controller, Host, HostKind, NodeEvent, Platform};
 
@@ -52,8 +53,13 @@ pub(crate) struct Session<P: Platform> {
     dialog: Option<Dialog>,
     /// Whether the controller was last told that back is handled here.
     back_enabled: bool,
-    /// The appearance the controller was last asked for.
-    appearance: Appearance,
+    /// The theme mode the controller was last asked for.
+    mode: ThemeMode,
+    /// The theme whose palettes the controller last coloured its chrome
+    /// with. A new
+    /// controller starts with the platform's own colours, which stand for
+    /// the default theme.
+    theme: Theme,
     /// The number of the library this session last took its code from.
     #[cfg(feature = "hot-reload")]
     hot_library: u64,
@@ -109,7 +115,8 @@ impl<P: Platform> Session<P> {
             snackbar: None,
             dialog: None,
             back_enabled: false,
-            appearance: Appearance::System,
+            mode: ThemeMode::System,
+            theme: Theme::DEFAULT,
             #[cfg(feature = "hot-reload")]
             hot_library: 0,
             navigation_synced: false,
@@ -328,6 +335,9 @@ impl<P: Platform> Session<P> {
     /// Registers the native controller. Until then only the main host renders.
     pub(crate) fn set_controller(&mut self, controller: P::Controller) {
         self.controller = Some(controller);
+        // The new controller shows the platform's colours until it is told
+        // otherwise.
+        self.theme = Theme::DEFAULT;
     }
 
     /// One host, for platform code that needs its native state.
@@ -377,6 +387,7 @@ impl<P: Platform> Session<P> {
     pub(crate) fn render_all(&mut self, cx: &mut P::Cx<'_>) -> Result<(), P::Error> {
         self.announce_environment();
         let has_navigation = self.app.navigation().is_some();
+        let theme = self.app.theme();
         for host in self.hosts.values_mut() {
             let element = match host.kind() {
                 // A navigation app shows its root as the first screen.
@@ -388,6 +399,7 @@ impl<P: Platform> Session<P> {
             if let Some(element) = element {
                 host.runtime_mut()
                     .set_color_scheme(self.environment.color_scheme);
+                host.runtime_mut().set_theme(theme);
                 host.runtime_mut().set_text_scale(self.text_scale);
                 host.render(cx, &element)?;
             }
@@ -449,12 +461,19 @@ impl<P: Platform> Session<P> {
         // A session starts out following the device, which is also what a
         // new activity or scene does. Asking again for what the platform
         // already shows changes nothing there.
-        let appearance = self.app.appearance();
-        if appearance != self.appearance {
+        let theme = self.app.theme();
+        if theme.mode != self.mode {
             if let Some(controller) = self.controller.as_ref() {
-                controller.set_appearance(cx, appearance)?;
+                controller.set_appearance(cx, theme.mode)?;
             }
-            self.appearance = appearance;
+            self.mode = theme.mode;
+        }
+        // Only the palettes colour the chrome; the mode went above.
+        if !theme.same_colors(&self.theme)
+            && let Some(controller) = self.controller.as_ref()
+        {
+            controller.set_theme(cx, &theme)?;
+            self.theme = theme;
         }
         Ok(())
     }
@@ -1120,10 +1139,16 @@ mod tests {
             self.0.borrow_mut().push(format!("back {enabled}"));
             Ok(())
         }
-        fn set_appearance(&self, _cx: &mut (), appearance: Appearance) -> Result<(), Infallible> {
+        fn set_appearance(&self, _cx: &mut (), appearance: ThemeMode) -> Result<(), Infallible> {
             self.0
                 .borrow_mut()
                 .push(format!("appearance {appearance:?}"));
+            Ok(())
+        }
+        fn set_theme(&self, _cx: &mut (), theme: &Theme) -> Result<(), Infallible> {
+            self.0
+                .borrow_mut()
+                .push(format!("theme {:08X}", theme.light.primary));
             Ok(())
         }
         fn show_dialog(&self, _cx: &mut (), dialog: &Dialog) -> Result<(), Infallible> {
@@ -1184,8 +1209,10 @@ mod tests {
         snackbar_id: u64,
         /// Starts the work of `Msg::Load` when the application starts.
         load_at_start: bool,
-        /// The appearance the application asks for.
-        appearance: Appearance,
+        /// The theme mode the application asks for.
+        mode: ThemeMode,
+        /// The theme the application returns.
+        theme: Theme,
         /// Asks to hear about the device's language and appearance.
         follows_environment: bool,
         /// Every environment the application was told about, in order.
@@ -1403,8 +1430,9 @@ mod tests {
             (!state.on_back && state.stack.len() > 1).then_some(Msg::Back)
         }
 
-        fn appearance(&self) -> Appearance {
-            self.state().appearance
+        fn theme(&self) -> Theme {
+            let state = self.state();
+            state.theme.mode(state.mode)
         }
     }
 
@@ -2253,7 +2281,7 @@ mod tests {
     }
 
     #[test]
-    fn the_application_chooses_its_appearance() {
+    fn the_application_chooses_its_theme_mode() {
         let (mut session, app, log) = session(State {
             stack: vec!["home"],
             ..State::default()
@@ -2269,7 +2297,7 @@ mod tests {
         session.render_all(&mut ()).unwrap();
         assert!(asked(&log).is_empty());
 
-        app.state().appearance = Appearance::Dark;
+        app.state().mode = ThemeMode::Dark;
         session.render_all(&mut ()).unwrap();
         assert_eq!(asked(&log), ["appearance Dark"]);
 
@@ -2277,9 +2305,84 @@ mod tests {
         session.render_all(&mut ()).unwrap();
         assert!(asked(&log).is_empty());
 
-        app.state().appearance = Appearance::System;
+        app.state().mode = ThemeMode::System;
         session.render_all(&mut ()).unwrap();
         assert_eq!(asked(&log), ["appearance System"]);
+    }
+
+    #[test]
+    fn the_application_colours_the_chrome_with_its_theme() {
+        let (mut session, app, log) = session(State {
+            stack: vec!["home"],
+            ..State::default()
+        });
+        let told = |log: &Log| {
+            take(log)
+                .into_iter()
+                .filter(|entry| entry.starts_with("theme"))
+                .collect::<Vec<_>>()
+        };
+
+        // The default theme is what the platform shows by itself.
+        session.render_all(&mut ()).unwrap();
+        assert!(told(&log).is_empty());
+
+        let brand = Theme::new(
+            crate::theme::Palette {
+                primary: 0xFF63_66F1,
+                on_surface: 0xFF1C_1B1F,
+                ..crate::theme::Palette::LIGHT
+            },
+            crate::theme::Palette {
+                primary: 0xFF4F_52DD,
+                on_surface: 0xFFE6_E0E9,
+                ..crate::theme::Palette::DARK
+            },
+        );
+        app.state().theme = brand;
+        session.render_all(&mut ()).unwrap();
+        assert_eq!(told(&log), ["theme FF6366F1"]);
+
+        // Told once, not on every render.
+        session.render_all(&mut ()).unwrap();
+        assert!(told(&log).is_empty());
+
+        // A new mode is a new appearance, not new colours.
+        app.state().mode = ThemeMode::Dark;
+        session.render_all(&mut ()).unwrap();
+        let log_now = take(&log);
+        assert!(
+            log_now.contains(&"appearance Dark".to_owned()),
+            "{log_now:?}"
+        );
+        assert!(!log_now.iter().any(|entry| entry.starts_with("theme")));
+        app.state().mode = ThemeMode::System;
+        session.render_all(&mut ()).unwrap();
+        take(&log);
+
+        // A new controller, such as a recreated Android activity, starts
+        // with the platform's colours and is told again.
+        session.set_controller(FakeController(log.clone()));
+        session.render_all(&mut ()).unwrap();
+        assert_eq!(told(&log), ["theme FF6366F1"]);
+
+        // The screens follow the theme as well: their text has the default
+        // colour, which is the theme's `on_surface`.
+        attach_pending(&mut session);
+        let text_colors: Vec<u32> = session
+            .hosts
+            .values()
+            .flat_map(|host| tree::preorder(host.runtime().tree()))
+            .filter_map(|node| match &node.kind {
+                NodeKind::Leaf(LeafWidget::Text(text)) => Some(text.color.argb()),
+                _ => None,
+            })
+            .collect();
+        assert!(!text_colors.is_empty());
+        assert!(
+            text_colors.iter().all(|&color| color == 0xFF1C_1B1F),
+            "{text_colors:X?}"
+        );
     }
 
     #[test]

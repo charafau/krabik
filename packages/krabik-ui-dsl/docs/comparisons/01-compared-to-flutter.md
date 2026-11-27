@@ -379,7 +379,7 @@ If you use BLoC, the mapping is direct:
 |---|---|
 | `StatefulWidget` for a bit of local state (is this panel expanded?) | A field in your app struct, or in a child component's struct that the parent owns |
 | `InheritedWidget`, `Provider`, `context.watch` | Pass the value as a function argument. `view` is plain Rust; helper functions take what they need |
-| `Theme.of(context)`, `MediaQuery.of(context)` | No context. Colours carry both appearances (`Color::adaptive`); see [section 9](#9-lists-navigation-chrome-animation-theming-accessibility) |
+| `Theme.of(context)`, `MediaQuery.of(context)` | No context. `App::theme` gives the colours and the named colours (`Color::PRIMARY`) refer to them; every colour carries both appearances; see [section 9](#9-lists-navigation-chrome-animation-theming-accessibility) |
 | `initState` / `dispose` | None for a widget: nothing is mounted. The app has `App::init` for the work it starts with; start other work from `update` and keep timers in `subscriptions()` |
 | `TextEditingController`, `ScrollController`, `FocusNode` | None. The text is a `String` in your state; scroll position belongs to the native view |
 | `ValueNotifier`, streams feeding a builder | A message that updates state |
@@ -721,15 +721,26 @@ value you can drive frame by frame from your code.
 
 ### Theming
 
-No `Theme`, no `ThemeData`, no `MediaQuery`. A colour is a pair:
+`MaterialApp(theme: …, darkTheme: …, themeMode: …)` becomes one `App` method, `theme`, that
+returns a `Theme` with the same three fields: a `light` and a `dark` `Palette` and a `mode`
+(`ThemeMode::System`, `Light` or `Dark`). A `Palette` is a `ColorScheme` only: one colour per
+Material 3 role.
 
 ```rust,ignore
-const COLOR_MUTED: Color = Color::adaptive(0xFF66_6666, 0xFFA0_A4A8);
+const LIGHT: Palette = Palette { primary: 0xFF63_66F1, ..Palette::LIGHT };
+const DARK: Palette = Palette { primary: 0xFF4F_52DD, ..Palette::DARK };
+
+fn theme(&self) -> Theme {
+    Theme::new(LIGHT, DARK).mode(ThemeMode::System)
+}
 ```
 
-and the engine picks the light or dark value while building the tree, before the diff. Switching
-to dark mode is therefore an ordinary render in which only nodes whose resolved colour changed get
-an `Update`. Shared styling is done with ordinary Rust: constants and helper functions.
+There is no `Theme.of(context)`. The named colours (`Color::PRIMARY`, `Color::ON_SURFACE`, …)
+stand for a role, and the engine looks them up in the palette on screen while building the tree, before
+the diff. Switching to dark mode, or to another theme, is therefore an ordinary render in which
+only nodes whose resolved colour changed get an `Update`. There is no `Theme` widget for a
+subtree, no `TextTheme` and no component themes; shared styling beyond colour is done with
+ordinary Rust: constants and helper functions.
 
 ### Accessibility
 

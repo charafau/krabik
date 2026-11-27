@@ -74,7 +74,7 @@ impl App for Counter {} // every App hook has a default
 | `sheet(&self) -> Option<BottomSheet<Msg>>` | a bottom sheet, shown while `Some` |
 | `back(&self) -> Option<Msg>` | handle the system back |
 | `subscriptions(&self) -> Vec<Subscription<Msg>>` | timers and plugin streams |
-| `appearance(&self) -> Appearance` | `System` / `Light` / `Dark` |
+| `theme(&self) -> Theme` | `Theme::new(light, dark).mode(ThemeMode::System / Light / Dark)`: the app's palettes and which one shows; the named colours and the native chrome follow it |
 | `environment_changed(&self, &Environment) -> Option<Msg>` | locale or colour scheme changed |
 
 ## The app crate
@@ -147,10 +147,16 @@ Gestures are on `Container`: `on_long_press`, `on_double_tap`,
 Value callbacks take a function: `on_change(Msg::Name)`,
 `on_toggle(move |on| Msg::Set(id, on))`.
 
-**Colours**: `Color::adaptive(light_argb, dark_argb)` for anything that should
-follow dark mode, `Color::fixed(argb)` otherwise; semantic constants
+**Colours**: the app's theme is a light and a dark `Palette` (one ARGB
+value per Material 3 role: `primary`, `on_primary`, `surface`,
+`surface_container`, …) and a `ThemeMode`, returned from `App::theme`; a
+created app has the palettes in `rust/src/theme.rs`. The named
+colours stand for theme roles and are looked up in it: `Color::PRIMARY`,
+`Color::ON_PRIMARY`, `Color::SURFACE_CONTAINER`, … and the older
 `Color::TEXT`, `SECONDARY_TEXT`, `BACKGROUND`, `SURFACE`, `OUTLINE`, `ACCENT`.
-Define app colours as `const` values.
+Prefer them in views. `Color::adaptive(light_argb, dark_argb)` is a value of
+its own that follows dark mode but not the theme, `Color::fixed(argb)`
+neither. Define app colours as `const` values.
 
 ## The `view!` macro
 

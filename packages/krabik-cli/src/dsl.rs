@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::naming::ProjectName;
-use crate::run_command;
+use crate::{run_command, theme};
 
 /// The krabik-ui-dsl directory of the checkout this CLI was built from.
 const DEFAULT_DSL_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../krabik-ui-dsl");
@@ -155,6 +155,15 @@ fn agents_md(name: &ProjectName, package_prefix: &str, dsl: &str, guide: Option<
 native Android and iOS widgets.
 
 - `rust/`: the app crate, where all app code goes (`rust/src/lib.rs`).
+- The colors are the `LIGHT` and `DARK` palettes in `rust/src/theme.rs`.
+  `App::theme` in `lib.rs` puts them in a `Theme` with a `ThemeMode`
+  (`System`, `Light`, `Dark`); the framework's default colors and the native
+  chrome follow it.
+  Use its roles by name (`Color::PRIMARY`) rather than fixed values. The
+  same palette is in `android/app/src/main/res/values/colors.xml` with the
+  themes in `values/` and `values-night/` (Android, for what shows before
+  Rust and for dialogs) and `ios/Sources/Assets.xcassets` (the iOS accent
+  color): change them together.
 - `android/`, `ios/`: thin platform shells. Leave them alone unless a task is
   about the platform project itself.
 - The framework is the local checkout at `{dsl}`; its documentation is in
@@ -231,6 +240,7 @@ fn create_rust(name: &ProjectName, package_prefix: &str, root: &Path, dsl: &str)
         &cargo_toml(name.package_name(), dsl),
     )?;
     write(&rust_dir.join("src/lib.rs"), &lib_rs(name, package_prefix))?;
+    write(&rust_dir.join("src/theme.rs"), &theme::theme_rs())?;
     write(&rust_dir.join(".gitignore"), "/target\n")?;
 
     Ok(())
@@ -278,12 +288,14 @@ fn lib_rs(name: &ProjectName, package_prefix: &str) -> String {
         r#"//! The app. `krabik run` builds and starts it, `krabik watch` puts every
 //! change into the running app.
 
+mod theme;
+
 use jni::EnvUnowned;
 use jni::objects::JObject;
 use krabik_ui_dsl::app::{{App, Component, set_app_factory}};
 use krabik_ui_dsl::command::Command;
 use krabik_ui_dsl::scaffold::{{AppBar, Scaffold}};
-use krabik_ui_dsl::ui::{{Button, Column, Text, Widget}};
+use krabik_ui_dsl::ui::{{Button, Color, Column, Text, Theme, ThemeMode, Widget}};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -332,18 +344,35 @@ impl Component for Counter {{
         Scaffold::new()
             .app_bar(AppBar::new("{title}"))
             .body(
+                // Every color here comes from the theme `App::theme` returns:
+                // the page, the text and the buttons. `Color::PRIMARY` names a
+                // role of the theme; the framework takes it from the light or
+                // the dark palette, whichever is on screen.
                 Column::new()
                     .padding(24)
                     .spacing(12)
-                    .child(Text::new(format!("Count: {{}}", self.count)).size(24).bold())
-                    .child(Button::new("+1").on_click(Msg::Increment))
-                    .child(Button::new("Reset").on_click(Msg::Reset)),
+                    .child(
+                        Text::new(format!("Count: {{}}", self.count))
+                            .size(24)
+                            .bold()
+                            .color(Color::PRIMARY),
+                    )
+                    .child(Button::filled("+1").on_click(Msg::Increment))
+                    .child(Button::outlined("Reset").on_click(Msg::Reset)),
             )
             .into()
     }}
 }}
 
-impl App for Counter {{}}
+impl App for Counter {{
+    /// The app's light and dark palettes, from `theme.rs`, and which one to
+    /// show: `ThemeMode::System` follows the device, `ThemeMode::Light` and
+    /// `ThemeMode::Dark` always show one. Keep the mode in the state to let
+    /// the user choose it.
+    fn theme(&self) -> Theme {{
+        Theme::new(theme::LIGHT, theme::DARK).mode(ThemeMode::System)
+    }}
+}}
 
 // Lets `krabik watch` hand a rebuilt library to the running app. The state
 // is kept as long as the layout of `Counter` and `Msg` stays the same.
@@ -413,6 +442,15 @@ fn create_android(name: &ProjectName, package_prefix: &str, root: &Path, dsl: &s
     write(
         &android_dir.join("app/src/main/res/values/strings.xml"),
         &strings_xml(name.dir_name()),
+    )?;
+    // The theme replaces the template's: light in values/, dark in
+    // values-night/, both from the palette in `theme.rs`.
+    let res = android_dir.join("app/src/main/res");
+    write(&res.join("values/colors.xml"), &theme::colors_xml())?;
+    write(&res.join("values/themes.xml"), &theme::themes_xml(false))?;
+    write(
+        &res.join("values-night/themes.xml"),
+        &theme::themes_xml(true),
     )?;
     write(
         &sources.join("MainActivity.kt"),
@@ -586,6 +624,13 @@ fn create_ios(name: &ProjectName, package_prefix: &str, root: &Path, dsl: &str) 
         &app_swift(&app, &install),
     )?;
     write(&ios_dir.join(".gitignore"), IOS_GITIGNORE)?;
+    // The accent color tints the native controls; project.yml names it.
+    let assets = ios_dir.join("Sources/Assets.xcassets");
+    write(&assets.join("Contents.json"), theme::ASSETS_CONTENTS_JSON)?;
+    write(
+        &assets.join("AccentColor.colorset/Contents.json"),
+        &theme::accent_colorset_json(),
+    )?;
 
     let mut cmd = Command::new("xcodegen");
     cmd.arg("generate").current_dir(&ios_dir);
@@ -659,6 +704,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: {bundle_id}
         PRODUCT_NAME: {app}
+        # The app's primary color, light and dark, from Sources/Assets.xcassets.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # The catalog has no app icon yet; add an AppIcon set and name it here.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
         RUST_LIB: {lib_name}
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging.h
         LIBRARY_SEARCH_PATHS:

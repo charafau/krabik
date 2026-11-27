@@ -8,6 +8,55 @@ import UIKit
 /// Rust is the source of truth. After an application state change it calls
 /// the `krabik…` methods below. Nothing here changes what is shown on its own;
 /// user input is reported to Rust, which decides.
+/// The application's theme, as Rust's `App::theme` returns it, for the native
+/// chrome. Rust sends a light and a dark ARGB value per role, in the order of
+/// `CHROME_ROLES` in `rust/src/theme.rs`; the indexes below must match it.
+/// Each colour is dynamic, so a switch between light and dark needs nothing
+/// from Rust. Until Rust sends a theme the system colours stay.
+enum KrabikTheme {
+    static let primary = 0
+    static let onPrimary = 1
+    static let primaryContainer = 2
+    static let onPrimaryContainer = 3
+    static let secondaryContainer = 4
+    static let surface = 5
+    static let onSurface = 6
+    static let onSurfaceVariant = 7
+    static let background = 8
+    static let outline = 9
+    static let surfaceContainer = 10
+    static let surfaceContainerHighest = 11
+    static let roles = 12
+
+    /// One dynamic colour per role, or nil while the system colours apply.
+    private(set) static var colors: [UIColor]?
+
+    /// Stores the colours Rust sent; an array of the wrong size is ignored.
+    static func set(_ values: [Int32]) {
+        guard values.count == roles * 2 else { return }
+        colors = (0..<roles).map { role in
+            let light = argb(values[role * 2])
+            let dark = argb(values[role * 2 + 1])
+            return UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light }
+        }
+    }
+
+    /// The colour of `role`, or nil before Rust sent a theme.
+    static func color(_ role: Int) -> UIColor? {
+        colors?[role]
+    }
+
+    private static func argb(_ value: Int32) -> UIColor {
+        let bits = UInt32(bitPattern: value)
+        return UIColor(
+            red: CGFloat((bits >> 16) & 0xFF) / 255,
+            green: CGFloat((bits >> 8) & 0xFF) / 255,
+            blue: CGFloat(bits & 0xFF) / 255,
+            alpha: CGFloat((bits >> 24) & 0xFF) / 255
+        )
+    }
+}
+
 final class KrabikHostController: UIViewController {
     private var session: UInt64 = 0
     private var mainHost: RustHostView!
@@ -72,8 +121,9 @@ final class KrabikHostController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        // An appearance chosen before the view had a window.
+        // An appearance and a theme chosen before the view had a window.
         applyAppearance()
+        applyTheme()
     }
 
     override func viewDidLoad() {
@@ -634,7 +684,7 @@ final class KrabikHostController: UIViewController {
             self.sheetContentHeight =
                 CGFloat(krabik_ios_content_height(self.session, UInt64(host)))
 
-            let controller = self.hostController(hostView, background: .systemBackground)
+            let controller = self.hostController(hostView)
             controller.modalPresentationStyle = .pageSheet
             if let presentation = controller.sheetPresentationController {
                 presentation.detents = [
@@ -675,10 +725,14 @@ final class KrabikHostController: UIViewController {
     /// so content never sits under the status bar, home indicator or tab bar.
     private func hostController(
         _ host: RustHostView,
-        background: UIColor = .systemBackground
+        background: UIColor? = nil
     ) -> UIViewController {
         let controller = UIViewController()
-        controller.view.backgroundColor = background
+        controller.view.backgroundColor =
+            background ?? KrabikTheme.color(KrabikTheme.background) ?? .systemBackground
+        // The controller's view paints the page, safe areas included, so it
+        // can follow the theme; the host on it stays see-through.
+        host.backgroundColor = .clear
         host.translatesAutoresizingMaskIntoConstraints = false
         controller.view.addSubview(host)
         let guide = controller.view.safeAreaLayoutGuide
@@ -718,6 +772,68 @@ final class KrabikHostController: UIViewController {
         // the traits, which reports the new colour scheme back to Rust, so
         // it has to wait until the render is over.
         DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
+    }
+
+    /// Colours the chrome with the application's theme: `count` ARGB values,
+    /// a light and a dark one per role, in the order `KrabikTheme` lists.
+    /// Everything already on screen is recoloured; what is created later
+    /// reads `KrabikTheme`.
+    @objc func krabikSetTheme(_ colors: UnsafePointer<Int32>, count: Int) {
+        KrabikTheme.set(Array(UnsafeBufferPointer(start: colors, count: count)))
+        applyTheme()
+    }
+
+    private func applyTheme() {
+        guard let primary = KrabikTheme.color(KrabikTheme.primary),
+              let surface = KrabikTheme.color(KrabikTheme.surface),
+              let onSurface = KrabikTheme.color(KrabikTheme.onSurface),
+              let background = KrabikTheme.color(KrabikTheme.background),
+              let surfaceContainer = KrabikTheme.color(KrabikTheme.surfaceContainer),
+              let primaryContainer = KrabikTheme.color(KrabikTheme.primaryContainer),
+              let onPrimaryContainer = KrabikTheme.color(KrabikTheme.onPrimaryContainer)
+        else { return }
+
+        // The tint reaches bar buttons, the tab bar's selection and system
+        // controls; the window carries it to alerts and sheets too.
+        view.tintColor = primary
+        view.window?.tintColor = primary
+
+        let bar = UINavigationBarAppearance()
+        bar.configureWithOpaqueBackground()
+        bar.backgroundColor = surface
+        bar.titleTextAttributes = [.foregroundColor: onSurface]
+        bar.largeTitleTextAttributes = [.foregroundColor: onSurface]
+        navigation.navigationBar.standardAppearance = bar
+        navigation.navigationBar.scrollEdgeAppearance = bar
+        navigation.navigationBar.compactAppearance = bar
+
+        let tabs = UITabBarAppearance()
+        tabs.configureWithOpaqueBackground()
+        tabs.backgroundColor = surfaceContainer
+        tabBar.standardAppearance = tabs
+        tabBar.scrollEdgeAppearance = tabs
+
+        fab.configuration?.baseBackgroundColor = primaryContainer
+        fab.configuration?.baseForegroundColor = onPrimaryContainer
+
+        for controller in navigation.viewControllers {
+            controller.view.backgroundColor = background
+        }
+        sheet?.view.backgroundColor = background
+
+        // Switches Rust creates later take the accent through the proxy;
+        // the ones on screen are recoloured here.
+        UISwitch.appearance().onTintColor = primary
+        recolorSwitches(in: view, with: primary)
+    }
+
+    private func recolorSwitches(in view: UIView, with color: UIColor) {
+        if let control = view as? UISwitch {
+            control.onTintColor = color
+        }
+        for child in view.subviews {
+            recolorSwitches(in: child, with: color)
+        }
     }
 
     /// The window carries the override, so alerts and sheets presented over

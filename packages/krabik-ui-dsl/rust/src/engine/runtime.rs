@@ -10,7 +10,8 @@ use crate::geometry::{Rect, Size};
 use crate::layout::{self, LayoutResult};
 use crate::measure::Measure;
 use crate::render::{self, Op, Renderer};
-use crate::style::ColorScheme;
+use crate::style::{ColorContext, ColorScheme};
+use crate::theme::Theme;
 use crate::tree::{self, BuildInfo, ListExtent, ListMeasurements, NodeId, ROOT_ID, UiNode};
 use crate::ui::{ListProps, RawWidget};
 
@@ -72,6 +73,8 @@ pub struct Runtime {
     revision: u64,
     /// The appearance colours are resolved for.
     scheme: ColorScheme,
+    /// The colours the theme roles are resolved to.
+    theme: Theme,
     /// What every text size is multiplied by; see [`Runtime::set_text_scale`].
     text_scale: f32,
     /// The height each list had in the last layout, which is what its window
@@ -102,6 +105,7 @@ impl Runtime {
             viewport: Size::ZERO,
             revision: 0,
             scheme: ColorScheme::Light,
+            theme: Theme::DEFAULT,
             text_scale: 1.0,
             list_heights: HashMap::new(),
             reapply: None,
@@ -113,6 +117,13 @@ impl Runtime {
     /// carries the colours that changed.
     pub fn set_color_scheme(&mut self, scheme: ColorScheme) {
         self.scheme = scheme;
+    }
+
+    /// Chooses the theme the named colours, such as
+    /// [`Color::PRIMARY`](crate::style::Color::PRIMARY), are resolved
+    /// against. The next update carries the colours that changed.
+    pub fn set_theme(&mut self, theme: Theme) {
+        self.theme = theme;
     }
 
     /// Sets the factor every text size, line height and letter spacing is
@@ -280,7 +291,7 @@ impl Runtime {
             self.focused,
             &self.list_heights,
         );
-        tree::resolve_colors(&mut tree, self.scheme);
+        tree::resolve_colors(&mut tree, &ColorContext::new(self.scheme, &self.theme));
         tree::scale_text(&mut tree, self.text_scale);
         (tree, info)
     }
@@ -500,7 +511,7 @@ impl Runtime {
     #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
     pub(crate) fn build_subtree(&self, element: &RawWidget, root: NodeId) -> UiNode {
         let mut tree = tree::build_at(element, root).0;
-        tree::resolve_colors(&mut tree, self.scheme);
+        tree::resolve_colors(&mut tree, &ColorContext::new(self.scheme, &self.theme));
         tree::scale_text(&mut tree, self.text_scale);
         tree
     }
@@ -1492,5 +1503,50 @@ mod tests {
             runtime.tree().children[0].style.background,
             Some(Color::fixed(0xFF00_0000))
         );
+    }
+
+    #[test]
+    fn a_new_theme_updates_only_the_nodes_that_use_its_roles() {
+        use crate::style::Color;
+        use crate::theme::{Palette, Theme};
+        fn page() -> Widget {
+            Column::new()
+                .background(Color::BACKGROUND)
+                .child(Text::new("Themed").color(Color::PRIMARY))
+                .child(Text::new("Fixed").color(0xFF11_2233))
+                .into()
+        }
+        let text_color = |runtime: &Runtime, index: usize| match &runtime.tree().children[0]
+            .children[index]
+            .kind
+        {
+            NodeKind::Leaf(LeafWidget::Text(props)) => props.color.argb(),
+            other => panic!("expected text, got {other:?}"),
+        };
+        let mut runtime = Runtime::new(Box::new(ApproximateMeasure));
+        runtime.update(&page().into_raw(), viewport());
+        assert_eq!(text_color(&runtime, 0), Palette::LIGHT.primary);
+
+        runtime.set_theme(Theme::new(
+            Palette {
+                primary: 0xFF63_66F1,
+                ..Palette::LIGHT
+            },
+            Palette {
+                primary: 0xFF4F_52DD,
+                ..Palette::DARK
+            },
+        ));
+        let update = runtime.update(&page().into_raw(), viewport());
+
+        // Only the text in the primary colour changes: the background's
+        // role kept its value and the fixed colour ignores the theme.
+        assert_eq!(update.ops.len(), 1, "{:?}", update.ops);
+        assert_eq!(text_color(&runtime, 0), 0xFF63_66F1);
+        assert_eq!(text_color(&runtime, 1), 0xFF11_2233);
+
+        runtime.set_color_scheme(ColorScheme::Dark);
+        runtime.update(&page().into_raw(), viewport());
+        assert_eq!(text_color(&runtime, 0), 0xFF4F_52DD);
     }
 }

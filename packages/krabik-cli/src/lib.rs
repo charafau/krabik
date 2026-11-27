@@ -12,6 +12,7 @@ pub mod naming;
 pub mod plugin;
 pub mod remove;
 pub mod rust;
+pub mod theme;
 pub mod watch;
 
 use anyhow::{Context, Result, anyhow};

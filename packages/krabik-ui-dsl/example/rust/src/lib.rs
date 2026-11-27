@@ -20,7 +20,7 @@ use krabik_ui_dsl::navigation::{Navigation, Route, ScreenTransition};
 use krabik_ui_dsl::presentation::{BottomSheet, Dialog};
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
 use krabik_ui_dsl::ui::{
-    Appearance, ColorScheme, DatePickerValue, DateValue, Icon, TimeValue, Widget,
+    ColorScheme, DatePickerValue, DateValue, Icon, Theme, ThemeMode, TimeValue, Widget,
 };
 
 /// How long the Async page's pretend request takes.
@@ -160,7 +160,7 @@ pub struct ShowcaseApp {
     locale: String,
     color_scheme: ColorScheme,
     /// The appearance chosen on the Environment page.
-    appearance: Appearance,
+    appearance: ThemeMode,
     notifications: bool,
     wifi: bool,
     bluetooth: bool,
@@ -229,7 +229,7 @@ impl ShowcaseApp {
             language: String::new(),
             locale: String::new(),
             color_scheme: ColorScheme::Light,
-            appearance: Appearance::System,
+            appearance: ThemeMode::System,
             notifications: false,
             wifi: true,
             bluetooth: false,
@@ -383,9 +383,9 @@ impl Component for ShowcaseApp {
             }
             Msg::Appearance(index) => {
                 self.appearance = match index {
-                    1 => Appearance::Light,
-                    2 => Appearance::Dark,
-                    _ => Appearance::System,
+                    1 => ThemeMode::Light,
+                    2 => ThemeMode::Dark,
+                    _ => ThemeMode::System,
                 };
             }
             Msg::Environment(environment) => {
@@ -462,8 +462,9 @@ impl Component for ShowcaseApp {
 }
 
 impl App for ShowcaseApp {
-    fn appearance(&self) -> Appearance {
-        self.appearance
+    /// The framework's colours, in the mode chosen on the Environment page.
+    fn theme(&self) -> Theme {
+        Theme::DEFAULT.mode(self.appearance)
     }
 
     fn environment_changed(&self, environment: &Environment) -> Option<Msg> {

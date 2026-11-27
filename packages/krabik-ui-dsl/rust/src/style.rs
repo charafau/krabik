@@ -1,5 +1,7 @@
 //! Layout and decoration values shared by every widget.
 
+use crate::theme::{Theme, ThemeMode, ThemeRole};
+
 /// Whether the device is showing its light or its dark appearance.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ColorScheme {
@@ -10,91 +12,104 @@ pub enum ColorScheme {
     Dark,
 }
 
-/// Which appearance the application shows.
-///
-/// Returned from [`App::appearance`](crate::app::App::appearance). It
-/// decides the colours Rust paints and the native chrome around them: app
-/// bars, tab bars, alerts, sheets and the system bars.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Appearance {
-    /// Whatever the device shows.
-    #[default]
-    System,
-    /// Light, whatever the device shows.
-    Light,
-    /// Dark, whatever the device shows.
-    Dark,
-}
-
-impl Appearance {
-    /// The number the native controllers know the appearance by: 0 follows
-    /// the device, 1 is light, 2 is dark.
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
-    pub(crate) fn code(self) -> i32 {
-        match self {
-            Self::System => 0,
-            Self::Light => 1,
-            Self::Dark => 2,
-        }
-    }
-}
+/// The older name of [`ThemeMode`], from before the mode was part of the
+/// [`Theme`].
+#[deprecated(note = "use `ThemeMode`, set with `Theme::mode` and returned from `App::theme`")]
+pub type Appearance = ThemeMode;
 
 /// A colour, with a value for the light appearance and one for the dark.
 ///
 /// A plain ARGB number such as `0xFF21_96F3` converts into a colour that is
 /// the same in both appearances, so `.background(0xFF21_96F3)` keeps working.
-/// Use [`Color::adaptive`] or one of the named colours to follow the device:
+/// Use [`Color::adaptive`] to follow the device, or one of the named colours
+/// to follow the application's [`Theme`](crate::theme::Theme) as well:
 ///
 /// ```
 /// use krabik_ui_dsl::ui::Color;
 ///
 /// const CARD: Color = Color::adaptive(0xFFF4_F4F4, 0xFF1E_1E1E);
 /// let title = Color::TEXT;
-/// # let _ = (CARD, title);
+/// let accent = Color::PRIMARY;
+/// # let _ = (CARD, title, accent);
 /// ```
 ///
-/// The engine picks the value for the current appearance when it builds the
-/// tree, so switching between light and dark is an ordinary update.
+/// The engine picks the value for the current appearance and theme when it
+/// builds the tree, so switching between light and dark, or to another
+/// theme, is an ordinary update.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Color {
     /// The ARGB value in the light appearance.
     pub light: u32,
     /// The ARGB value in the dark appearance.
     pub dark: u32,
+    /// The theme role the colour stands for, if any. `light` and `dark`
+    /// then hold the default theme's values, which a colour shows when it
+    /// is resolved without a theme.
+    role: Option<ThemeRole>,
 }
 
 impl Color {
-    /// The default colour of text.
-    pub const TEXT: Self = Self::adaptive(0xFF00_0000, 0xFFE6_E1E5);
+    /// The default colour of text: [`Color::ON_SURFACE`].
+    pub const TEXT: Self = Self::ON_SURFACE;
     /// Text that should stand back: captions, hints, secondary labels.
-    pub const SECONDARY_TEXT: Self = Self::adaptive(0xFF66_6666, 0xFFA8_A8A8);
-    /// The page background.
-    pub const BACKGROUND: Self = Self::adaptive(0xFFFF_FFFF, 0xFF12_1212);
-    /// A card or field that sits on the page background.
-    pub const SURFACE: Self = Self::adaptive(0xFFF4_F4F4, 0xFF1E_1E1E);
-    /// Borders and dividers.
-    pub const OUTLINE: Self = Self::adaptive(0xFFD0_D0D0, 0xFF3A_3A3A);
-    /// The default accent of sliders, progress indicators and spinners.
-    pub const ACCENT: Self = Self::adaptive(0xFF21_96F3, 0xFF64_B5F6);
+    /// [`Color::ON_SURFACE_VARIANT`].
+    pub const SECONDARY_TEXT: Self = Self::ON_SURFACE_VARIANT;
+    /// A card or field that sits on the page background:
+    /// [`Color::SURFACE_CONTAINER`].
+    pub const SURFACE: Self = Self::SURFACE_CONTAINER;
+    /// Borders and dividers: [`Color::OUTLINE_VARIANT`].
+    pub const OUTLINE: Self = Self::OUTLINE_VARIANT;
+    /// The default accent of sliders, progress indicators and spinners:
+    /// [`Color::PRIMARY`].
+    pub const ACCENT: Self = Self::PRIMARY;
 
     /// The same ARGB value in both appearances.
     pub const fn fixed(argb: u32) -> Self {
-        Self {
-            light: argb,
-            dark: argb,
-        }
+        Self::adaptive(argb, argb)
     }
 
     /// One ARGB value for the light appearance and one for the dark.
     pub const fn adaptive(light: u32, dark: u32) -> Self {
-        Self { light, dark }
+        Self {
+            light,
+            dark,
+            role: None,
+        }
+    }
+
+    /// A colour that stands for `role`, showing `light` and `dark` until it
+    /// is looked up in a theme.
+    pub(crate) const fn of_role(role: ThemeRole, light: u32, dark: u32) -> Self {
+        Self {
+            light,
+            dark,
+            role: Some(role),
+        }
+    }
+
+    /// The theme role the colour stands for, or `None` for a colour with
+    /// its own values.
+    pub const fn role(self) -> Option<ThemeRole> {
+        self.role
     }
 
     /// The colour with the value for `scheme` in both appearances.
+    ///
+    /// A colour that stands for a role shows the default theme's value; the
+    /// engine resolves it against the application's theme instead.
     pub const fn resolve(self, scheme: ColorScheme) -> Self {
         match scheme {
             ColorScheme::Light => Self::fixed(self.light),
             ColorScheme::Dark => Self::fixed(self.dark),
+        }
+    }
+
+    /// The colour with the value for the context's appearance and theme in
+    /// both appearances.
+    pub(crate) const fn resolve_in(self, cx: &ColorContext<'_>) -> Self {
+        match self.role {
+            Some(role) => Self::fixed(cx.theme.palette(cx.scheme).get(role)),
+            None => self.resolve(cx.scheme),
         }
     }
 
@@ -104,6 +119,23 @@ impl Color {
     /// already the one for the current appearance.
     pub const fn argb(self) -> u32 {
         self.light
+    }
+}
+
+/// What a colour is resolved against: the appearance on screen and the
+/// application's theme, whose palette for that appearance the roles take.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ColorContext<'a> {
+    /// Whether the light or the dark value is shown.
+    pub scheme: ColorScheme,
+    /// The colours the roles stand for.
+    pub theme: &'a Theme,
+}
+
+impl<'a> ColorContext<'a> {
+    /// The context for `scheme` and `theme`.
+    pub(crate) const fn new(scheme: ColorScheme, theme: &'a Theme) -> Self {
+        Self { scheme, theme }
     }
 }
 
@@ -857,17 +889,18 @@ impl Style {
 }
 
 impl Style {
-    /// Picks the value for `scheme` in every colour of the style.
-    pub(crate) fn resolve_colors(&mut self, scheme: ColorScheme) {
+    /// Picks the value for the appearance and theme in every colour of the
+    /// style.
+    pub(crate) fn resolve_colors(&mut self, cx: &ColorContext<'_>) {
         if let Some(background) = &mut self.background {
-            *background = background.resolve(scheme);
+            *background = background.resolve_in(cx);
         }
         if let Some(gradient) = &mut self.gradient {
-            gradient.start = gradient.start.resolve(scheme);
-            gradient.end = gradient.end.resolve(scheme);
+            gradient.start = gradient.start.resolve_in(cx);
+            gradient.end = gradient.end.resolve_in(cx);
         }
         if let Some(border) = &mut self.border {
-            border.color = border.color.resolve(scheme);
+            border.color = border.color.resolve_in(cx);
         }
     }
 }

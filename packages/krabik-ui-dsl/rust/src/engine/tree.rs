@@ -280,17 +280,19 @@ pub(crate) fn scale_text(node: &mut UiNode, scale: f32) {
     }
 }
 
-/// Picks the value for `scheme` in every colour of the tree.
+/// Picks the value for the appearance and the application's theme in every
+/// colour of the tree.
 ///
 /// The renderers only ever see resolved colours, and a change of appearance
-/// reaches them as ordinary updates of the nodes whose colours differ.
-pub(crate) fn resolve_colors(node: &mut UiNode, scheme: crate::style::ColorScheme) {
-    node.style.resolve_colors(scheme);
+/// or theme reaches them as ordinary updates of the nodes whose colours
+/// differ.
+pub(crate) fn resolve_colors(node: &mut UiNode, cx: &crate::style::ColorContext<'_>) {
+    node.style.resolve_colors(cx);
     if let NodeKind::Leaf(widget) = &mut node.kind {
-        widget.resolve_colors(scheme);
+        widget.resolve_colors(cx);
     }
     for child in &mut node.children {
-        resolve_colors(child, scheme);
+        resolve_colors(child, cx);
     }
 }
 

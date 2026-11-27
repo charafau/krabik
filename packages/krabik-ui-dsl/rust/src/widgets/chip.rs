@@ -7,8 +7,9 @@ use crate::style::{Align, Color, EdgeInsets, Icon, Justify, Length};
 use crate::widget::{RawWidget, Widget, WidgetKind, finish, style_builder};
 use crate::widgets::{Container, Image, Row, Text};
 
-/// The background of a selected chip: the accent, mostly transparent.
-const SELECTED: Color = Color::adaptive(0x3321_96F3, 0x4064_B5F6);
+/// The background of a selected chip. The default theme makes it the
+/// accent, mostly transparent.
+const SELECTED: Color = Color::SECONDARY_CONTAINER;
 
 /// A compact, rounded label: a filter that can be switched on, a tag that
 /// can be removed, a suggestion that can be tapped.

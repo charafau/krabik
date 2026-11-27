@@ -2,10 +2,13 @@ package dev.krabik.ui
 
 import android.app.Dialog
 import android.content.DialogInterface
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -257,6 +260,78 @@ class KrabikHostController(
         }
     }
 
+    /**
+     * Colors the chrome with the application's theme: a light and a dark
+     * value per role, in the order [KrabikTheme] lists. Everything already
+     * on screen is recolored; what is created later reads [KrabikTheme].
+     */
+    fun setTheme(colors: IntArray) {
+        KrabikTheme.set(colors)
+        applyTheme()
+    }
+
+    /** Applies [KrabikTheme] to the chrome this controller owns. */
+    private fun applyTheme() {
+        val color = { role: Int -> KrabikTheme.color(activity, role) }
+        val background = color(KrabikTheme.BACKGROUND) ?: return
+        // Behind everything, the status bar area included when no toolbar
+        // covers it.
+        activity.window.setBackgroundDrawable(ColorDrawable(background))
+        for (screen in screens) {
+            screen.view?.setBackgroundColor(background)
+        }
+        tintToolbar()
+
+        val surfaceContainer = color(KrabikTheme.SURFACE_CONTAINER)!!
+        val onSurface = color(KrabikTheme.ON_SURFACE)!!
+        val onSurfaceVariant = color(KrabikTheme.ON_SURFACE_VARIANT)!!
+        bottomNavigation.setBackgroundColor(surfaceContainer)
+        bottomNavigation.itemActiveIndicatorColor =
+            ColorStateList.valueOf(color(KrabikTheme.SECONDARY_CONTAINER)!!)
+        val items = KrabikTheme.checkedStates(onSurface, onSurfaceVariant)
+        bottomNavigation.itemIconTintList = items
+        bottomNavigation.itemTextColor = items
+
+        val onPrimaryContainer = color(KrabikTheme.ON_PRIMARY_CONTAINER)!!
+        fab.backgroundTintList = ColorStateList.valueOf(color(KrabikTheme.PRIMARY_CONTAINER)!!)
+        fab.setTextColor(onPrimaryContainer)
+        fab.iconTint = ColorStateList.valueOf(onPrimaryContainer)
+
+        recolorSwitches(activity.window.decorView)
+    }
+
+    /** The toolbar in the theme's surface, its text and icons on it. */
+    private fun tintToolbar() {
+        val surface = KrabikTheme.color(activity, KrabikTheme.SURFACE) ?: return
+        val onSurface = KrabikTheme.color(activity, KrabikTheme.ON_SURFACE)!!
+        val onSurfaceVariant = KrabikTheme.color(activity, KrabikTheme.ON_SURFACE_VARIANT)!!
+        toolbar.setBackgroundColor(surface)
+        toolbar.setTitleTextColor(onSurface)
+        toolbar.setSubtitleTextColor(onSurfaceVariant)
+        toolbar.navigationIcon?.mutate()?.setTint(onSurface)
+        toolbar.overflowIcon?.mutate()?.setTint(onSurface)
+        for (index in 0 until toolbar.menu.size()) {
+            val row = toolbar.menu.getItem(index).actionView as? LinearLayout ?: continue
+            for (child in 0 until row.childCount) {
+                when (val view = row.getChildAt(child)) {
+                    is ImageView -> view.setColorFilter(onSurface)
+                    is TextView -> view.setTextColor(onSurface)
+                }
+            }
+        }
+    }
+
+    /** Switches made before the theme arrived take it now. */
+    private fun recolorSwitches(view: View) {
+        if (view is KrabikSwitch) {
+            view.applyTheme()
+        } else if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                recolorSwitches(view.getChildAt(index))
+            }
+        }
+    }
+
     // endregion
 
     // region Toolbar and bottom navigation
@@ -331,6 +406,8 @@ class KrabikHostController(
                 item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             }
         }
+        // The icons and action views were just made; color them.
+        tintToolbar()
         toolbar.visibility = if (hidden) View.GONE else View.VISIBLE
         // The system-bar padding depends on which bars are showing.
         toolbar.rootView.requestApplyInsets()
@@ -354,6 +431,9 @@ class KrabikHostController(
                 toolbar.navigationContentDescription = "Menu"
             }
             else -> toolbar.navigationIcon = null
+        }
+        KrabikTheme.color(activity, KrabikTheme.ON_SURFACE)?.let {
+            toolbar.navigationIcon?.mutate()?.setTint(it)
         }
     }
 

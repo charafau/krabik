@@ -340,8 +340,8 @@ impl WidgetProps for DatePickerProps {
         })
     }
 
-    fn resolve_colors(&mut self, scheme: crate::style::ColorScheme) {
-        self.color = self.color.resolve(scheme);
+    fn resolve_colors(&mut self, cx: &crate::style::ColorContext<'_>) {
+        self.color = self.color.resolve_in(cx);
     }
 }
 

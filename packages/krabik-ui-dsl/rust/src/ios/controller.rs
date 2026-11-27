@@ -7,7 +7,7 @@ use crate::plugin::native::Invoke;
 use crate::presentation::Dialog;
 use crate::runtime::Runtime;
 use crate::scaffold::{Chrome, Snackbar};
-use crate::style::Appearance;
+use crate::theme::{Theme, ThemeMode};
 use crate::tree::NodeId;
 use crate::ui::RawWidget;
 use objc2::MainThreadMarker;
@@ -202,11 +202,21 @@ impl Controller<Ios> for IosController {
     fn set_appearance(
         &self,
         _: &mut MainThreadMarker,
-        appearance: Appearance,
+        appearance: ThemeMode,
     ) -> Result<(), Infallible> {
         let code = appearance.code() as isize;
         // SAFETY: see `controller_push`.
         let _: () = unsafe { objc2::msg_send![&*self.0, krabikSetAppearance: code] };
+        Ok(())
+    }
+
+    fn set_theme(&self, _: &mut MainThreadMarker, theme: &Theme) -> Result<(), Infallible> {
+        let colors = crate::theme::chrome_colors(theme);
+        let pointer = colors.as_ptr();
+        let count = colors.len() as isize;
+        // SAFETY: see `controller_push`. The controller copies the colours
+        // before it returns, while `colors` is still alive.
+        let _: () = unsafe { objc2::msg_send![&*self.0, krabikSetTheme: pointer, count: count] };
         Ok(())
     }
 

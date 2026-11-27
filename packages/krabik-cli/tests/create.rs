@@ -339,3 +339,63 @@ fn a_failed_create_can_be_retried() {
             .stderr(predicate::str::contains("already exists").not());
     }
 }
+
+#[test]
+fn create_writes_a_light_and_dark_theme() {
+    let (_work, project, _dsl) = create_dsl(&["my-app"]);
+    let read = |path: &str| fs::read_to_string(project.join(path)).unwrap();
+
+    // Android: the light theme in values/, the dark one in values-night/,
+    // both pointing at the palette in colors.xml
+    let res = "android/app/src/main/res";
+    let light = read(&format!("{res}/values/themes.xml"));
+    let dark = read(&format!("{res}/values-night/themes.xml"));
+    let colors = read(&format!("{res}/values/colors.xml"));
+    assert!(
+        light.contains("parent=\"Theme.Material3.Light.NoActionBar\""),
+        "{light}"
+    );
+    assert!(light.contains("<item name=\"colorPrimary\">@color/md_theme_light_primary</item>"));
+    assert!(
+        dark.contains("parent=\"Theme.Material3.Dark.NoActionBar\""),
+        "{dark}"
+    );
+    assert!(dark.contains("<item name=\"colorPrimary\">@color/md_theme_dark_primary</item>"));
+    assert!(colors.contains("<color name=\"md_theme_light_primary\">#6366F1</color>"));
+    assert!(colors.contains("<color name=\"md_theme_dark_primary\">#4F52DD</color>"));
+
+    // Rust: the same palette, light and dark, which App::theme returns
+    let theme = read("rust/src/theme.rs");
+    assert!(
+        theme.contains("pub const LIGHT: Palette = Palette {"),
+        "{theme}"
+    );
+    assert!(
+        theme.contains("pub const DARK: Palette = Palette {"),
+        "{theme}"
+    );
+    assert!(theme.contains("    primary: 0xFF63_66F1,"), "{theme}");
+    assert!(theme.contains("    primary: 0xFF4F_52DD,"), "{theme}");
+    let lib = read("rust/src/lib.rs");
+    assert!(lib.contains("mod theme;"), "{lib}");
+    assert!(lib.contains("fn theme(&self) -> Theme {"), "{lib}");
+    assert!(
+        lib.contains("Theme::new(theme::LIGHT, theme::DARK).mode(ThemeMode::System)"),
+        "{lib}"
+    );
+    assert!(lib.contains("Button::filled(\"+1\")"), "{lib}");
+
+    // iOS: the accent color, named in project.yml
+    let accent = read("ios/Sources/Assets.xcassets/AccentColor.colorset/Contents.json");
+    assert!(accent.contains("\"value\" : \"dark\""), "{accent}");
+    assert!(
+        project
+            .join("ios/Sources/Assets.xcassets/Contents.json")
+            .is_file()
+    );
+    let yml = read("ios/project.yml");
+    assert!(
+        yml.contains("ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor"),
+        "{yml}"
+    );
+}

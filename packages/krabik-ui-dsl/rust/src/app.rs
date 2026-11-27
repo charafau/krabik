@@ -45,7 +45,8 @@ use crate::command::{Command, Jobs, Mailbox, Subscription};
 use crate::message::Message;
 use crate::navigation::{Navigation, Route};
 use crate::presentation::{BottomSheet, Dialog};
-use crate::style::{Appearance, ColorScheme};
+use crate::style::ColorScheme;
+use crate::theme::Theme;
 use crate::widget::{RawWidget, Widget};
 
 /// What the device tells the application about itself: the user's language
@@ -139,15 +140,34 @@ pub trait App: Component + Send + 'static {
         None
     }
 
-    /// The appearance the application shows: the device's, or light or
-    /// dark whatever the device shows. This is how a System / Light / Dark
-    /// setting is implemented; the application keeps the choice in its
-    /// state and returns it here.
+    /// The colours of the whole application: a light palette, a dark
+    /// palette, and the mode that picks between them.
     ///
-    /// The native chrome follows too. The colour scheme that results is
-    /// reported through [`App::environment_changed`].
-    fn appearance(&self) -> Appearance {
-        Appearance::System
+    /// It is Flutter's `theme`, `darkTheme` and `themeMode`. Every named
+    /// colour, such as [`Color::PRIMARY`](crate::style::Color::PRIMARY) or
+    /// the default colour of text, is looked up in the palette on screen,
+    /// and the native chrome (app bar, system bars, bottom navigation,
+    /// floating action button, switch) follows it too.
+    ///
+    /// ```ignore
+    /// const LIGHT: Palette = Palette { primary: 0xFF63_66F1, ..Palette::LIGHT };
+    /// const DARK: Palette = Palette { primary: 0xFF4F_52DD, ..Palette::DARK };
+    ///
+    /// fn theme(&self) -> Theme {
+    ///     // `self.mode` is the System / Light / Dark setting the user chose.
+    ///     Theme::new(LIGHT, DARK).mode(self.mode)
+    /// }
+    /// ```
+    ///
+    /// Read after every message, like the view, so the palettes and the
+    /// mode are ordinary state: an application can let the user pick them.
+    /// A change of [`ThemeMode`](crate::theme::ThemeMode) reaches the native
+    /// chrome as well, and the colour scheme that results is reported
+    /// through [`App::environment_changed`]. An application that returns
+    /// [`Theme::DEFAULT`] keeps the platform's own colours in the native
+    /// chrome.
+    fn theme(&self) -> Theme {
+        Theme::DEFAULT
     }
 
     /// What should keep sending messages in the current state, such as a
@@ -191,7 +211,7 @@ pub(crate) trait AnyApp: Send {
     fn environment_changed(&self, environment: &Environment) -> Option<Message>;
     fn view(&self) -> RawWidget;
     fn update(&mut self, message: Message) -> Jobs;
-    fn appearance(&self) -> Appearance;
+    fn theme(&self) -> Theme;
     fn subscriptions(&self) -> Vec<Subscription<()>>;
     fn navigation(&self) -> Option<Vec<Route>>;
     fn screen(&self, key: &str) -> Option<RawWidget>;
@@ -231,8 +251,8 @@ impl<A: App> AnyApp for A {
         App::environment_changed(self, environment).map(|message| Box::new(message) as Message)
     }
 
-    fn appearance(&self) -> Appearance {
-        App::appearance(self)
+    fn theme(&self) -> Theme {
+        App::theme(self)
     }
 
     fn subscriptions(&self) -> Vec<Subscription<()>> {

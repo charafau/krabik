@@ -74,7 +74,7 @@ mod composed_tests;
 use crate::engine::geometry::Size;
 use crate::engine::measure::Measure;
 use crate::message::MessageMap;
-use crate::style::{Color, ColorScheme, FontWeight};
+use crate::style::{Color, ColorContext, FontWeight};
 
 /// Declares [`LeafWidget`] from one table: a variant, its properties type and its
 /// tag per line.
@@ -170,9 +170,10 @@ impl LeafWidget {
         self.props().intrinsic_size(max_width, measurer)
     }
 
-    /// Picks the value for `scheme` in every colour the widget has.
-    pub(crate) fn resolve_colors(&mut self, scheme: ColorScheme) {
-        self.props_mut().resolve_colors(scheme);
+    /// Picks the value for the appearance and theme in every colour the
+    /// widget has.
+    pub(crate) fn resolve_colors(&mut self, cx: &ColorContext<'_>) {
+        self.props_mut().resolve_colors(cx);
     }
 
     /// The text size, colour and weight, for a widget that shows text.
@@ -214,8 +215,9 @@ pub(crate) trait WidgetProps: IntrinsicSize {
         None
     }
 
-    /// Picks the value for `scheme` in every colour the widget has.
-    fn resolve_colors(&mut self, scheme: ColorScheme);
+    /// Picks the value for the appearance and theme in every colour the
+    /// widget has.
+    fn resolve_colors(&mut self, cx: &ColorContext<'_>);
 }
 
 /// How much room a widget wants. Written by hand for every widget.

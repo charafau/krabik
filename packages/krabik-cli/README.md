@@ -270,15 +270,18 @@ The `--package` prefix must be dot-separated valid Java identifiers, for example
 my-app/
 ├── rust/                          # The app: a Rust library (cdylib + staticlib)
 │   ├── src/lib.rs                 # A counter in a Scaffold, `hot_reload!`, the two install functions
+│   ├── src/theme.rs               # The app's light and dark palettes
 │   └── Cargo.toml                 # Depends on krabik-ui-dsl by absolute path
 ├── android/                       # Gradle app shell
 │   ├── settings.gradle.kts        # Includes the framework's Kotlin library by absolute path
-│   └── app/src/main/java/…/
-│       ├── MainActivity.kt        # Loads the library and installs the app
-│       └── AppBridge.kt           # Declares the install function implemented in Rust
+│   └── app/src/main/
+│       ├── java/…/MainActivity.kt # Loads the library and installs the app
+│       ├── java/…/AppBridge.kt    # Declares the install function implemented in Rust
+│       ├── res/values/            # colors.xml (the palette) and the light theme
+│       └── res/values-night/      # The dark theme
 ├── ios/                           # XcodeGen project
 │   ├── project.yml                # Compiles the framework's Swift host, builds ../rust
-│   ├── Sources/                   # <App>App.swift and Bridging.h
+│   ├── Sources/                   # <App>App.swift, Bridging.h, Assets.xcassets (accent color)
 │   └── Signing.xcconfig
 └── rust-toolchain.toml            # Toolchain and required Rust targets
 ```
@@ -291,6 +294,26 @@ Gradle wrapper, the manifest and the resources are copied from
 `example-todo-minimal/android` in the checkout. What each file is for is
 explained in
 [the tutorial](../krabik-ui-dsl/docs/tutorial/10-running-on-android-and-ios.md).
+
+#### Theme
+
+A created app has a light and a dark theme, from one sample palette of
+Material 3 color roles (primary, secondary, tertiary, error, surfaces and their
+"on" colors).
+
+- Rust: `rust/src/theme.rs` holds it as two palettes, `LIGHT` and `DARK`.
+  `App::theme` in `lib.rs` returns them in a `Theme` with a `ThemeMode`
+  (`System` follows the device, `Light` or `Dark` always shows one). The framework paints its default colors from it (text,
+  buttons, sliders, dividers, the page) and colors the native chrome with it
+  (app bar, bottom navigation, floating action button, switch, the iOS tint).
+  Views use its roles by name: `Color::PRIMARY`, `Color::ON_SURFACE`, and so on.
+- Android: `res/values/colors.xml`, used by the Material 3 theme in
+  `res/values/themes.xml` (light) and `res/values-night/themes.xml` (dark),
+  for what shows before Rust does and for dialogs.
+- iOS: the accent color in `ios/Sources/Assets.xcassets`, for the same.
+
+To use another palette, change those files together; the palette the CLI
+writes is the `PALETTE` table in `src/theme.rs` of this crate.
 
 Notes:
 
@@ -350,6 +373,7 @@ spawning a process:
 - `src/rust.rs` — Rust toolchain checks, `rust-toolchain.toml`, and cleanup
 - `src/naming.rs` — project name validation and identifier derivation
 - `src/dsl.rs` — the project template (`create`)
+- `src/theme.rs` — the sample palette of a created app, written as Android, iOS and Rust colors
 - `src/plugin.rs` — plugins: creating, generating, and linking them
 - `src/hot.rs` — hot reload: building the app's crate and delivering the library to the running app
 - `src/watch.rs` — the file-watching loop, which hot reloads or rebuilds

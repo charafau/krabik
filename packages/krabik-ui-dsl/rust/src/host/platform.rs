@@ -6,7 +6,7 @@ use crate::navigation::{Route, ScreenTransition};
 use crate::plugin::native::Invoke;
 use crate::presentation::Dialog;
 use crate::scaffold::{Chrome, Snackbar};
-use crate::style::Appearance;
+use crate::theme::{Theme, ThemeMode};
 use crate::widget::RawWidget;
 
 use super::Actions;
@@ -108,7 +108,12 @@ pub(crate) trait Controller<P: Platform> {
     /// Makes the whole application light or dark, or lets it follow the
     /// device again. The platform reports the colour scheme that results
     /// the way it reports a change on the device.
-    fn set_appearance(&self, cx: &mut P::Cx<'_>, appearance: Appearance) -> Result<(), P::Error>;
+    fn set_appearance(&self, cx: &mut P::Cx<'_>, appearance: ThemeMode) -> Result<(), P::Error>;
+    /// Colours the native chrome with the application's theme: the app bar,
+    /// the system bars, the page behind the content, the bottom navigation,
+    /// the floating action button and the switch. The platform picks the
+    /// light or dark value itself, so a change of appearance needs no call.
+    fn set_theme(&self, cx: &mut P::Cx<'_>, theme: &Theme) -> Result<(), P::Error>;
     /// Shows the system alert.
     fn show_dialog(&self, cx: &mut P::Cx<'_>, dialog: &Dialog) -> Result<(), P::Error>;
     /// Closes the system alert without reporting back.

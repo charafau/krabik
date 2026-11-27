@@ -47,6 +47,8 @@ pub struct Runtime {
     revision: u64,
     /// The appearance colours are resolved for.
     scheme: ColorScheme,
+    /// The colours the theme roles are resolved to.
+    theme: Theme,
 }
 ```
 
@@ -616,21 +618,27 @@ child, which, when that child has no explicit height, is its content height. Bot
 it to their shells (`nativeContentHeight` on Android, an entry point in `rust/src/ios/entry.rs`),
 and the native sheet sizes itself from it.
 
-## Colour scheme
+## Colour scheme and theme
 
 ```rust,ignore
 pub fn set_color_scheme(&mut self, scheme: ColorScheme) {
     self.scheme = scheme;
 }
+
+pub fn set_theme(&mut self, theme: Theme) {
+    self.theme = theme;
+}
 ```
 
-It only stores the value. The next `update` resolves colours with it in `build`, and the nodes
+Each only stores the value. A colour that stands for a theme role (`Color::PRIMARY`) takes its
+value from the theme's palette for the scheme; any other colour takes its own light or dark
+value. The next `update` resolves colours with it in `build`, and the nodes
 whose resolved colours differ come out of the diff as `Update`s. Because the tree is not equal to
 the previous one, that update takes the slow path and lays out, although no frame changes and the
 layout diff then returns nothing. A theme switch is rare enough that this does not matter.
 
-The session calls `set_color_scheme` on every host before every render (chapter 8), so a runtime
-never has a stale scheme.
+The session calls `set_color_scheme` and `set_theme` (with `App::theme`) on every host before
+every render (chapter 8), so a runtime never has a stale scheme or theme.
 
 ## Accessors and leftovers
 

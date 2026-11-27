@@ -122,8 +122,8 @@ const SPINNER_SIZE: f32 = 24.0;
 impl WidgetProps for ProgressProps {
     fn map_messages(&mut self, _wrap: &MessageMap) {}
 
-    fn resolve_colors(&mut self, scheme: crate::style::ColorScheme) {
-        self.color = self.color.resolve(scheme);
+    fn resolve_colors(&mut self, cx: &crate::style::ColorContext<'_>) {
+        self.color = self.color.resolve_in(cx);
     }
 }
 
@@ -137,8 +137,8 @@ impl IntrinsicSize for ProgressProps {
 impl WidgetProps for SpinnerProps {
     fn map_messages(&mut self, _wrap: &MessageMap) {}
 
-    fn resolve_colors(&mut self, scheme: crate::style::ColorScheme) {
-        self.color = self.color.resolve(scheme);
+    fn resolve_colors(&mut self, cx: &crate::style::ColorContext<'_>) {
+        self.color = self.color.resolve_in(cx);
     }
 }
 
