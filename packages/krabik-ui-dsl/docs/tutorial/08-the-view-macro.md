@@ -299,7 +299,7 @@ Some practical differences to weigh:
 
 - **Tooling.** A builder chain is ordinary Rust: `rustfmt` formats it and an editor completes
   method names after the dot. The inside of `view!` is custom syntax; expect `rustfmt` to leave
-  it as you typed it and completion to be weaker. The showcase (`example/rust/src/pages.rs`, some
+  it as you typed it and completion to be weaker. The showcase (`example/rust/src/examples/`, some
   1,300 lines of views) is written entirely with builders, and the minimal todo example entirely
   with the macro, so you can judge both at size.
 - **Methods with several arguments** need the `.method(a, b)` escape in the macro and are natural

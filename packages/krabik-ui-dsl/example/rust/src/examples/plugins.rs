@@ -15,7 +15,7 @@ use krabik_ui_dsl::ui::{Button, NativeView, Text, Widget, Wrap};
 use krabik_video::VideoPlayer;
 use krabik_webview::WebView;
 
-use crate::pages::{COLOR_ACCENT, COLOR_SURFACE, COLOR_TEXT, caption};
+use crate::common::{COLOR_ACCENT, COLOR_SURFACE, caption, heading, page};
 
 /// A page that needs no network, so the web view works offline.
 const LOCAL_PAGE: &str = "data:text/html,<body style='font-family:sans-serif;padding:16px'><h2>Hello from a web view</h2><p>This page is a data URL.</p></body>";
@@ -43,8 +43,10 @@ pub enum PluginsMsg {
     SettingsOpened,
 }
 
+// State
+
 /// The state of the plugins page.
-pub struct PluginsDemo {
+pub struct PluginsState {
     stars: i32,
     /// The address the web view is told to show.
     web_page: &'static str,
@@ -59,8 +61,14 @@ pub struct PluginsDemo {
     status: Option<Status>,
 }
 
-impl PluginsDemo {
-    pub(crate) fn new() -> Self {
+impl Default for PluginsState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PluginsState {
+    pub fn new() -> Self {
         Self {
             stars: 2,
             web_page: LOCAL_PAGE,
@@ -72,7 +80,7 @@ impl PluginsDemo {
         }
     }
 
-    pub(crate) fn update(&mut self, message: PluginsMsg) -> Command<PluginsMsg> {
+    pub fn update(&mut self, message: PluginsMsg) -> Command<PluginsMsg> {
         match message {
             PluginsMsg::Stars(stars) => self.stars = stars,
             PluginsMsg::Loaded(url) => {
@@ -113,7 +121,7 @@ impl PluginsDemo {
 
     /// The content of the page, which goes into the scrolling frame every
     /// page shares.
-    pub(crate) fn body(&self) -> Vec<Widget<PluginsMsg>> {
+    fn body(&self) -> Vec<Widget<PluginsMsg>> {
         let mut body = vec![
             caption(
                 "Each plugin is a crate: add it to rust/Cargo.toml and run \
@@ -304,8 +312,14 @@ fn missing_view() -> Vec<Widget<PluginsMsg>> {
     ]
 }
 
-fn heading<M>(text: &str) -> Text<M> {
-    Text::new(text).size(18).bold().color(COLOR_TEXT)
+// View
+
+pub fn view(state: &PluginsState) -> Widget<PluginsMsg> {
+    page(
+        "Plugins",
+        "Crates that bring native code: views drawn by Kotlin and Swift, and calls into the platform.",
+        state.body(),
+    )
 }
 
 #[cfg(test)]
@@ -314,7 +328,7 @@ mod tests {
 
     #[test]
     fn the_page_builds_and_the_state_follows_the_messages() {
-        let mut demo = PluginsDemo::new();
+        let mut demo = PluginsState::new();
         assert!(!demo.body().is_empty());
 
         demo.update(PluginsMsg::Stars(4));

@@ -548,8 +548,8 @@ void krabik_ios_on_chrome_event(uint64_t handle, int64_t kind, int64_t index);
 
 ### Step 10: show and test it
 
-Add the slot to the "Scaffold" page of the example (`scaffold_page` and the screen's scaffold in
-`example/rust`), then extend the two UI tests named `scaffoldFloatingButtonSnackbarAndDrawer`
+Add the slot to the "Scaffold" page of the example (`chrome` in
+`example/rust/src/examples/scaffold.rs`), then extend the two UI tests named `scaffoldFloatingButtonSnackbarAndDrawer`
 (Espresso) and `testScaffoldFloatingButtonSnackbarAndDrawer` (XCUITest). Both end with the check
 that matters most for chrome, that leaving the screen removes it:
 

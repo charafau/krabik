@@ -42,15 +42,27 @@ Pick the lowest level that can see the bug:
 
 ## Level 1: your app is plain Rust
 
-An application is a struct with `update` and `view`. Neither needs a device. The example's tests
-create the app and send it messages:
+An application is a struct with `update` and `view`. Neither needs a device. The showcase tests
+at two levels. Each example's state is tested in its own file, by sending it messages:
+
+```rust,ignore
+// example/rust/src/examples/radio_group.rs
+#[test]
+fn starts_on_medium_and_follows_the_group() {
+    let mut state = RadioGroupState::default();
+    assert_eq!(state.size, 1);
+    let _ = state.update(RadioGroupMsg::Size(2));
+    assert_eq!(state.size, 2);
+}
+```
+
+and the app, with its navigation and overlays, in `lib.rs`:
 
 ```rust,ignore
 // example/rust/src/lib.rs
 #[cfg(test)]
 mod tests {
     use super::*;
-    use krabik_ui_dsl::widgets::LeafWidget;
 
     fn app() -> ShowcaseApp {
         ShowcaseApp::new()
@@ -61,9 +73,9 @@ mod tests {
         let mut app = app();
         app.update(Msg::Open("radio-group"));
         assert_eq!(app.stack, vec!["home", "radio-group"]);
-        assert!(app.screen("radio-group").is_some());
         app.update(Msg::Open("radio-group"));
-        app.update(app.back().expect("back is handled"));
+        assert_eq!(app.stack, vec!["home", "radio-group"]);
+        app.update(Msg::Back);
         assert_eq!(app.stack, vec!["home"]);
         // ...
     }
@@ -81,9 +93,7 @@ What you can call directly, because they are ordinary trait methods on your own 
 // example/rust/src/lib.rs
     #[test]
     fn the_bottom_navigation_screen_declares_its_bar() {
-        let mut app = app();
-        app.update(Msg::Open("bottom-navigation"));
-        // ...
+        let app = app();
         // `chrome` is `app.screen(key).expect("screen").chrome().cloned().expect("a scaffold")`.
         let screen = chrome(&app, "bottom-navigation");
         let bar = screen.bottom_navigation.as_ref().expect("bar");
@@ -837,7 +847,8 @@ the Gradle builds.
 
 ## Where this lives
 
-- `example/rust/src/lib.rs`, `example-todo-minimal/rust/src/lib.rs`: app-level tests
+- `example/rust/src/lib.rs`, `example-todo-minimal/rust/src/lib.rs`: app-level tests; the
+  `tests` module of each `example/rust/src/examples/*.rs`: one example's state and view
 - `rust/src/engine/measure.rs`: `Measure`, `ApproximateMeasure`
 - `rust/src/engine/runtime.rs`: `Runtime`, and the `tests` module helpers (`actions`, `screen`)
 - `rust/src/engine/render.rs`: `Op`, `diff`, `RecordingRenderer`

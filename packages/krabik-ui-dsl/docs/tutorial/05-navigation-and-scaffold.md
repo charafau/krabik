@@ -130,7 +130,8 @@ not watch three screens slide in.
 `ScreenTransition` has three values: `Slide` (the default; in from the trailing edge, reversed on
 pop), `Fade` (a cross-fade) and `None`. A route's transition is used when that screen is pushed,
 and again when it is popped. The showcase has one demo screen for each
-(`"transition-fade"` and `"transition-none"` in `ShowcaseApp::navigation`).
+(`"transition-fade"` and `"transition-none"`, from `transitions::transition` in
+`example/rust/src/examples/transitions.rs`).
 
 ## One screen: the Scaffold
 
@@ -363,7 +364,8 @@ screen. So return `None` whenever you would do nothing.
 `update(Msg::Back)` then changes the state like any other message, and the stack follows.
 
 Because back is a message, it can do whatever the situation calls for. The showcase closes an
-open dialog first, then a sheet, then pops a screen (`Msg::Back` in `example/rust/src/lib.rs`).
+open dialog first, then a sheet, then pops a screen (`Msg::Back` in `example/rust/src/lib.rs` and
+`Examples::close_overlay` in `example/rust/src/examples/mod.rs`).
 Chapter 6 does the same for Notes.
 
 ### The framework never pops by itself
@@ -392,7 +394,7 @@ sends nothing.
 
 Notes does not need tabs, but most apps do, so here is how they fit. A bottom navigation bar is a
 scaffold slot, described by state like everything else. This is the showcase's
-(`bottom_navigation` in `example/rust/src/pages.rs`):
+(`bar` in `example/rust/src/examples/bottom_navigation.rs`):
 
 ```rust,ignore
 BottomNavigation::new([
@@ -838,7 +840,8 @@ the app says back should do, the way the session does.
   `back_pops_until_the_root_and_then_declines` show the mirror at work against a fake platform.
 - `shared/android/src/main/java/dev/krabik/ui/KrabikHostController.kt` and
   `shared/ios/KrabikHostController.swift`: the native controllers that carry out pushes and pops.
-- `example/rust/src/lib.rs`: `ShowcaseApp::navigation`, `screen` and `back`.
+- `example/rust/src/lib.rs`: `ShowcaseApp::navigation`, `screen` and `back`;
+  `example/rust/src/examples/mod.rs`: `Examples::screen`, which adds each example's chrome.
 
 How the native controllers manage screens (fragments by hand on Android, a
 `UINavigationController` on iOS) is covered in [`../internals/`](../internals/).

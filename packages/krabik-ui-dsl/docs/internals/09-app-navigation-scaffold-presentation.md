@@ -343,13 +343,13 @@ In practice the application keeps a `Vec` of keys in its state and maps it:
 ```rust,ignore
 // example/rust/src/lib.rs
 fn navigation(&self) -> Option<Navigation<Self::Msg>> {
-    Some(Navigation::new(self.stack.iter().map(|key| {
-        Route::new(*key).transition(match *key {
-            "transition-fade" => ScreenTransition::Fade,
-            "transition-none" => ScreenTransition::None,
-            _ => ScreenTransition::Slide,
-        })
-    })))
+    // `transitions::transition` (examples/transitions.rs) gives the demo
+    // screens a fade or no animation, and every other screen a slide.
+    let routes = self
+        .stack
+        .iter()
+        .map(|key| Route::new(*key).transition(transitions::transition(key)));
+    Some(Navigation::new(routes).on_back(Msg::Back))
 }
 ```
 
@@ -800,6 +800,7 @@ the property that lets one `Session`, one engine and two renderers serve every a
 - `rust/src/presentation.rs`: `Dialog`, `DialogRole`, `BottomSheet`.
 - `rust/src/style.rs`: `Color`, `ColorScheme`, `Style`, and the other value types.
 - `rust/src/ui.rs`: the facade, and builder-level tests.
-- `example/rust/src/lib.rs`: a full `App` implementation using every hook.
+- `example/rust/src/lib.rs`: a full `App` implementation using every hook; the hooks ask the
+  examples in `example/rust/src/examples/mod.rs` for their screens, dialogs, sheets and timers.
 
 Next: [10. One tap, end to end](10-one-tap-end-to-end.md).

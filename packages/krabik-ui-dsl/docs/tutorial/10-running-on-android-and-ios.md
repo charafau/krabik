@@ -762,8 +762,8 @@ host projects. The tutorial explained what each layer does for an app. How each 
 (the tree and its identifiers, the Taffy integration, the diff and its operations, the session,
 the two renderers, the macros) is the subject of [`../internals/`](../internals/).
 
-For more examples of each widget and each piece of chrome in use, read `example/rust/src/pages.rs`
-alongside the running showcase app.
+For more examples of each widget and each piece of chrome in use, read the files in
+`example/rust/src/examples/`, one per widget, alongside the running showcase app.
 
 ## Where this lives
 

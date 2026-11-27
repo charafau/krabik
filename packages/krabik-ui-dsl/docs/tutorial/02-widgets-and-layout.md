@@ -317,8 +317,8 @@ as `Color::SURFACE` and `Color::SECONDARY_TEXT`; they adapt to dark mode. Chapte
 colours.
 
 There are also implicit animations (`.animate(250)`, `.animate_enter(200)`, `.animate_exit(160)`
-and their curves). This tutorial does not use them; the showcase pages `animations_page` and
-`animation_enter_exit_page` in `example/rust/src/pages.rs` show each one.
+and their curves). This tutorial does not use them; the showcase pages
+`example/rust/src/examples/animations.rs` and `animation_enter_exit.rs` show each one.
 
 ## Text styling
 
@@ -570,8 +570,8 @@ A few notes that save a trip to the source:
   (`Actions::of` in `rust/src/host/events.rs` lists the cases exhaustively). To make a row of a
   list or a card tappable, wrap it in a `Container` with `on_tap`.
 
-The showcase app has one page per widget. Its Rust side is `example/rust/src/pages.rs`; reading a
-page function there is the fastest way to see a widget used correctly.
+The showcase app has one page per widget, each in its own file in `example/rust/src/examples/`
+(`slider.rs`, `date_picker.rs`, …); reading one is the fastest way to see a widget used correctly.
 
 ### Widgets hold no state
 
@@ -827,6 +827,6 @@ mod tests {
 - `rust/src/widgets/*.rs`: one file per widget; the properties struct at the top of each file is
   the list of what the widget can do.
 - `rust/src/engine/layout.rs`: `taffy_style`, the whole mapping from a node to flexbox.
-- `example/rust/src/pages.rs`: `layouts_page`, `text_page`, `styling_page`, `scroll_page`.
+- `example/rust/src/examples/`: `layouts.rs`, `text.rs`, `styling.rs`, `scroll.rs`.
 
 Next: [3. Lists and state](03-lists-and-state.md).

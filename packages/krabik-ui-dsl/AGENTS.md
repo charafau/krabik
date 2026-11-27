@@ -43,8 +43,9 @@ Every app is `<app>/{rust,android,ios}`; its `rust/` is a standalone crate.
   3. iOS: `rust/src/ios/widgets/<w>.rs`, arms in `ios/widgets/mod.rs`,
      `ios/host.rs`, `ios/events.rs`, and new `objc2-ui-kit` features in
      `rust/Cargo.toml`.
-  4. Unit tests (`rust/src/ui.rs`, `engine/runtime.rs`), a showcase page in
-     `example/rust/src/pages.rs`, UI tests in `ShowcaseTest.kt` and
+  4. Unit tests (`rust/src/ui.rs`, `engine/runtime.rs`), a showcase page
+     (a new file in `example/rust/src/examples/`, wired in `examples/mod.rs`
+     and listed in `catalog.rs`), UI tests in `ShowcaseTest.kt` and
      `ShowcaseUITests.swift`.
   5. A `## WidgetName` section in `docs/reference/<family>.md`.
      `rust/tests/reference_docs.rs` fails without it.

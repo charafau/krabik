@@ -79,11 +79,11 @@ fits, reuse it and its entry points: a second on/off control would reuse `NodeEv
 | 15 | `rust/src/ios/widgets/mod.rs` | `mod`, `use`, arms in `update_content` and `create_widget` |
 | 16 | `rust/src/ios/style.rs` | accessibility exception (only for a composite control) |
 | 17 | `rust/src/ui.rs`, `rust/src/engine/runtime.rs` | unit tests |
-| 18 | `example/rust/src/lib.rs`, `example/rust/src/pages.rs` | a showcase page |
+| 18 | `example/rust/src/examples/stepper.rs` (new), `examples/mod.rs`, `catalog.rs` | a showcase page |
 | 19 | `example/android/.../ShowcaseTest.kt`, `example/ios/UITests/ShowcaseUITests.swift` | UI assertions |
 | 20 | `rust/src/widgets/stepper.rs`, `docs/reference/<family>.md` | the `about` text with an example, and a reference section |
 
-Sixteen framework files (four new, twelve edited), five test and showcase files, and the reference.
+Sixteen framework files (four new, twelve edited), seven test and showcase files, and the reference.
 
 The three compile commands used below. The Android and iOS renderers are behind
 `#[cfg(target_os = ...)]` in `rust/src/lib.rs`, so a plain `cargo check` on your Mac compiles
@@ -909,39 +909,59 @@ The second half guards the `is_set().then(...)` rule from step 3. How these help
 
 ## Step 18: a showcase page (`example/rust`)
 
-The UI tests drive the example app, so the widget needs a page there. The example keeps one page
-per widget. The sites, all modelled on the slider page:
-
-In `example/rust/src/lib.rs`: a message variant `Quantity(i32)` next to `Volume(f32)`; a field
-`quantity: i32` on `ShowcaseApp`; its initial value (`quantity: 2`) in `ShowcaseApp::new`; and the
-arm `Msg::Quantity(value) => self.quantity = value` in `update`. The compiler asks for the
-initial value (E0063) and the `update` arm (E0004) once the variant and the field exist.
-
-In `example/rust/src/pages.rs`: `Stepper` in the `use krabik_ui_dsl::ui::{...}` list, then four
-string tables and the page itself:
+The UI tests drive the example app, so the widget needs a page there. Every page is one file in
+`example/rust/src/examples/`, with its own state, messages, `update` and view; `slider.rs` is the
+closest model. Create `example/rust/src/examples/stepper.rs`:
 
 ```rust,ignore
-// screen_key
-        "stepper" => "stepper",
-// title
-        "stepper" => "Stepper",
-// screen
-        "stepper" => stepper_page(app),
-// home, in the "Values" group
-                ("Stepper", "page:stepper"),
+//! Stepper: a whole number that changes one step at a time, inside its range.
 
-fn stepper_page(app: &ShowcaseApp) -> Widget<Msg> {
+use krabik_ui_dsl::command::Command;
+use krabik_ui_dsl::ui::{Stepper, Text, Widget};
+
+use crate::common::{COLOR_TEXT, body, caption, page};
+
+// State
+
+#[derive(Debug)]
+pub struct StepperState {
+    quantity: i32,
+}
+
+impl Default for StepperState {
+    fn default() -> Self {
+        Self { quantity: 2 }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum StepperMsg {
+    Quantity(i32),
+}
+
+impl StepperState {
+    pub fn update(&mut self, msg: StepperMsg) -> Command<StepperMsg> {
+        match msg {
+            StepperMsg::Quantity(value) => self.quantity = value,
+        }
+        Command::none()
+    }
+}
+
+// View
+
+pub fn view(state: &StepperState) -> Widget<StepperMsg> {
     page(
         "Stepper",
         "A stepper changes a whole number one step at a time, inside its range.",
         body![
-            Text::new(format!("Quantity: {}", app.quantity))
+            Text::new(format!("Quantity: {}", state.quantity))
                 .size(18)
                 .color(COLOR_TEXT),
-            Stepper::new(app.quantity)
+            Stepper::new(state.quantity)
                 .min(1)
                 .max(5)
-                .on_change(Msg::Quantity)
+                .on_change(StepperMsg::Quantity)
                 .accessibility_label("Quantity"),
             caption("The range is 1 to 5; the buttons stop at its ends."),
         ],
@@ -949,10 +969,28 @@ fn stepper_page(app: &ShowcaseApp) -> Widget<Msg> {
 }
 ```
 
-None of those four tables is checked. They match on strings and all have a fallback:
-`screen_key` returns `None` (and `page_button` then turns the catalog entry into
-`Msg::OpenDialog`, so a typo makes the button open the demo dialog), `title` falls back to
-`"Krabik UI DSL"`, `screen` returns `None`. Test the page by opening it.
+Then three lines in `example/rust/src/examples/mod.rs` and one in `catalog.rs`:
+
+```rust,ignore
+// examples/mod.rs
+pub mod stepper;
+// a field of `Examples`
+    stepper: stepper::StepperState,
+// a variant of `ExampleMsg`
+    Stepper(stepper::StepperMsg),
+// `Examples::update`
+            M::Stepper(msg) => self.stepper.update(msg).map(M::Stepper),
+// `Examples::view`
+            "stepper" => stepper::view(&self.stepper).map(M::Stepper),
+
+// catalog.rs, in the "Values" section
+            open("Stepper", "stepper"),
+```
+
+The compiler asks for the `update` arm (E0004) once the variant exists. The screen key is not
+checked: if the key in `catalog.rs` and the one in `Examples::view` differ, the catalog button
+does nothing. The `every_catalog_entry_opens_a_screen_with_its_title` test in `lib.rs` catches
+that, so run `cargo test` in `example/rust`.
 
 ## Step 19: UI assertions
 

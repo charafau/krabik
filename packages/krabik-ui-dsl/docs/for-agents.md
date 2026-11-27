@@ -108,7 +108,7 @@ underscore inside a package segment is written `_1`. `rust/Cargo.toml` uses
 macro refers to it by name.
 
 A full small app: `example-todo-minimal/rust/src/lib.rs`. One using every
-hook: `example/rust/src/lib.rs`.
+hook: `example/rust/src/lib.rs`, with one file per widget in `example/rust/src/examples/`.
 
 ## Widgets
 

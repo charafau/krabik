@@ -11,8 +11,13 @@ it in isolation. The original checklist app is still there as one screen. The ca
 navigation root; `Msg::Open(key)` pushes a route and the platform's back action pops it. Each
 screen is a `Scaffold` widget returned by `App::screen`: an app bar, a body and, on the Scaffold page, a
 floating action button, a drawer and a snackbar. Dialog and bottom-sheet examples use
-`App::dialog` and `App::sheet`. The palette is adaptive, so the app follows light and dark mode. The checklist screen is a child
-component, mapped into the showcase's messages with `Widget::map`.
+`App::dialog` and `App::sheet`. The palette is adaptive, so the app follows light and dark mode.
+
+Every example is one file in `rust/src/examples/`, named after the widget it shows: the Switch
+page is `switch.rs`, the Date picker page `date_picker.rs`. A file holds the example's state, its
+messages, its `update`, its view and its tests, and nothing else, so it reads on its own. Each
+example is a child component: `examples/mod.rs` maps its view into the showcase's messages with
+`Widget::map` and forwards its messages back to it.
 
 Each host only installs the app factory at startup and then hosts the native session controller:
 
@@ -77,9 +82,14 @@ Highlights:
 ```text
 example/
 ├── rust/                    # Standalone app crate: krabik-ui-dsl-example
-│   ├── src/lib.rs           # ShowcaseApp, Msg, update, navigation, FFI, unit tests
-│   ├── src/pages.rs         # One builder per widget page
-│   ├── src/checklist.rs     # The checklist screen, a child component
+│   ├── src/lib.rs           # ShowcaseApp: navigation stack, App hooks, FFI, app-level tests
+│   ├── src/catalog.rs       # The home screen: every example's key, label and section
+│   ├── src/common.rs        # The page frame, caption and colours examples share
+│   ├── src/examples/        # One file per example: its state, messages, update, view, tests
+│   │   ├── mod.rs           # Collects them, routes messages, dialogs, sheets and timers
+│   │   ├── button.rs        # e.g. the Button page
+│   │   ├── checklist.rs     # The checklist screen, a child component
+│   │   └── …
 │   └── Cargo.toml           # Path-depends on the DSL at ../../rust
 ├── ios/                     # Xcode app shell
 │   ├── Sources/             # App entry and the bridging header

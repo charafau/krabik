@@ -356,7 +356,7 @@ That keeps unit tests working without any special case in your code.
 
 `List` has the same `.on_refresh(msg)` and `.refreshing(bool)` as `ScrollView` (chapter 2), for
 windowed and recycled lists alike. The showcase's "Pull to refresh" page
-(`refresh_page` in `example/rust/src/pages.rs`) has one of each.
+(`example/rust/src/examples/refresh.rs`) has one of each.
 
 ### Three constraints worth knowing
 
@@ -369,7 +369,7 @@ that to mean anything; this is why the page column has `.height_percent(1.0)`.
 and calls them later, during scrolling, long after `view` returned. So they cannot borrow from
 `self`. A plain `fn` like `note_row` satisfies this automatically. A closure must `move` copies of
 whatever it needs; the showcase's recycled page copies a `bool` out of the app before building the
-closure (`let alt = app.recycled_alt;` in `recycled_list_page`).
+closure (`let alt = state.updated;` in `example/rust/src/examples/recycled_list.rs`).
 
 **The list shares the items; it does not copy them per row.** `List::new` takes
 `impl Into<Arc<Vec<T>>>`. Passing a `Vec` moves it into a new `Arc`. That is why the snippets
@@ -597,7 +597,7 @@ mod tests {
   `build_list`, `build_fixed_rows`, `build_variable_rows`, `fixed_window`.
 - `rust/src/engine/runtime.rs`: `Runtime::scroll` (when a scroll rebuilds) and the measuring loop
   in `Runtime::update`.
-- `example/rust/src/pages.rs`: `list_page` (windowed) and `recycled_list_page`.
+- `example/rust/src/examples/`: `list.rs` (windowed) and `recycled_list.rs`.
 - The tests in `rust/src/engine/tree.rs` named `keys_stabilize_identifiers_when_siblings_change`
   and `a_list_only_materializes_the_window_around_the_viewport` show both ideas in a few lines.
 

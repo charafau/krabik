@@ -35,7 +35,7 @@ Two details make this function more useful than it looks.
 
 It is generic over the message type `M`. A `Text` sends no messages, so it can be a `Text<M>` for
 any `M`, and the caller's context decides. That lets every component in the app use the same
-helper. The showcase has exactly this function (`caption` in `example/rust/src/pages.rs`) and
+helper. The showcase has exactly this function (`caption` in `example/rust/src/common.rs`) and
 uses it from both the app and its checklist component.
 
 It returns `Text<M>`, the builder, not `Widget<M>`. The caller can keep configuring it:
@@ -204,8 +204,8 @@ it calls the root's `update`, and the root calls its children's. The app's doc c
 `rust/src/app.rs` describes the pattern in one sentence: "the parent keeps the child in its
 state, shows `child.view().map(Msg::Child)` and forwards `Msg::Child(msg)` to
 `child.update(msg)`." The showcase does exactly this for its checklist page:
-`Msg::Checklist(msg) => return self.checklist.update(msg).map(Msg::Checklist)` in
-`example/rust/src/lib.rs`.
+`M::Checklist(msg) => self.checklist.update(msg).map(M::Checklist)` in
+`example/rust/src/examples/mod.rs`. Every other example there is forwarded the same way.
 
 ### When the parent needs to hear something
 
@@ -274,7 +274,7 @@ Most of an app's view code should be functions like these.
 
 - The piece has state that the rest of the app does not read. The draft is the example; the
   showcase's checklist with its tasks, notes and "hide completed" switch is a larger one
-  (`example/rust/src/checklist.rs`).
+  (`example/rust/src/examples/checklist.rs`).
 - It has several messages that only it handles. If the parent's `update` would only forward
   them, they belong to a child.
 - You can describe what it does without mentioning the parent. "A field for typing a note" passes.
@@ -292,9 +292,9 @@ A component also makes testing more focused. The composer's rules can be tested 
 `Composer` alone, and the app's tests can then assume a submitted draft is valid.
 
 One practical note on files. Everything in this tutorial stays in `lib.rs` so each listing is
-complete. In a real project a component gets its own module; the showcase's `checklist.rs` is the
-model, with `mod checklist;` and `use checklist::Checklist;` in `lib.rs` and a message variant
-`Checklist(checklist::Msg)`.
+complete. In a real project a component gets its own module; the showcase's `examples/checklist.rs` is
+the model, with `pub mod checklist;` in `examples/mod.rs`, a `checklist: checklist::Checklist`
+field and a message variant `Checklist(checklist::ChecklistMsg)`.
 
 ## The complete code so far
 
@@ -547,8 +547,8 @@ The second test sends the wrapped messages, exactly what the framework would del
   bottom of the file that show a child lifted into a parent.
 - `rust/src/message.rs`: `Handler::map`, the one place a handler is re-wrapped.
 - `rust/src/widgets/list.rs`: `ListProps::map_messages`, mapping for rows built later.
-- `example/rust/src/checklist.rs` and the `Msg::Checklist` arm in `example/rust/src/lib.rs`: a
-  real child component.
+- `example/rust/src/examples/checklist.rs` and the `ExampleMsg::Checklist` arm in
+  `example/rust/src/examples/mod.rs`: a real child component.
 
 Why handlers can be re-wrapped without the engine knowing any message type is explained in
 [`../internals/`](../internals/).

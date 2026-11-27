@@ -9,11 +9,11 @@ use krabik_ui_dsl::ui::{
     Align, Button, Column, EdgeInsets, Row, ScrollView, Spacer, Switch, Text, TextField, Widget,
 };
 
-use crate::pages::{COLOR_DONE, COLOR_MUTED, COLOR_SURFACE, COLOR_TEXT, caption};
+use crate::common::{COLOR_DONE, COLOR_MUTED, COLOR_SURFACE, COLOR_TEXT, caption};
 
 /// Everything the user can do on the checklist page.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Msg {
+pub enum ChecklistMsg {
     /// The text in the "add a note" field changed.
     Draft(String),
     /// Adds the draft as a note.
@@ -46,7 +46,7 @@ pub(crate) struct Checklist {
 
 impl Checklist {
     /// Creates the checklist with its initial tasks.
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             tasks: vec![
                 Task {
@@ -86,7 +86,7 @@ impl Checklist {
         )
     }
 
-    fn task_row(&self, index: usize, task: &Task) -> Widget<Msg> {
+    fn task_row(&self, index: usize, task: &Task) -> Widget<ChecklistMsg> {
         let title = if task.done {
             format!("✓ {}", task.title)
         } else {
@@ -104,14 +104,14 @@ impl Checklist {
             .child(Spacer::new())
             .child(
                 Switch::new(task.done)
-                    .on_toggle(move |done| Msg::SetTask(index, done))
+                    .on_toggle(move |done| ChecklistMsg::SetTask(index, done))
                     .accessibility_label(task.title),
             )
             .into()
     }
 
     /// One note row with a delete button whose action is built at runtime.
-    fn note_row(&self, index: usize, note: &str) -> Widget<Msg> {
+    fn note_row(&self, index: usize, note: &str) -> Widget<ChecklistMsg> {
         Row::new()
             .width_percent(1.0)
             .spacing(8)
@@ -123,7 +123,7 @@ impl Checklist {
             .child(Spacer::new())
             .child(
                 Button::new("Delete")
-                    .on_click(Msg::DeleteNote(index))
+                    .on_click(ChecklistMsg::DeleteNote(index))
                     .accessibility_label(format!("Delete {note}")),
             )
             .into()
@@ -140,11 +140,17 @@ impl Checklist {
     }
 }
 
+impl Default for Checklist {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Component for Checklist {
-    type Msg = Msg;
+    type Msg = ChecklistMsg;
 
     /// Builds the checklist page.
-    fn view(&self) -> Widget<Msg> {
+    fn view(&self) -> Widget<ChecklistMsg> {
         let mut column = Column::new()
             .padding(24)
             .spacing(12)
@@ -161,7 +167,7 @@ impl Component for Checklist {
                     .child(Spacer::new())
                     .child(
                         Switch::new(self.hide_done)
-                            .on_toggle(Msg::HideDone)
+                            .on_toggle(ChecklistMsg::HideDone)
                             .accessibility_label("Hide completed"),
                     ),
             );
@@ -187,15 +193,15 @@ impl Component for Checklist {
                     .child(
                         TextField::new(self.draft.clone())
                             .placeholder("Add a note")
-                            .on_change(Msg::Draft)
-                            .on_submit(Msg::AddNote)
+                            .on_change(ChecklistMsg::Draft)
+                            .on_submit(ChecklistMsg::AddNote)
                             .grow(1.0),
                     )
-                    .child(Button::new("Add").on_click(Msg::AddNote)),
+                    .child(Button::new("Add").on_click(ChecklistMsg::AddNote)),
             );
 
         if !self.notes.is_empty() {
-            column = column.child(Button::new("Clear notes").on_click(Msg::ClearNotes));
+            column = column.child(Button::new("Clear notes").on_click(ChecklistMsg::ClearNotes));
             for (index, note) in self.notes.iter().enumerate() {
                 column = column.child(self.note_row(index, note));
             }
@@ -208,24 +214,24 @@ impl Component for Checklist {
             .into()
     }
 
-    fn update(&mut self, msg: Msg) -> Command<Msg> {
+    fn update(&mut self, msg: ChecklistMsg) -> Command<ChecklistMsg> {
         match msg {
-            Msg::Draft(text) => self.draft = text,
-            Msg::AddNote => {
+            ChecklistMsg::Draft(text) => self.draft = text,
+            ChecklistMsg::AddNote => {
                 self.add_note();
             }
-            Msg::ClearNotes => self.notes.clear(),
-            Msg::DeleteNote(index) => {
+            ChecklistMsg::ClearNotes => self.notes.clear(),
+            ChecklistMsg::DeleteNote(index) => {
                 if index < self.notes.len() {
                     self.notes.remove(index);
                 }
             }
-            Msg::SetTask(index, done) => {
+            ChecklistMsg::SetTask(index, done) => {
                 if let Some(task) = self.tasks.get_mut(index) {
                     task.done = done;
                 }
             }
-            Msg::HideDone(hide) => self.hide_done = hide,
+            ChecklistMsg::HideDone(hide) => self.hide_done = hide,
         }
         Command::none()
     }

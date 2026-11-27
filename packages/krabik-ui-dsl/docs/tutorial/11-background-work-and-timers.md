@@ -135,7 +135,7 @@ Msg::Composer(msg) => return self.composer.update(msg).map(Msg::Composer),
 
 `Command::map` wraps every message the child's work produces, so a result that started in the
 composer arrives at the app as `Msg::Composer(..)` and is forwarded down again. The showcase
-does this for its checklist (`Msg::Checklist` in `example/rust/src/lib.rs`).
+does this for its checklist (`ExampleMsg::Checklist` in `example/rust/src/examples/mod.rs`).
 
 ## A subscription is something that keeps happening
 
@@ -285,8 +285,8 @@ feed.update(Msg::Tick);
 assert_eq!(feed.seconds, 1);
 ```
 
-The showcase has the same thing as a page you can run: "Async" in the catalog (`async_page` in
-`example/rust/src/pages.rs`, `Msg::Load` and `subscriptions` in `example/rust/src/lib.rs`).
+The showcase has the same thing as a page you can run: "Async" in the catalog (`example/rust/src/examples/async_work.rs`: `AsyncMsg::Load`, and
+`subscriptions` for the clock).
 
 ## Testing
 
@@ -336,7 +336,7 @@ For a stopwatch, store the start time and compute the elapsed time when a tick a
   travel through.
 - `rust/src/app.rs`: `Component::update`, `App::subscriptions`.
 - `rust/src/host/session.rs`: `apply`, `drain`, `sync_subscriptions`, `set_active`.
-- `example/rust/src/lib.rs`, `example/rust/src/pages.rs`: the "Async" page.
+- `example/rust/src/examples/async_work.rs`: the "Async" page.
 - How it works inside: [Commands and the mailbox](../internals/11-commands-and-the-mailbox.md).
 
 Back to the [index](README.md).

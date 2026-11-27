@@ -956,6 +956,7 @@ The last test is modelled on `the_drawer_follows_state_and_picks_a_section` in
 - `shared/ios/KrabikChrome.swift`: the iOS stand-ins for the snackbar and the drawer.
 - `shared/android/src/main/java/dev/krabik/ui/KrabikHostController.kt`: `showDialog`,
   `showSnackbar`, `setDrawer`, `setFab`.
-- `example/rust/src/pages.rs`: `dialog`, `sheet` and `scaffold_chrome`.
+- `example/rust/src/examples/`: `dialog.rs`, `bottom_sheet.rs` (the sheet and the choices alert)
+  and `scaffold.rs` (`chrome`).
 
 Next: [7. Colours and dark mode](07-colours-and-dark-mode.md).

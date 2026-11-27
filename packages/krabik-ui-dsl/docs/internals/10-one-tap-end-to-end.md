@@ -30,23 +30,27 @@ host 1   Screen("home")     the catalog, covered by the Button page
 host 2   Screen("button")   the page on screen
 ```
 
-The Button page is built by `button_page` in `example/rust/src/pages.rs`:
+The Button page is built by `view` in `example/rust/src/examples/button.rs`, in the example's
+own message type:
 
 ```rust,ignore
-// example/rust/src/pages.rs
-fn button_page(app: &ShowcaseApp) -> Widget<Msg> {
+// example/rust/src/examples/button.rs
+pub fn view(state: &ButtonState) -> Widget<ButtonMsg> {
     page(
         "Button",
         "Clicks dispatch typed events; disabled buttons ignore input.",
         body![
-            Text::new(format!("Taps: {}", app.taps)).size(20).color(COLOR_TEXT),
-            Button::new("Add one").on_click(Msg::Tap),
-            Button::new("Reset").on_click(Msg::ResetTaps),
+            Text::new(format!("Taps: {}", state.taps)).size(20).color(COLOR_TEXT),
+            Button::new("Add one").on_click(ButtonMsg::Tap),
+            Button::new("Reset").on_click(ButtonMsg::Reset),
             Button::new("Disabled").enabled(false),
         ],
     )
 }
 ```
+
+`Examples::view` maps it with `.map(ExampleMsg::Button)` and `ShowcaseApp::screen` maps that with
+`.map(Msg::Example)`, so every handler in it ends up producing the app's `Msg`.
 
 `page` wraps the body in a `ScrollView` containing a padded `Column` with a title and a caption.
 The node tree host 2 holds after the last render is therefore:
@@ -100,8 +104,8 @@ session.node_event(cx, 2, NodeId(B), NodeEvent::Click)
 4. `Actions::message(&NodeEvent::Click)` calls `self.click.message(())`.
 5. `Handler::message` in `rust/src/message.rs` runs the stored closure. That closure was created
    by `Handler::new(move |()| message.clone())` inside the generated `Button::on_click`, during
-   the last call to `button_page` (chapter 2). It returns `Box::new(Msg::Tap)` as a
-   `Box<dyn Any>`.
+   the last call to `button::view` (chapter 2), and wrapped by the two `map` calls. It returns
+   `Box::new(Msg::Example(ExampleMsg::Button(ButtonMsg::Tap)))` as a `Box<dyn Any>`.
 
 For a widget with no handler set, such as the "Disabled" button, `Actions::of` returns `None` and
 `node_event` returns without doing anything.
@@ -122,8 +126,14 @@ fn update(&mut self, cx: &mut P::Cx<'_>, message: Message) -> Result<(), P::Erro
 implementation, chapter 9) downcasts the box to `Msg` and calls `Component::update`:
 
 ```rust,ignore
-// example/rust/src/lib.rs
-Msg::Tap => self.taps += 1,
+// example/rust/src/lib.rs, ShowcaseApp::update
+Msg::Example(msg) => return self.examples.update(msg).map(Msg::Example),
+
+// example/rust/src/examples/mod.rs, Examples::update
+M::Button(msg) => self.button.update(msg).map(M::Button),
+
+// example/rust/src/examples/button.rs, ButtonState::update
+ButtonMsg::Tap => self.taps += 1,
 ```
 
 The state is now `taps == 1`. Nothing has been told that anything changed.
@@ -141,7 +151,7 @@ The state is now `taps == 1`. Nothing has been told that anything changed.
 **Host 1 (the home screen, covered).**
 
 - `self.app.screen("home")`: `AnyApp::screen` calls `ShowcaseApp::screen`, which builds the body
-  with `pages::screen(self, "home")` and an `AppBar`, and returns a `Scaffold<Msg>` converted
+  with `catalog::home()` and an `AppBar`, and returns a `Scaffold<Msg>` converted
   into a `Widget<Msg>`. `split_screen` in `rust/src/scaffold.rs` splits that root into
   `(RawWidget, Chrome)`. The loop keeps the body.
 - `host.runtime_mut().set_color_scheme(self.scheme)`.
@@ -164,7 +174,7 @@ layout, no text measurement, no native call.
 
 **Host 2 (the Button page).**
 
-- `self.app.screen("button")` runs `button_page` again. The counter text is now `"Taps: 1"`. Two
+- `self.app.screen("button")` runs `button::view` again. The counter text is now `"Taps: 1"`. Two
   new `on_click` closures are created.
 - `host.render(cx, &element)` calls `Runtime::update`:
 
@@ -256,7 +266,8 @@ control goes back to the platform's event loop.
     Actions::message -> Handler::message       host/events.rs, message.rs
     Session::update
       AnyApp::update -> downcast               app.rs
-        ShowcaseApp::update   (taps += 1)      the application
+        ShowcaseApp::update                    the application
+          ButtonState::update (taps += 1)      examples/button.rs
       Session::render_all
         AnyApp::navigation                     app.rs
         host 1: AnyApp::screen -> split_screen         app.rs, scaffold.rs
