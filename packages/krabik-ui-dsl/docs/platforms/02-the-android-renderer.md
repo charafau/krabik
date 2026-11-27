@@ -640,8 +640,8 @@ The `Measure` trait gives no JNI environment, so `measure` obtains one with
 `vm.attach_current_thread`. On the main thread, which is where layout runs, that returns the
 existing environment.
 
-**Switch.** `measure_switch` constructs a plain `android.widget.Switch`, measures it once, and
-caches the result. This is what the `plain_class` and `plain_ctor` handles in
+**Switch.** `measure_switch` constructs a plain Material 3 `MaterialSwitch`, the class
+`KrabikSwitch` extends, measures it once, and caches the result. This is what the `plain_class` and `plain_ctor` handles in
 `widgets/switch.rs` are for.
 
 **Image.** `measure_image` asks `KrabikImages.size` for the pixel size of a bundled asset. Kotlin

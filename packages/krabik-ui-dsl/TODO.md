@@ -397,7 +397,7 @@ All core widgets are implemented on Android and iOS.
 | `Text` | [`update_text()`](rust/src/android.rs) | `TextView` |
 | `Button` | [`configure_button()`](rust/src/android.rs) | `Button` |
 | `TextField` | [`update_text_field()`](rust/src/android.rs) | Custom `KrabikTextInput` (EditText) |
-| `Switch` | [`update_switch()`](rust/src/android.rs) | Custom `KrabikSwitch` (`android.widget.Switch`) |
+| `Switch` | [`update_switch()`](rust/src/android.rs) | Custom `KrabikSwitch` (Material 3 `MaterialSwitch`) |
 | `Checkbox` | [`update_check()`](rust/src/android.rs) | Custom `KrabikCheckBox` (`CheckBox`) |
 | `RadioButton` | [`update_check()`](rust/src/android.rs) | Custom `KrabikRadioButton` (`RadioButton`) |
 | `RadioGroup` | [`update_radio_group()`](rust/src/android.rs) | Custom `KrabikRadioGroup` (`RadioGroup`) |

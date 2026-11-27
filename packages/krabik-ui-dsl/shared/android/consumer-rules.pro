@@ -11,6 +11,12 @@
 # kept whole.
 -keep class dev.krabik.ui.** { *; }
 
+# Rust measures a Material 3 switch, the class KrabikSwitch extends, by
+# building one from its name through JNI.
+-keep class com.google.android.material.materialswitch.MaterialSwitch {
+    <init>(android.content.Context);
+}
+
 # `external` functions, in this package or in an app's own classes.
 -keepclasseswithmembernames,includedescriptorclasses class * {
     native <methods>;

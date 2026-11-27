@@ -121,7 +121,7 @@ impl AndroidMeasure {
         ))
     }
 
-    /// Measures a framework switch with wrap-content specs.
+    /// Measures a Material 3 switch with wrap-content specs.
     pub(crate) fn measure_switch(&self) -> JniResult<Size> {
         self.vm.attach_current_thread(|env| {
             let ids = jni_handles(env)?;

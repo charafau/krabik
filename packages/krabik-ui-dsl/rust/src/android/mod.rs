@@ -90,8 +90,10 @@ pub(crate) const KRABIK_TEXT_CLASS: &JNIStr = framework_class!("KrabikText");
 pub(crate) const RUST_ROOT_VIEW_CLASS: &JNIStr = framework_class!("RustRootView");
 pub(crate) const TEXT_INPUT_CLASS: &JNIStr = framework_class!("KrabikTextInput");
 pub(crate) const SWITCH_CLASS: &JNIStr = framework_class!("KrabikSwitch");
-/// The framework switch, measured only for its intrinsic size.
-pub(crate) const PLAIN_SWITCH_CLASS: &JNIStr = jni_str!("android/widget/Switch");
+/// The Material 3 switch `KrabikSwitch` extends, measured only for its
+/// intrinsic size. A plain one is enough for that and needs no listener.
+pub(crate) const MEASURED_SWITCH_CLASS: &JNIStr =
+    jni_str!("com/google/android/material/materialswitch/MaterialSwitch");
 pub(crate) const CHECKBOX_CLASS: &JNIStr = framework_class!("KrabikCheckBox");
 pub(crate) const RADIO_CLASS: &JNIStr = framework_class!("KrabikRadioButton");
 pub(crate) const RADIO_GROUP_CLASS: &JNIStr = framework_class!("KrabikRadioGroup");

@@ -2,7 +2,7 @@
 
 use crate::android::handles::{Method, VOID, class, ctor, get as jni_handles, method, widget_ctor};
 use crate::android::widgets::{Ctor, Site};
-use crate::android::{PLAIN_SWITCH_CLASS, SWITCH_CLASS};
+use crate::android::{MEASURED_SWITCH_CLASS, SWITCH_CLASS};
 use crate::ui::SwitchProps;
 use jni::errors::Result as JniResult;
 use jni::objects::{JClass, JObject};
@@ -44,7 +44,7 @@ impl Handles {
         widget_signature: &RuntimeMethodSignature,
     ) -> JniResult<Self> {
         let switch = class(env, SWITCH_CLASS)?;
-        let plain_switch = class(env, PLAIN_SWITCH_CLASS)?;
+        let plain_switch = class(env, MEASURED_SWITCH_CLASS)?;
         Ok(Self {
             ctor: widget_ctor(env, &switch, widget_signature)?,
             plain_ctor: ctor!(env, &plain_switch, "(Landroid/content/Context;)V"),
