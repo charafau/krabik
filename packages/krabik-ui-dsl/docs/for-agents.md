@@ -164,6 +164,13 @@ outside-world steps in one `Command::perform` whose message carries the
 whole `Result`, and `view` matching on it. See
 [the recipe](./recipes/railway-oriented-programming.md) and `example-rop/`.
 
+**Structure and HTTP**: for an app that talks to a server, split views,
+view models, repositories, data sources and a REST client, inject them as
+`Arc<dyn Trait>` through constructors, and run `reqwest` on a tokio runtime
+the app owns, bridged with `Command::dispatcher`. Keep errors typed
+(`thiserror`, not `anyhow`). See [the recipe](./recipes/app-architecture.md)
+and `example-mvvm/`.
+
 **Text styles**: the theme's `Typography` has a `TextStyle` per Material 3
 role (`display_*`, `headline_*`, `title_*`, `body_*`, `label_*`);
 `Theme::typography(..)` sets it. Give texts a role, not a size:

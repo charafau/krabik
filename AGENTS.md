@@ -28,7 +28,7 @@ only sees the root one.
   `packages/krabik-ui-dsl/plugin-codegen`, `packages/krabik-ui-dsl/plugins/*`,
   `packages/krabik-ui-dsl/harness/rust`, `harness/plugins/krabik-echo`, and
   the `rust/` of `example`, `example-todo`, `example-todo-minimal`,
-  `example-rop`.
+  `example-rop`, `example-mvvm`.
 - **`packages/krabik-router`**: its own workspace (router + `macros`); its
   example app's `rust/` is a standalone crate.
 
@@ -108,8 +108,8 @@ are Rust string functions there, the Android boilerplate is copied from
 
 - Adding a Swift file under `packages/krabik-ui-dsl/shared/ios` or an app's
   `ios/Sources` needs `xcodegen generate` in **every** app (`harness`,
-  `example`, `example-todo`, `example-todo-minimal`, `example-rop`, and
-  `packages/krabik-router/example`): the committed `.xcodeproj` lists files
+  `example`, `example-todo`, `example-todo-minimal`, `example-rop`,
+  `example-mvvm`, and `packages/krabik-router/example`): the committed `.xcodeproj` lists files
   one by one.
 - `krabik run --platform ios` and `xcodegen generate` rewrite the committed
   `.xcodeproj` with new random ids. Restore it with `git checkout` unless the

@@ -217,7 +217,21 @@ abstract class BuildRustLibs : DefaultTask() {
     abis.get().forEachIndexed { index, abi ->
       execOperations.exec {
         workingDir = crateDirectory
-        environment(linkerVariables.get()[index], linkers.get()[index])
+        val linker = linkers.get()[index]
+        environment(linkerVariables.get()[index], linker)
+        // Crates with C code (TLS, compression, SQLite) compile it with the
+        // `cc` crate, which reads CC_<triple> and AR_<triple>. Point them at
+        // the NDK too, unless the environment already chose a compiler.
+        val tripleVariable = triples.get()[index].replace('-', '_')
+        if (System.getenv("CC_$tripleVariable") == null) {
+          environment("CC_$tripleVariable", linker)
+        }
+        val archiver = listOf("llvm-ar", "llvm-ar.exe")
+          .map { File(File(linker).parentFile, it) }
+          .firstOrNull { it.isFile }
+        if (archiver != null && System.getenv("AR_$tripleVariable") == null) {
+          environment("AR_$tripleVariable", archiver.path)
+        }
         val arguments = mutableListOf(
           "cargo",
           "build",

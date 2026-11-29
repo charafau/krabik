@@ -37,6 +37,10 @@ jobs:
       - run: cargo fmt --manifest-path packages/krabik-ui-dsl/plugin-codegen/Cargo.toml --check
       - run: cargo clippy --manifest-path packages/krabik-ui-dsl/plugin-codegen/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path packages/krabik-ui-dsl/plugin-codegen/Cargo.toml
+      # the layered example app; its tests use a local mock server, no network
+      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/example-mvvm/rust/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/example-mvvm/rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui-dsl/example-mvvm/rust/Cargo.toml
       - run: cargo fmt --manifest-path packages/krabik-ui-dsl/plugins/krabik-permissions/Cargo.toml --check
       - run: cargo clippy --manifest-path packages/krabik-ui-dsl/plugins/krabik-permissions/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path packages/krabik-ui-dsl/plugins/krabik-permissions/Cargo.toml
