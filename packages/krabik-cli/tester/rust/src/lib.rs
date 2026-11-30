@@ -5,10 +5,10 @@ mod theme;
 
 use jni::EnvUnowned;
 use jni::objects::JObject;
-use krabik_ui_dsl::app::{App, Component, set_app_factory};
-use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
-use krabik_ui_dsl::ui::{Button, Color, Column, Text, Theme, ThemeMode, Widget};
+use krabik_ui::app::{App, Component, set_app_factory};
+use krabik_ui::command::Command;
+use krabik_ui::scaffold::{AppBar, Scaffold};
+use krabik_ui::ui::{Button, Color, Column, Text, Theme, ThemeMode, Widget};
 
 /// Everything the user can do in the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -89,7 +89,7 @@ impl App for Counter {
 
 // Lets `krabik watch` hand a rebuilt library to the running app. The state
 // is kept as long as the layout of `Counter` and `Msg` stays the same.
-krabik_ui_dsl::hot_reload!(Counter);
+krabik_ui::hot_reload!(Counter);
 
 /// Called by the iOS host before it creates the root view.
 #[unsafe(no_mangle)]

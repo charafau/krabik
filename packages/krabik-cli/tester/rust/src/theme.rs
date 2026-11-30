@@ -11,7 +11,7 @@
 //! Rust does and for dialogs, and iOS its accent color (primary) in
 //! `ios/Sources/Assets.xcassets`: change them together.
 
-use krabik_ui_dsl::ui::Palette;
+use krabik_ui::ui::Palette;
 
 /// The app's colors in the light appearance.
 pub const LIGHT: Palette = Palette {

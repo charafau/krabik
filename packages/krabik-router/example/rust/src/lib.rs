@@ -21,15 +21,15 @@ use std::time::Duration;
 use jni::EnvUnowned;
 use jni::objects::JObject;
 use krabik_router::{Router, Routes};
-use krabik_ui_dsl::app::{App, Component, set_app_factory};
-use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::navigation::{BottomNavItem, Navigation};
-use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
-use krabik_ui_dsl::ui::{
+use krabik_ui::app::{App, Component, set_app_factory};
+use krabik_ui::command::Command;
+use krabik_ui::navigation::{BottomNavItem, Navigation};
+use krabik_ui::scaffold::{AppBar, Scaffold};
+use krabik_ui::ui::{
     Button, Color, Column, Icon, ListTile, ScrollView, Text, TextField, TextRole, Theme, ThemeMode,
     Widget,
 };
-use krabik_ui_dsl::view;
+use krabik_ui::view;
 
 /// Every page of the app, at its path.
 #[derive(Clone, Debug, PartialEq, Routes)]
@@ -376,7 +376,7 @@ impl App for RouterExample {
 }
 
 // Lets `krabik watch` hand a rebuilt library to the running app.
-krabik_ui_dsl::hot_reload!(RouterExample);
+krabik_ui::hot_reload!(RouterExample);
 
 /// Called by the iOS host before it creates the root view.
 #[unsafe(no_mangle)]

@@ -1,4 +1,4 @@
-//! Scaffold and build cross-platform Rust mobile apps with krabik-ui-dsl.
+//! Scaffold and build cross-platform Rust mobile apps with krabik-ui.
 //!
 //! The CLI lives in [`run`], which dispatches the parsed [`Args`] to the
 //! platform modules. The logic is in the library so that it can be tested
@@ -163,7 +163,7 @@ pub enum Commands {
     /// Check the development environment
     Doctor,
 
-    /// Create a new krabik-ui-dsl app (asks for the name and package when they are left out)
+    /// Create a new krabik-ui app (asks for the name and package when they are left out)
     Create {
         /// Project name: lowercase letters, digits, '-' and '_' (e.g. `my-app`) [asked for when left out]
         name: Option<String>,
@@ -172,7 +172,7 @@ pub enum Commands {
         #[arg(long)]
         package: Option<String>,
 
-        /// The krabik-ui-dsl directory of a krabik checkout [default: the checkout this CLI was built from]
+        /// The krabik-ui directory of a krabik checkout [default: the checkout this CLI was built from]
         #[arg(long, value_name = "DIR")]
         dsl_path: Option<PathBuf>,
     },
@@ -219,7 +219,7 @@ pub enum Commands {
         platform: Option<Platforms>,
     },
 
-    /// Create, generate and link plugins of krabik-ui-dsl apps
+    /// Create, generate and link plugins of krabik-ui apps
     #[command(subcommand)]
     Plugin(PluginCommand),
 
@@ -244,7 +244,7 @@ pub enum PluginCommand {
         /// Also declare a native view
         #[arg(long)]
         view: bool,
-        /// The krabik-ui-dsl directory of a krabik checkout [default: the checkout this CLI was built from]
+        /// The krabik-ui directory of a krabik checkout [default: the checkout this CLI was built from]
         #[arg(long, value_name = "DIR")]
         dsl_path: Option<PathBuf>,
     },
@@ -258,9 +258,9 @@ pub enum PluginCommand {
     Sync,
 }
 
-/// Creates the Rust, Android and iOS parts of a krabik-ui-dsl app in `root`.
+/// Creates the Rust, Android and iOS parts of a krabik-ui app in `root`.
 ///
-/// `dsl` is the krabik-ui-dsl directory of a checkout.
+/// `dsl` is the krabik-ui directory of a checkout.
 fn create_project(
     project: &ProjectName,
     package_prefix: &str,

@@ -1,6 +1,6 @@
 //! The [`Routes`] trait: an app's pages, each at a path.
 
-use krabik_ui_dsl::navigation::ScreenTransition;
+use krabik_ui::navigation::ScreenTransition;
 
 use crate::url::{segments, url_path};
 

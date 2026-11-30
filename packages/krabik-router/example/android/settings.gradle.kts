@@ -36,7 +36,7 @@ include(":app")
 
 // The framework's Android library, in a local krabik checkout.
 include(":krabik-ui")
-project(":krabik-ui").projectDir = file("../../../krabik-ui-dsl/shared/android")
+project(":krabik-ui").projectDir = file("../../../krabik-ui/shared/android")
 
 // The plugins the Rust crate depends on, linked by `krabik plugin sync`.
 apply(from = "krabik-plugins.settings.gradle.kts")

@@ -224,7 +224,7 @@ fn watch_fails_outside_of_a_project() {
         .stderr(predicate::str::contains("no Rust sources found"));
 }
 
-/// A fake `cargo` for a krabik-ui-dsl project: a build fails while the
+/// A fake `cargo` for a krabik-ui project: a build fails while the
 /// sources contain `BROKEN`, and produces the library otherwise.
 const FAKE_CARGO_DSL: &str = r#"#!/bin/sh
 echo "cargo $*" >> "$FAKE_LOG"
@@ -271,7 +271,7 @@ fi
 exit 0
 "#;
 
-/// A krabik-ui-dsl project named `demo`, watched by a running `krabik watch`.
+/// A krabik-ui project named `demo`, watched by a running `krabik watch`.
 struct HotWatch {
     _tools: FakeToolchain,
     work: TempDir,

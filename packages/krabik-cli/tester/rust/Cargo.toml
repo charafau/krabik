@@ -11,7 +11,7 @@ crate-type = ["staticlib", "cdylib"]
 [dependencies]
 # The framework is used from a local krabik checkout. `hot-reload` lets
 # `krabik watch` put new code into the running app during development.
-krabik-ui-dsl = { path = "/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/rust", features = ["hot-reload"] }
+krabik-ui = { path = "/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/rust", features = ["hot-reload"] }
 jni = "0.22"
 
 # The crate is a project of its own. The empty table keeps cargo from

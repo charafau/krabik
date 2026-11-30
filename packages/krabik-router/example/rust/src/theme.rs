@@ -14,7 +14,7 @@
 //! `TYPOGRAPHY` is the app's type scale: a style per text role, used
 //! with `Text::new(..).style(TextRole::HeadlineLarge)`.
 
-use krabik_ui_dsl::ui::{FontWeight, Palette, TextStyle, Typography};
+use krabik_ui::ui::{FontWeight, Palette, TextStyle, Typography};
 
 /// The app's colors in the light appearance.
 pub const LIGHT: Palette = Palette {

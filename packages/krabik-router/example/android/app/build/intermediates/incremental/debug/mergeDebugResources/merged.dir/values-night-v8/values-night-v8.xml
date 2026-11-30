@@ -7,7 +7,7 @@
     <style name="Theme.AppCompat.DayNight.Dialog.MinWidth" parent="Theme.AppCompat.Dialog.MinWidth"/>
     <style name="Theme.AppCompat.DayNight.DialogWhenLarge" parent="Theme.AppCompat.DialogWhenLarge"/>
     <style name="Theme.AppCompat.DayNight.NoActionBar" parent="Theme.AppCompat.NoActionBar"/>
-    <style name="Theme.KrabikUiDsl" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.KrabikUi" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/md_theme_dark_primary</item>
         <item name="colorOnPrimary">@color/md_theme_dark_on_primary</item>
         <item name="colorPrimaryContainer">@color/md_theme_dark_primary_container</item>

@@ -1,8 +1,6 @@
 //! The [`Router`]: the pages the user opened, as the app's state.
 
-use krabik_ui_dsl::navigation::{
-    BottomNavItem, BottomNavigation, Navigation, Route, ScreenTransition,
-};
+use krabik_ui::navigation::{BottomNavItem, BottomNavigation, Navigation, Route, ScreenTransition};
 
 use crate::Routes;
 
@@ -253,7 +251,7 @@ impl<R: Routes> Router<R> {
     /// A redirected page is shown as its replacement, and the pages above
     /// it are hidden until the guard lets it through. A replacement is
     /// guarded too, up to [`MAX_REDIRECTS`] times; a longer chain is a loop,
-    /// reported with `krabik_ui_dsl::log::error`, and shows its last page.
+    /// reported with `krabik_ui::log::error`, and shows its last page.
     pub fn navigation<M>(&self, guard: impl Fn(&R) -> Option<R>) -> Navigation<M> {
         let mut shown: Vec<R> = Vec::new();
         for page in self.stack() {
@@ -293,7 +291,7 @@ fn follow<R: Routes>(page: &R, guard: &impl Fn(&R) -> Option<R>) -> (R, bool) {
         }
     }
     let trail: Vec<String> = path.iter().map(Routes::path).collect();
-    krabik_ui_dsl::log::error(&format!("redirect loop: {}", trail.join(" -> ")));
+    krabik_ui::log::error(&format!("redirect loop: {}", trail.join(" -> ")));
     let target = path.pop().expect("not empty");
     (target, true)
 }

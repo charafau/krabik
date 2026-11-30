@@ -1,0 +1,433 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		165C659219E1B106F7F5A7C0 /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE507212ECCFC804FE4B701 /* GeneratedPluginRegistrant.swift */; };
+		37A20F445874CA5D889E2575 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E836FC582CC732BACBD3AC /* ContentView.swift */; };
+		63C223089C1A1A36EAD130BE /* KrabikChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9DB9EB34338F510E1BF07AC /* KrabikChrome.swift */; };
+		7C52A95E9AA7CE5379090843 /* ExampleMvvmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11EBB335500C84D0D3D82D5C /* ExampleMvvmApp.swift */; };
+		81C46026426DF49D1AE411F6 /* KrabikPlugins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EFDDFB9D226A1E90FA48EF1 /* KrabikPlugins.swift */; };
+		91FFD419DE60FDAC2DF8F474 /* RustRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B293F636E54E8C4784AB49 /* RustRootView.swift */; };
+		C396BB02D848A1DE94CC89F5 /* KrabikRangeSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24D8C14D7EBA6FA27B30865 /* KrabikRangeSlider.swift */; };
+		D49AC32D9EDA6AB5D5F341FB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 692B1ECCE0E47117B6F49A77 /* Assets.xcassets */; };
+		EEA0319517EA8B4FBF41C638 /* KrabikHostController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90856E91D349DA27481B050B /* KrabikHostController.swift */; };
+		F85947B7C517B6DFF5DFEA2B /* KrabikNativeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762BA4DB11494F4D89918F0A /* KrabikNativeViews.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		093B094B63BCAC75178700D2 /* Bridging.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bridging.h; sourceTree = "<group>"; };
+		11EBB335500C84D0D3D82D5C /* ExampleMvvmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleMvvmApp.swift; sourceTree = "<group>"; };
+		48B293F636E54E8C4784AB49 /* RustRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustRootView.swift; sourceTree = "<group>"; };
+		692B1ECCE0E47117B6F49A77 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6EFDDFB9D226A1E90FA48EF1 /* KrabikPlugins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikPlugins.swift; sourceTree = "<group>"; };
+		762BA4DB11494F4D89918F0A /* KrabikNativeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikNativeViews.swift; sourceTree = "<group>"; };
+		89916E843AC079A827259920 /* KrabikIOS.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KrabikIOS.h; sourceTree = "<group>"; };
+		90856E91D349DA27481B050B /* KrabikHostController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikHostController.swift; sourceTree = "<group>"; };
+		AFE507212ECCFC804FE4B701 /* GeneratedPluginRegistrant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedPluginRegistrant.swift; sourceTree = "<group>"; };
+		C58393240F138815569EFEC1 /* ExampleMvvm.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ExampleMvvm.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D8E836FC582CC732BACBD3AC /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		DB0B80868213E065971815C0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E24D8C14D7EBA6FA27B30865 /* KrabikRangeSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikRangeSlider.swift; sourceTree = "<group>"; };
+		F9DB9EB34338F510E1BF07AC /* KrabikChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikChrome.swift; sourceTree = "<group>"; };
+		"TEMP_8470C85A-8E4A-4412-A5A9-F51C72F565FB" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0306C4D3C018D30872AB5DAF = {
+			isa = PBXGroup;
+			children = (
+				F17EE4D7D82CD61F184793ED /* krabik-ui */,
+				E8292EAB920E0819BC5374EF /* KrabikPlugins */,
+				034BF36578D5627A2475EE51 /* Sources */,
+				2AAFD675F6DBE1A97AC81C1B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		034BF36578D5627A2475EE51 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				692B1ECCE0E47117B6F49A77 /* Assets.xcassets */,
+				093B094B63BCAC75178700D2 /* Bridging.h */,
+				11EBB335500C84D0D3D82D5C /* ExampleMvvmApp.swift */,
+				DB0B80868213E065971815C0 /* Info.plist */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		2675F5732186C22BFE786C27 /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				D8E836FC582CC732BACBD3AC /* ContentView.swift */,
+				F9DB9EB34338F510E1BF07AC /* KrabikChrome.swift */,
+				90856E91D349DA27481B050B /* KrabikHostController.swift */,
+				89916E843AC079A827259920 /* KrabikIOS.h */,
+				762BA4DB11494F4D89918F0A /* KrabikNativeViews.swift */,
+				6EFDDFB9D226A1E90FA48EF1 /* KrabikPlugins.swift */,
+				E24D8C14D7EBA6FA27B30865 /* KrabikRangeSlider.swift */,
+				48B293F636E54E8C4784AB49 /* RustRootView.swift */,
+			);
+			path = ios;
+			sourceTree = "<group>";
+		};
+		2AAFD675F6DBE1A97AC81C1B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C58393240F138815569EFEC1 /* ExampleMvvm.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		539518963B16DB202BB8F32E /* shared */ = {
+			isa = PBXGroup;
+			children = (
+				2675F5732186C22BFE786C27 /* ios */,
+			);
+			path = shared;
+			sourceTree = "<group>";
+		};
+		E8292EAB920E0819BC5374EF /* KrabikPlugins */ = {
+			isa = PBXGroup;
+			children = (
+				AFE507212ECCFC804FE4B701 /* GeneratedPluginRegistrant.swift */,
+			);
+			path = KrabikPlugins;
+			sourceTree = "<group>";
+		};
+		F17EE4D7D82CD61F184793ED /* krabik-ui */ = {
+			isa = PBXGroup;
+			children = (
+				539518963B16DB202BB8F32E /* shared */,
+			);
+			name = "krabik-ui";
+			path = ../..;
+			sourceTree = "<group>";
+		};
+		"TEMP_A0C26CED-D901-4059-A533-AE62861EAC99" /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				"TEMP_8470C85A-8E4A-4412-A5A9-F51C72F565FB" /* Signing.xcconfig */,
+			);
+			path = ios;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		DB9CDDD887630DA1956067B7 /* ExampleMvvm */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F19EBB6B176F3AED6F50BBB7 /* Build configuration list for PBXNativeTarget "ExampleMvvm" */;
+			buildPhases = (
+				8F854BA83E488D56E0B9D0BE /* Build Rust library */,
+				04BE836FADDE6C150B411D84 /* Sources */,
+				8AF66A1351FD2C91B1D2E3E2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ExampleMvvm;
+			packageProductDependencies = (
+			);
+			productName = ExampleMvvm;
+			productReference = C58393240F138815569EFEC1 /* ExampleMvvm.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6FCFC9753C74DB173CA546DD /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					DB9CDDD887630DA1956067B7 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = E543C0974A1940965BE27667 /* Build configuration list for PBXProject "ExampleMvvm" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0306C4D3C018D30872AB5DAF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 2AAFD675F6DBE1A97AC81C1B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				DB9CDDD887630DA1956067B7 /* ExampleMvvm */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8AF66A1351FD2C91B1D2E3E2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D49AC32D9EDA6AB5D5F341FB /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		8F854BA83E488D56E0B9D0BE /* Build Rust library */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust library";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../../shared/build-rust-ios.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		04BE836FADDE6C150B411D84 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				37A20F445874CA5D889E2575 /* ContentView.swift in Sources */,
+				7C52A95E9AA7CE5379090843 /* ExampleMvvmApp.swift in Sources */,
+				165C659219E1B106F7F5A7C0 /* GeneratedPluginRegistrant.swift in Sources */,
+				63C223089C1A1A36EAD130BE /* KrabikChrome.swift in Sources */,
+				EEA0319517EA8B4FBF41C638 /* KrabikHostController.swift in Sources */,
+				F85947B7C517B6DFF5DFEA2B /* KrabikNativeViews.swift in Sources */,
+				81C46026426DF49D1AE411F6 /* KrabikPlugins.swift in Sources */,
+				C396BB02D848A1DE94CC89F5 /* KrabikRangeSlider.swift in Sources */,
+				91FFD419DE60FDAC2DF8F474 /* RustRootView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0C8337D0DCA25FE1872282D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_8470C85A-8E4A-4412-A5A9-F51C72F565FB" /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		28DCB33EE1839D5E01152AD7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Sources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../rust/target/xcode/$(PLATFORM_NAME)-$(CONFIGURATION)",
+				);
+				OTHER_LDFLAGS = (
+					"-l$(RUST_LIB)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.example-mvvm";
+				PRODUCT_NAME = ExampleMvvm;
+				RUST_LIB = example_mvvm;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/Bridging.h;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2B76416B4B024A906B337F6D /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_8470C85A-8E4A-4412-A5A9-F51C72F565FB" /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		E325DB6CCACE0F2EA24F233F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Sources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../rust/target/xcode/$(PLATFORM_NAME)-$(CONFIGURATION)",
+				);
+				OTHER_LDFLAGS = (
+					"-l$(RUST_LIB)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.example-mvvm";
+				PRODUCT_NAME = ExampleMvvm;
+				RUST_LIB = example_mvvm;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/Bridging.h;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		E543C0974A1940965BE27667 /* Build configuration list for PBXProject "ExampleMvvm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C8337D0DCA25FE1872282D8 /* Debug */,
+				2B76416B4B024A906B337F6D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F19EBB6B176F3AED6F50BBB7 /* Build configuration list for PBXNativeTarget "ExampleMvvm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E325DB6CCACE0F2EA24F233F /* Debug */,
+				28DCB33EE1839D5E01152AD7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 6FCFC9753C74DB173CA546DD /* Project object */;
+}

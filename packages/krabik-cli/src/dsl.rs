@@ -1,4 +1,4 @@
-//! The project template of a krabik-ui-dsl app.
+//! The project template of a krabik-ui app.
 //!
 //! The framework is not published anywhere yet, so a project refers to a
 //! local checkout of it by path: the Rust crate, the Kotlin and Swift hosts
@@ -14,13 +14,13 @@ use std::process::Command;
 use crate::naming::ProjectName;
 use crate::{run_command, theme};
 
-/// The krabik-ui-dsl directory of the checkout this CLI was built from.
-const DEFAULT_DSL_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../krabik-ui-dsl");
+/// The krabik-ui directory of the checkout this CLI was built from.
+const DEFAULT_DSL_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../krabik-ui");
 
 /// The app of the framework whose Android shell is used as the template.
 const TEMPLATE_APP: &str = "example-todo-minimal";
 
-/// What a krabik-ui-dsl directory has to contain to create a project from it.
+/// What a krabik-ui directory has to contain to create a project from it.
 const REQUIRED: [&str; 5] = [
     "rust/Cargo.toml",
     "shared/android/rust.gradle.kts",
@@ -49,7 +49,7 @@ const ANDROID_BOILERPLATE: [&str; 8] = [
 /// framework's directory: TOML, Kotlin, YAML, a shell script and a C header.
 const UNSUPPORTED_PATH_CHARS: [char; 6] = ['"', '\\', '$', '`', '\n', '#'];
 
-/// Finds the krabik-ui-dsl directory a project is created from.
+/// Finds the krabik-ui directory a project is created from.
 ///
 /// `path` is the value of `--dsl-path`. Without it the checkout this CLI was
 /// built from is used. The result is absolute, because it is written into
@@ -61,15 +61,15 @@ pub fn resolve_dsl_path(path: Option<&Path>) -> Result<String> {
     let hint = if given {
         "check --dsl-path"
     } else {
-        "pass the krabik-ui-dsl directory of a krabik checkout with --dsl-path"
+        "pass the krabik-ui directory of a krabik checkout with --dsl-path"
     };
 
     let dsl = fs::canonicalize(&path)
-        .map_err(|_| anyhow!("krabik-ui-dsl not found at {}; {hint}", path.display()))?;
+        .map_err(|_| anyhow!("krabik-ui not found at {}; {hint}", path.display()))?;
 
     if let Some(missing) = REQUIRED.iter().find(|file| !dsl.join(file).exists()) {
         return Err(anyhow!(
-            "{} is not a krabik-ui-dsl directory ({missing} is missing); {hint}",
+            "{} is not a krabik-ui directory ({missing} is missing); {hint}",
             dsl.display()
         ));
     }
@@ -89,7 +89,7 @@ pub fn resolve_dsl_path(path: Option<&Path>) -> Result<String> {
     Ok(dsl)
 }
 
-/// Creates the Rust, Android and iOS parts of a krabik-ui-dsl app in `root`.
+/// Creates the Rust, Android and iOS parts of a krabik-ui app in `root`.
 ///
 /// `dsl` is the directory returned by [`resolve_dsl_path`].
 pub fn create_dsl_project(
@@ -113,7 +113,7 @@ pub fn create_dsl_project(
     Ok(())
 }
 
-/// The framework's guide for coding agents, relative to the krabik-ui-dsl
+/// The framework's guide for coding agents, relative to the krabik-ui
 /// directory.
 const AGENT_GUIDE: &str = "docs/for-agents.md";
 
@@ -152,7 +152,7 @@ fn agents_md(name: &ProjectName, package_prefix: &str, dsl: &str, guide: Option<
     let mut text = format!(
         r#"# AGENTS.md
 
-`{package}` is a krabik-ui-dsl app: the UI is written in Rust and drawn with
+`{package}` is a krabik-ui app: the UI is written in Rust and drawn with
 native Android and iOS widgets.
 
 - `rust/`: the app crate, where all app code goes. `rust/src/lib.rs` only
@@ -184,7 +184,7 @@ native Android and iOS widgets.
 
 Keep the entry points in `rust/src/lib.rs` under these names, the shells call
 them: `{install}` (iOS), `{jni_install}` (Android), and the
-`krabik_ui_dsl::hot_reload!` line.
+`krabik_ui::hot_reload!` line.
 
 ## Commands
 
@@ -278,7 +278,7 @@ crate-type = ["staticlib", "cdylib"]
 [dependencies]
 # The framework is used from a local krabik checkout. `hot-reload` lets
 # `krabik watch` put new code into the running app during development.
-krabik-ui-dsl = {{ path = "{dsl}/rust", features = ["hot-reload"] }}
+krabik-ui = {{ path = "{dsl}/rust", features = ["hot-reload"] }}
 jni = "0.22"
 
 # The crate is a project of its own. The empty table keeps cargo from
@@ -313,9 +313,7 @@ mod theme;
 
 use jni::EnvUnowned;
 use jni::objects::JObject;
-use krabik_ui_dsl::app::{{App, Component, set_app_factory}};
-use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::{{Theme, ThemeMode, Widget}};
+use krabik_ui::prelude::*;
 use sample::{{SampleMsg, SampleState, SampleView}};
 
 /// The app: it owns the state and hands messages and rendering to the
@@ -370,7 +368,7 @@ impl App for SampleApp {{
 // Lets `krabik watch` hand a rebuilt library to the running app. The state
 // is kept as long as the layout of `SampleApp`, `SampleState` and
 // `SampleMsg` stays the same.
-krabik_ui_dsl::hot_reload!(SampleApp);
+krabik_ui::hot_reload!(SampleApp);
 
 /// Called by the iOS host before it creates the root view.
 #[unsafe(no_mangle)]
@@ -407,7 +405,7 @@ pub use view::SampleView;
 const SAMPLE_STATE_RS: &str = r#"//! What the sample screen knows, and how messages change it. Nothing here
 //! draws anything: the view in `view.rs` reads this state.
 
-use krabik_ui_dsl::command::Command;
+use krabik_ui::command::Command;
 
 /// Everything the user can do on the sample screen.
 #[derive(Clone, Debug, PartialEq)]
@@ -471,9 +469,7 @@ fn sample_view_rs(name: &ProjectName) -> String {
         r#"//! How the sample screen looks. The view only reads the state; a button
 //! sends a message, and `SampleState::update` in `state.rs` handles it.
 
-use krabik_ui_dsl::scaffold::{{AppBar, Scaffold}};
-use krabik_ui_dsl::ui::{{Button, Color, Column, Text, TextRole, Widget}};
-use krabik_ui_dsl::view;
+use krabik_ui::prelude::*;
 
 use super::{{SampleMsg, SampleState}};
 
@@ -931,7 +927,7 @@ mod tests {
     use super::*;
     use crate::rust;
 
-    const DSL: &str = "/work/krabik/packages/krabik-ui-dsl";
+    const DSL: &str = "/work/krabik/packages/krabik-ui";
 
     #[test]
     fn test_cargo_toml_depends_on_the_framework_with_hot_reload() {
@@ -941,7 +937,7 @@ mod tests {
 
         // `run` and `watch` recognise the project by this dependency
         let dependency = rust::dsl_dependency(&toml).expect("the dependency is declared");
-        assert!(dependency.contains("/work/krabik/packages/krabik-ui-dsl/rust"));
+        assert!(dependency.contains("/work/krabik/packages/krabik-ui/rust"));
         assert!(crate::hot::is_hot_reload_project(&toml));
     }
 
@@ -960,7 +956,7 @@ mod tests {
             ),
             "{lib}"
         );
-        assert!(lib.contains("krabik_ui_dsl::hot_reload!(SampleApp);"));
+        assert!(lib.contains("krabik_ui::hot_reload!(SampleApp);"));
         assert!(lib.contains("mod sample;"));
         // the braces of the template are not left doubled
         assert!(!lib.contains("{{"), "{lib}");
@@ -977,7 +973,7 @@ mod tests {
 
         // the state is plain data and logic, it draws nothing
         assert!(SAMPLE_STATE_RS.contains("pub struct SampleState"));
-        assert!(!SAMPLE_STATE_RS.contains("krabik_ui_dsl::ui"));
+        assert!(!SAMPLE_STATE_RS.contains("krabik_ui::ui"));
     }
 
     #[test]
@@ -986,20 +982,18 @@ mod tests {
         let guide = "# Guide\n\n[tutorial](./tutorial/README.md), [gaps](../MISSING.md)\n";
         let text = agents_md(&name, "com.example", DSL, Some(guide));
 
-        assert!(text.contains("`my-app` is a krabik-ui-dsl app"), "{text}");
+        assert!(text.contains("`my-app` is a krabik-ui app"), "{text}");
         assert!(text.contains("`my_app_install`"), "{text}");
         assert!(
             text.contains("`Java_com_example_my_1app_AppBridge_install`"),
             "{text}"
         );
         assert!(
-            text.contains(
-                "[tutorial](/work/krabik/packages/krabik-ui-dsl/docs/tutorial/README.md)"
-            ),
+            text.contains("[tutorial](/work/krabik/packages/krabik-ui/docs/tutorial/README.md)"),
             "{text}"
         );
         assert!(
-            text.contains("[gaps](/work/krabik/packages/krabik-ui-dsl/MISSING.md)"),
+            text.contains("[gaps](/work/krabik/packages/krabik-ui/MISSING.md)"),
             "{text}"
         );
         assert!(!text.contains("{{"), "{text}");
@@ -1010,9 +1004,9 @@ mod tests {
         let name = ProjectName::parse("my-app").unwrap();
         let text = agents_md(&name, "com.example", DSL, None);
 
-        assert!(text.contains("`my-app` is a krabik-ui-dsl app"), "{text}");
+        assert!(text.contains("`my-app` is a krabik-ui app"), "{text}");
         assert!(
-            text.contains("/work/krabik/packages/krabik-ui-dsl/docs/tutorial/README.md"),
+            text.contains("/work/krabik/packages/krabik-ui/docs/tutorial/README.md"),
             "{text}"
         );
     }
@@ -1036,7 +1030,7 @@ mod tests {
         assert!(settings.contains("rootProject.name = \"my-app\""));
         assert!(settings.contains(
             "project(\":krabik-ui\").projectDir = \
-             file(\"/work/krabik/packages/krabik-ui-dsl/shared/android\")"
+             file(\"/work/krabik/packages/krabik-ui/shared/android\")"
         ));
         // the backslashes of the regular expressions are kept
         assert!(settings.contains(r#"includeGroupByRegex("com\\.android.*")"#));
@@ -1056,8 +1050,8 @@ mod tests {
         assert!(yml.contains("\nname: MyApp\n"));
         assert!(yml.contains("PRODUCT_BUNDLE_IDENTIFIER: com.example.my-app"));
         assert!(yml.contains("RUST_LIB: my_app"));
-        assert!(yml.contains("- path: \"/work/krabik/packages/krabik-ui-dsl/shared/ios\""));
-        assert!(yml.contains("\"/work/krabik/packages/krabik-ui-dsl/shared/build-rust-ios.sh\""));
+        assert!(yml.contains("- path: \"/work/krabik/packages/krabik-ui/shared/ios\""));
+        assert!(yml.contains("\"/work/krabik/packages/krabik-ui/shared/build-rust-ios.sh\""));
     }
 
     #[test]
@@ -1065,9 +1059,7 @@ mod tests {
         let header = bridging_header("my_app_install", DSL);
         assert!(header.contains("void my_app_install(void);"));
         assert!(
-            header.contains(
-                "#include \"/work/krabik/packages/krabik-ui-dsl/shared/ios/KrabikIOS.h\""
-            )
+            header.contains("#include \"/work/krabik/packages/krabik-ui/shared/ios/KrabikIOS.h\"")
         );
 
         let swift = app_swift("MyApp", "my_app_install");
@@ -1079,14 +1071,14 @@ mod tests {
     fn test_resolve_dsl_path_defaults_to_the_checkout() {
         let dsl = resolve_dsl_path(None).unwrap();
         assert!(Path::new(&dsl).is_absolute());
-        assert!(dsl.ends_with("krabik-ui-dsl"), "{dsl}");
+        assert!(dsl.ends_with("krabik-ui"), "{dsl}");
     }
 
     #[test]
     fn test_resolve_dsl_path_rejects_other_directories() {
         let dir = std::env::temp_dir();
         let err = resolve_dsl_path(Some(&dir)).unwrap_err().to_string();
-        assert!(err.contains("is not a krabik-ui-dsl directory"), "{err}");
+        assert!(err.contains("is not a krabik-ui directory"), "{err}");
         assert!(err.contains("--dsl-path"), "{err}");
 
         let err = resolve_dsl_path(Some(Path::new("/does/not/exist")))

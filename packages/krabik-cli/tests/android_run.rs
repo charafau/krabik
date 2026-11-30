@@ -199,7 +199,7 @@ fi
 exit 0
 "#;
 
-/// The tools of a krabik-ui-dsl project: `cargo` must not be called, Gradle
+/// The tools of a krabik-ui project: `cargo` must not be called, Gradle
 /// builds the Rust library.
 fn dsl_tools() -> FakeToolchain {
     FakeToolchain::new(&[
@@ -215,7 +215,7 @@ fn dsl_tools() -> FakeToolchain {
     ])
 }
 
-/// Creates a krabik-ui-dsl project named `demo` and returns its root.
+/// Creates a krabik-ui project named `demo` and returns its root.
 fn create_dsl_project(tools: &FakeToolchain, work: &TempDir) -> std::path::PathBuf {
     let dsl = fake_dsl(work.path());
     cli(tools)

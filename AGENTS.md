@@ -9,11 +9,11 @@ packages:
 | Package | What it is | Agent guide |
 |---|---|---|
 | `packages/krabik-cli` | The `krabik` CLI: create, build, run and watch Android and iOS apps; plugin tooling | this file |
-| `packages/krabik-ui-dsl` | A UI framework: the whole app in Rust, drawn with native widgets, hot reload | [packages/krabik-ui-dsl/AGENTS.md](packages/krabik-ui-dsl/AGENTS.md) |
-| `packages/krabik-router` | Typed routes for krabik-ui-dsl apps: `#[derive(Routes)]`, a `Router` with tabs, guards and deep links | its [README](packages/krabik-router/README.md) |
+| `packages/krabik-ui` | A UI framework: the whole app in Rust, drawn with native widgets, hot reload | [packages/krabik-ui/AGENTS.md](packages/krabik-ui/AGENTS.md) |
+| `packages/krabik-router` | Typed routes for krabik-ui apps: `#[derive(Routes)]`, a `Router` with tabs, guards and deep links | its [README](packages/krabik-router/README.md) |
 
-**Writing an app with krabik-ui-dsl** (not changing the framework)? Read
-[packages/krabik-ui-dsl/docs/for-agents.md](packages/krabik-ui-dsl/docs/for-agents.md).
+**Writing an app with krabik-ui** (not changing the framework)? Read
+[packages/krabik-ui/docs/for-agents.md](packages/krabik-ui/docs/for-agents.md).
 
 ## Workspaces: always check which one you are in
 
@@ -22,11 +22,11 @@ only sees the root one.
 
 - **Root workspace**: `krabik-cli` (default member, so `cargo run -- <args>`
   runs the CLI).
-- **`packages/krabik-ui-dsl/rust`**: its own workspace (framework + macros)
+- **`packages/krabik-ui/rust`**: its own workspace (framework + macros)
   with its own `rust-toolchain.toml` that installs the Android and iOS targets.
 - **Standalone crates**, each with an empty `[workspace]` table:
-  `packages/krabik-ui-dsl/plugin-codegen`, `packages/krabik-ui-dsl/plugins/*`,
-  `packages/krabik-ui-dsl/harness/rust`, `harness/plugins/krabik-echo`, and
+  `packages/krabik-ui/plugin-codegen`, `packages/krabik-ui/plugins/*`,
+  `packages/krabik-ui/harness/rust`, `harness/plugins/krabik-echo`, and
   the `rust/` of `example`, `example-todo`, `example-todo-minimal`,
   `example-rop`, `example-mvvm`.
 - **`packages/krabik-router`**: its own workspace (router + `macros`); its
@@ -44,12 +44,12 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
 # the DSL framework
-cargo fmt --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --all --check
-cargo clippy --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --workspace --all-targets --all-features -- -D warnings
-cargo test --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --workspace --all-features
+cargo fmt --manifest-path packages/krabik-ui/rust/Cargo.toml --all --check
+cargo clippy --manifest-path packages/krabik-ui/rust/Cargo.toml --workspace --all-targets --all-features -- -D warnings
+cargo test --manifest-path packages/krabik-ui/rust/Cargo.toml --workspace --all-features
 
 # each standalone crate you touched: fmt --check, clippy --all-targets -D warnings, test
-cargo test --manifest-path packages/krabik-ui-dsl/example/rust/Cargo.toml
+cargo test --manifest-path packages/krabik-ui/example/rust/Cargo.toml
 
 # the router
 cargo fmt --manifest-path packages/krabik-router/Cargo.toml --all --check
@@ -62,8 +62,8 @@ Platform code compiles only for its target; a host build skips it. After
 touching `rust/src/android` or `rust/src/ios` in the framework:
 
 ```sh
-cargo clippy --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --target aarch64-linux-android -- -D warnings
-cargo clippy --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --target aarch64-apple-ios-sim -- -D warnings
+cargo clippy --manifest-path packages/krabik-ui/rust/Cargo.toml --target aarch64-linux-android -- -D warnings
+cargo clippy --manifest-path packages/krabik-ui/rust/Cargo.toml --target aarch64-apple-ios-sim -- -D warnings
 ```
 
 Run only the checks relevant to what you changed, but always the ones for
@@ -89,7 +89,7 @@ every crate you edited.
 | Command | Meaning |
 |---|---|
 | `doctor` | Check the development environment |
-| `create [name] [--package] [--dsl-path]` | New krabik-ui-dsl app; in a terminal it asks for the name and package when they are left out |
+| `create [name] [--package] [--dsl-path]` | New krabik-ui app; in a terminal it asks for the name and package when they are left out |
 | `toolchain` | Install the needed Rust targets |
 | `devices [-a]`, `launch <emulator> <platform>` | List devices, boot an emulator or simulator |
 | `run [device] [--platform] [--abi]` | Build, install and start; uses the only running device, or asks (a list of running ones, or of ones to boot) |
@@ -101,12 +101,12 @@ every crate you edited.
 
 The DSL template lives in `packages/krabik-cli/src/dsl.rs`: generated files
 are Rust string functions there, the Android boilerplate is copied from
-`packages/krabik-ui-dsl/example-todo-minimal/android`. Tests:
+`packages/krabik-ui/example-todo-minimal/android`. Tests:
 `packages/krabik-cli/tests/create.rs`.
 
 ## Gotchas
 
-- Adding a Swift file under `packages/krabik-ui-dsl/shared/ios` or an app's
+- Adding a Swift file under `packages/krabik-ui/shared/ios` or an app's
   `ios/Sources` needs `xcodegen generate` in **every** app (`harness`,
   `example`, `example-todo`, `example-todo-minimal`, `example-rop`,
   `example-mvvm`, and `packages/krabik-router/example`): the committed `.xcodeproj` lists files

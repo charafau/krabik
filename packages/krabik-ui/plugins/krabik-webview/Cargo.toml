@@ -1,0 +1,19 @@
+[package]
+name = "krabik-webview"
+version = "0.1.0"
+edition = "2024"
+description = "A krabik-ui plugin: a web page inside the application, the platform's web view."
+
+[dependencies]
+krabik-ui = { path = "../../rust" }
+
+[dev-dependencies]
+krabik-plugin-codegen = { path = "../../plugin-codegen" }
+
+# Read by `krabik plugin generate` and `krabik plugin sync`.
+[package.metadata.krabik.plugin]
+android = { package = "dev.krabik.webview", plugin = "WebViewPlugin" }
+ios = { plugin = "KrabikWebViewPlugin", frameworks = ["WebKit"] }
+
+# Not part of any enclosing workspace.
+[workspace]

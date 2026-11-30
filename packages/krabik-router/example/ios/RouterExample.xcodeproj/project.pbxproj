@@ -62,12 +62,12 @@
 			);
 			sourceTree = "<group>";
 		};
-		0A4D07116085C93D629AB2D7 /* krabik-ui-dsl */ = {
+		0A4D07116085C93D629AB2D7 /* krabik-ui */ = {
 			isa = PBXGroup;
 			children = (
 				6D2348257E05169E307E3303 /* shared */,
 			);
-			path = "krabik-ui-dsl";
+			path = "krabik-ui";
 			sourceTree = "<group>";
 		};
 		0CCAF3B57B826EC6A4EB56DD /* KrabikPlugins */ = {
@@ -96,7 +96,7 @@
 		4633DE7DC85716AA8724706F /* packages */ = {
 			isa = PBXGroup;
 			children = (
-				0A4D07116085C93D629AB2D7 /* krabik-ui-dsl */,
+				0A4D07116085C93D629AB2D7 /* krabik-ui */,
 			);
 			name = packages;
 			path = ../../..;
@@ -253,7 +253,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../../../krabik-ui-dsl/shared/build-rust-ios.sh\"\n";
+			shellScript = "\"$SRCROOT/../../../krabik-ui/shared/build-rust-ios.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

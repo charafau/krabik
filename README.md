@@ -12,8 +12,8 @@ This repository is a Cargo workspace with the krabik toolchain and libraries:
 
 | Package | Description |
 | --- | --- |
-| [`packages/krabik-cli`](packages/krabik-cli/) | The `krabik` CLI: scaffold, build, run, and watch krabik-ui-dsl apps on Android and iOS. |
-| [`packages/krabik-ui-dsl`](packages/krabik-ui-dsl/) | A UI framework: the whole app is written in Rust and drawn with native Android and iOS widgets, with hot reload during development. |
+| [`packages/krabik-cli`](packages/krabik-cli/) | The `krabik` CLI: scaffold, build, run, and watch krabik-ui apps on Android and iOS. |
+| [`packages/krabik-ui`](packages/krabik-ui/) | A UI framework: the whole app is written in Rust and drawn with native Android and iOS widgets, with hot reload during development. |
 
 ## Quick start
 
@@ -27,18 +27,18 @@ krabik run             # build, install and launch the app
 krabik watch           # put every change into the running app, state kept
 ```
 
-The app is a [krabik-ui-dsl](packages/krabik-ui-dsl/) app: the whole app, UI
+The app is a [krabik-ui](packages/krabik-ui/) app: the whole app, UI
 included, is written in Rust and drawn with native widgets.
 
 See [`packages/krabik-cli/README.md`](packages/krabik-cli/README.md) for the full
 command reference and platform requirements, and the
-[krabik-ui-dsl tutorial](packages/krabik-ui-dsl/docs/tutorial/README.md) for
+[krabik-ui tutorial](packages/krabik-ui/docs/tutorial/README.md) for
 writing such an app.
 
 ## Development
 
-Coding agents: see [AGENTS.md](AGENTS.md). Agents writing a krabik-ui-dsl app
-should read [its guide](packages/krabik-ui-dsl/docs/for-agents.md), which
+Coding agents: see [AGENTS.md](AGENTS.md). Agents writing a krabik-ui app
+should read [its guide](packages/krabik-ui/docs/for-agents.md), which
 `krabik create` also copies into new projects.
 
 ```sh
@@ -55,9 +55,9 @@ repository root runs the CLI:
 cargo run -- create my-app
 ```
 
-`packages/krabik-ui-dsl` is not part of the workspace; it has its own
+`packages/krabik-ui` is not part of the workspace; it has its own
 workspace and toolchain file. Test it with:
 
 ```sh
-cargo test --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --workspace --all-features
+cargo test --manifest-path packages/krabik-ui/rust/Cargo.toml --workspace --all-features
 ```

@@ -8,7 +8,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.KrabikUiDsl">
+        android:theme="@style/Theme.KrabikUi">
         <!-- The Rust session lives as long as the activity, so rotation and
              similar changes resize the app instead of recreating it. -->
         <activity

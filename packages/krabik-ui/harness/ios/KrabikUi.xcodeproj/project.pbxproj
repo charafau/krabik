@@ -1,0 +1,587 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		15A7318AC0F844DD8BA7FFAD /* GalleryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3FB01892118F3C719072BFD /* GalleryUITests.swift */; };
+		216410BF84724329080BC97E /* KrabikPlugins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6A5681D23CDC84B10AD1F7 /* KrabikPlugins.swift */; };
+		27F50EFA26FA3402F53B2B9C /* KrabikChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6AD12CB14BA86E4520C184 /* KrabikChrome.swift */; };
+		332B96262D7B0F9A27BE7363 /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = E39288A9EDEA1324E754F1D8 /* GeneratedPluginRegistrant.swift */; };
+		5C5166FF3A516FDCAE9F92B2 /* KrabikNativeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADBA0DC1D2BDBFF764A29CC1 /* KrabikNativeViews.swift */; };
+		67784D829BF57DC934226ECA /* RustRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 754B3B83FC3A270F28291D12 /* RustRootView.swift */; };
+		6CCA32E254019EB4A7DD6D54 /* KrabikEchoGenerated.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F3D9A95EF92145993A080C /* KrabikEchoGenerated.swift */; };
+		6EB884227A62E46CFEC37F96 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED7C5B083848A62E1198E281 /* ContentView.swift */; };
+		94AF4188D26D5FBDEE6C3376 /* KrabikEchoPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA99D42D09DF24D0118D8BA /* KrabikEchoPlugin.swift */; };
+		B34E188F09134BCEA3B732D8 /* KrabikRangeSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32489EA8810B6EC6C325A885 /* KrabikRangeSlider.swift */; };
+		CDF8CCFC34C3866215465782 /* krabik.webp in Resources */ = {isa = PBXBuildFile; fileRef = 0C69D81981123B491CECC20B /* krabik.webp */; };
+		EAE6A793F696FD20CAA9B064 /* KrabikHostController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2883F93A30F7B98767E9D75 /* KrabikHostController.swift */; };
+		EB436AC913466FD46D94F9A7 /* KrabikUiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A747C4E78EA53275215624C /* KrabikUiApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		18A408E3562AD8884564FE50 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EB2B17BC80DF7B121D22E420 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 54CB8E8E132E57FBFAB40012;
+			remoteInfo = KrabikUi;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0C69D81981123B491CECC20B /* krabik.webp */ = {isa = PBXFileReference; path = krabik.webp; sourceTree = "<group>"; };
+		1CFF70ED6898BEA0E68D3789 /* Bridging.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bridging.h; sourceTree = "<group>"; };
+		32489EA8810B6EC6C325A885 /* KrabikRangeSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikRangeSlider.swift; sourceTree = "<group>"; };
+		3A747C4E78EA53275215624C /* KrabikUiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikUiApp.swift; sourceTree = "<group>"; };
+		4C6A5681D23CDC84B10AD1F7 /* KrabikPlugins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikPlugins.swift; sourceTree = "<group>"; };
+		5EA99D42D09DF24D0118D8BA /* KrabikEchoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikEchoPlugin.swift; sourceTree = "<group>"; };
+		754B3B83FC3A270F28291D12 /* RustRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustRootView.swift; sourceTree = "<group>"; };
+		9DC592D12363B44C121E623E /* KrabikIOS.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KrabikIOS.h; sourceTree = "<group>"; };
+		ADBA0DC1D2BDBFF764A29CC1 /* KrabikNativeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikNativeViews.swift; sourceTree = "<group>"; };
+		B3FB01892118F3C719072BFD /* GalleryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryUITests.swift; sourceTree = "<group>"; };
+		B6F3D9A95EF92145993A080C /* KrabikEchoGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikEchoGenerated.swift; sourceTree = "<group>"; };
+		D2A36B93F5353A02E3A35CA9 /* KrabikUi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KrabikUi.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D9D8CB065473D15E33870765 /* KrabikUiUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KrabikUiUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E2883F93A30F7B98767E9D75 /* KrabikHostController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikHostController.swift; sourceTree = "<group>"; };
+		E39288A9EDEA1324E754F1D8 /* GeneratedPluginRegistrant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedPluginRegistrant.swift; sourceTree = "<group>"; };
+		ED7C5B083848A62E1198E281 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		FD6AD12CB14BA86E4520C184 /* KrabikChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KrabikChrome.swift; sourceTree = "<group>"; };
+		"TEMP_8CDAB05D-7A5A-4485-A442-2FA83695E8A7" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		11DC3A1DD46E34F18271C6F2 /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				ED7C5B083848A62E1198E281 /* ContentView.swift */,
+				FD6AD12CB14BA86E4520C184 /* KrabikChrome.swift */,
+				E2883F93A30F7B98767E9D75 /* KrabikHostController.swift */,
+				9DC592D12363B44C121E623E /* KrabikIOS.h */,
+				ADBA0DC1D2BDBFF764A29CC1 /* KrabikNativeViews.swift */,
+				4C6A5681D23CDC84B10AD1F7 /* KrabikPlugins.swift */,
+				32489EA8810B6EC6C325A885 /* KrabikRangeSlider.swift */,
+				754B3B83FC3A270F28291D12 /* RustRootView.swift */,
+			);
+			path = ios;
+			sourceTree = "<group>";
+		};
+		273BA6BD833204393DB67F4A /* harness */ = {
+			isa = PBXGroup;
+			children = (
+				BDBAB443AEA234D4799F7DCB /* plugins */,
+			);
+			name = harness;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		28EB0C8381A244C633CAA629 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				0C69D81981123B491CECC20B /* krabik.webp */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		589FE31F3550BFC83F03FABF /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D2A36B93F5353A02E3A35CA9 /* KrabikUi.app */,
+				D9D8CB065473D15E33870765 /* KrabikUiUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		66C0AE11FA9852A9823EEEDA /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				B3FB01892118F3C719072BFD /* GalleryUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		A651EEDB592DF7391F8B6F0A /* shared */ = {
+			isa = PBXGroup;
+			children = (
+				11DC3A1DD46E34F18271C6F2 /* ios */,
+			);
+			path = shared;
+			sourceTree = "<group>";
+		};
+		AB51E798B93D870490384E23 /* krabik-echo */ = {
+			isa = PBXGroup;
+			children = (
+				BFC76D39DF90A6FB12131357 /* ios */,
+			);
+			path = "krabik-echo";
+			sourceTree = "<group>";
+		};
+		BDBAB443AEA234D4799F7DCB /* plugins */ = {
+			isa = PBXGroup;
+			children = (
+				AB51E798B93D870490384E23 /* krabik-echo */,
+			);
+			path = plugins;
+			sourceTree = "<group>";
+		};
+		BFC76D39DF90A6FB12131357 /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				E35BB5B0110357EB5D237A2D /* Sources */,
+			);
+			path = ios;
+			sourceTree = "<group>";
+		};
+		C650317B56900062389B408B = {
+			isa = PBXGroup;
+			children = (
+				273BA6BD833204393DB67F4A /* harness */,
+				D64400790DCD885EA8AF989D /* krabik-ui */,
+				FB98EA76B6F033208202734C /* KrabikPlugins */,
+				28EB0C8381A244C633CAA629 /* Resources */,
+				FD3959B74162ABFFF79BEE9F /* Sources */,
+				66C0AE11FA9852A9823EEEDA /* UITests */,
+				589FE31F3550BFC83F03FABF /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D64400790DCD885EA8AF989D /* krabik-ui */ = {
+			isa = PBXGroup;
+			children = (
+				A651EEDB592DF7391F8B6F0A /* shared */,
+			);
+			name = "krabik-ui";
+			path = ../..;
+			sourceTree = "<group>";
+		};
+		E35BB5B0110357EB5D237A2D /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				B6F3D9A95EF92145993A080C /* KrabikEchoGenerated.swift */,
+				5EA99D42D09DF24D0118D8BA /* KrabikEchoPlugin.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		FB98EA76B6F033208202734C /* KrabikPlugins */ = {
+			isa = PBXGroup;
+			children = (
+				E39288A9EDEA1324E754F1D8 /* GeneratedPluginRegistrant.swift */,
+			);
+			path = KrabikPlugins;
+			sourceTree = "<group>";
+		};
+		FD3959B74162ABFFF79BEE9F /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				1CFF70ED6898BEA0E68D3789 /* Bridging.h */,
+				3A747C4E78EA53275215624C /* KrabikUiApp.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		"TEMP_2E54C057-9000-47F9-BA29-40D76C0D28D5" /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				"TEMP_8CDAB05D-7A5A-4485-A442-2FA83695E8A7" /* Signing.xcconfig */,
+			);
+			path = ios;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		54CB8E8E132E57FBFAB40012 /* KrabikUi */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9D4FB34674B85EA083256262 /* Build configuration list for PBXNativeTarget "KrabikUi" */;
+			buildPhases = (
+				C2AE9A553D5896092866A50D /* Build Rust library */,
+				BC3C17A0E49A5212477B2791 /* Sources */,
+				431668C574D7A82721D4B101 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KrabikUi;
+			packageProductDependencies = (
+			);
+			productName = KrabikUi;
+			productReference = D2A36B93F5353A02E3A35CA9 /* KrabikUi.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5B0CBD0E87C34E60CF471CAE /* KrabikUiUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5BA152F4613CAFF483A3FA36 /* Build configuration list for PBXNativeTarget "KrabikUiUITests" */;
+			buildPhases = (
+				CE0B42FF6591D490A1CC6D67 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C18D57A136CAB85DD076F796 /* PBXTargetDependency */,
+			);
+			name = KrabikUiUITests;
+			packageProductDependencies = (
+			);
+			productName = KrabikUiUITests;
+			productReference = D9D8CB065473D15E33870765 /* KrabikUiUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EB2B17BC80DF7B121D22E420 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					54CB8E8E132E57FBFAB40012 = {
+						ProvisioningStyle = Automatic;
+					};
+					5B0CBD0E87C34E60CF471CAE = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = 54CB8E8E132E57FBFAB40012;
+					};
+				};
+			};
+			buildConfigurationList = 31510A43B490B6E95929D976 /* Build configuration list for PBXProject "KrabikUi" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = C650317B56900062389B408B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 589FE31F3550BFC83F03FABF /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				54CB8E8E132E57FBFAB40012 /* KrabikUi */,
+				5B0CBD0E87C34E60CF471CAE /* KrabikUiUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		431668C574D7A82721D4B101 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CDF8CCFC34C3866215465782 /* krabik.webp in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		C2AE9A553D5896092866A50D /* Build Rust library */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust library";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../../shared/build-rust-ios.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BC3C17A0E49A5212477B2791 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6EB884227A62E46CFEC37F96 /* ContentView.swift in Sources */,
+				332B96262D7B0F9A27BE7363 /* GeneratedPluginRegistrant.swift in Sources */,
+				27F50EFA26FA3402F53B2B9C /* KrabikChrome.swift in Sources */,
+				6CCA32E254019EB4A7DD6D54 /* KrabikEchoGenerated.swift in Sources */,
+				94AF4188D26D5FBDEE6C3376 /* KrabikEchoPlugin.swift in Sources */,
+				EAE6A793F696FD20CAA9B064 /* KrabikHostController.swift in Sources */,
+				5C5166FF3A516FDCAE9F92B2 /* KrabikNativeViews.swift in Sources */,
+				216410BF84724329080BC97E /* KrabikPlugins.swift in Sources */,
+				B34E188F09134BCEA3B732D8 /* KrabikRangeSlider.swift in Sources */,
+				EB436AC913466FD46D94F9A7 /* KrabikUiApp.swift in Sources */,
+				67784D829BF57DC934226ECA /* RustRootView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CE0B42FF6591D490A1CC6D67 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				15A7318AC0F844DD8BA7FFAD /* GalleryUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C18D57A136CAB85DD076F796 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 54CB8E8E132E57FBFAB40012 /* KrabikUi */;
+			targetProxy = 18A408E3562AD8884564FE50 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0A6E7983C1DD2586218DE165 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.krabik-ui-uitests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = KrabikUi;
+			};
+			name = Release;
+		};
+		469D5CFE6029FF000810726C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.krabik-ui-uitests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = KrabikUi;
+			};
+			name = Debug;
+		};
+		6294A070D8391851D94EA5D0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../rust/target/xcode/$(PLATFORM_NAME)-$(CONFIGURATION)",
+				);
+				OTHER_LDFLAGS = (
+					"-l$(RUST_LIB)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.krabik-ui";
+				PRODUCT_NAME = KrabikUi;
+				RUST_LIB = krabik_ui_harness;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/Bridging.h;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		78ECFBC7810AD089B8F65AB7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_8CDAB05D-7A5A-4485-A442-2FA83695E8A7" /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		C11B34DD88456A11EB6C0535 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../rust/target/xcode/$(PLATFORM_NAME)-$(CONFIGURATION)",
+				);
+				OTHER_LDFLAGS = (
+					"-l$(RUST_LIB)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.krabik-ui";
+				PRODUCT_NAME = KrabikUi;
+				RUST_LIB = krabik_ui_harness;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/Bridging.h;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C39F0D98F62103ABDA8D0BC5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_8CDAB05D-7A5A-4485-A442-2FA83695E8A7" /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		31510A43B490B6E95929D976 /* Build configuration list for PBXProject "KrabikUi" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				78ECFBC7810AD089B8F65AB7 /* Debug */,
+				C39F0D98F62103ABDA8D0BC5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5BA152F4613CAFF483A3FA36 /* Build configuration list for PBXNativeTarget "KrabikUiUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				469D5CFE6029FF000810726C /* Debug */,
+				0A6E7983C1DD2586218DE165 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9D4FB34674B85EA083256262 /* Build configuration list for PBXNativeTarget "KrabikUi" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C11B34DD88456A11EB6C0535 /* Debug */,
+				6294A070D8391851D94EA5D0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = EB2B17BC80DF7B121D22E420 /* Project object */;
+}

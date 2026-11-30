@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`tester` is a krabik-ui-dsl app: the UI is written in Rust and drawn with
+`tester` is a krabik-ui app: the UI is written in Rust and drawn with
 native Android and iOS widgets.
 
 - `rust/`: the app crate, where all app code goes (`rust/src/lib.rs`).
@@ -15,12 +15,12 @@ native Android and iOS widgets.
   color): change them together.
 - `android/`, `ios/`: thin platform shells. Leave them alone unless a task is
   about the platform project itself.
-- The framework is the local checkout at `/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl`; its documentation is in
-  `/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs`.
+- The framework is the local checkout at `/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui`; its documentation is in
+  `/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs`.
 
 Keep the entry points in `rust/src/lib.rs` under these names, the shells call
 them: `tester_install` (iOS), `Java_com_example_tester_AppBridge_install` (Android), and the
-`krabik_ui_dsl::hot_reload!` line.
+`krabik_ui::hot_reload!` line.
 
 ## Commands
 
@@ -33,15 +33,15 @@ cargo test --manifest-path rust/Cargo.toml
 cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
 ```
 
-# Writing a krabik-ui-dsl app: a guide for coding agents
+# Writing a krabik-ui app: a guide for coding agents
 
 This page is for LLMs and other coding agents that write or change an app
-built with krabik-ui-dsl. It states the rules that the compiler does not
+built with krabik-ui. It states the rules that the compiler does not
 explain well and points to the full docs. Read it before writing code.
 
 **Never invent an API.** If you have not seen a type or method here or in the
-[reference](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/reference/README.md), look it up there (or `grep` the
-framework's [`rust/src/widgets/`](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/rust/src/widgets/)) before using it. Things the framework does
+[reference](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/reference/README.md), look it up there (or `grep` the
+framework's [`rust/src/widgets/`](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/rust/src/widgets/)) before using it. Things the framework does
 not have yet are listed at the end of this page.
 
 ## The model
@@ -51,9 +51,9 @@ own message enum, and a `view` rebuilt from the state after every message.
 Only what changed is applied to the native views.
 
 ```rust,ignore
-use krabik_ui_dsl::app::{App, Component, set_app_factory};
-use krabik_ui_dsl::command::Command;
-use krabik_ui_dsl::ui::*; // every widget and style type, plus Widget and Handler
+use krabik_ui::app::{App, Component, set_app_factory};
+use krabik_ui::command::Command;
+use krabik_ui::ui::*; // every widget and style type, plus Widget and Handler
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Msg { Increment, Name(String) }
@@ -123,7 +123,7 @@ impl MyApp {
 }
 
 // lets `krabik watch` swap in new code while keeping state
-krabik_ui_dsl::hot_reload!(MyApp);
+krabik_ui::hot_reload!(MyApp);
 
 #[unsafe(no_mangle)]
 pub extern "C" fn my_app_install() { MyApp::install(); }              // iOS
@@ -137,9 +137,9 @@ pub extern "system" fn Java_com_example_my_1app_AppBridge_install<'caller>( // A
 
 Do not rename these exports: the shells call them by name. In a JNI name an
 underscore inside a package segment is written `_1`. `rust/Cargo.toml` uses
-`crate-type = ["staticlib", "cdylib"]`, depends on `krabik-ui-dsl` by path with
+`crate-type = ["staticlib", "cdylib"]`, depends on `krabik-ui` by path with
 `features = ["hot-reload"]` (add `"svg"` for SVG assets) and has an empty
-`[workspace]` table. Do not rename the `krabik-ui-dsl` dependency: the `view!`
+`[workspace]` table. Do not rename the `krabik-ui` dependency: the `view!`
 macro refers to it by name.
 
 A full small app: `example-todo-minimal/rust/src/lib.rs`. One using every
@@ -161,10 +161,10 @@ Builders: `Widget::new(..)` then chained settings, and `.into()` to get a
 | Navigation | `TabBar`, `Tabs`, `Pager`, `TabsView` |
 | Native | `NativeView`, plugin views (`Rating`, `WebView`, `VideoPlayer`) |
 
-Each has a section in [the reference](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/reference/README.md) with its exact
+Each has a section in [the reference](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/reference/README.md) with its exact
 settings.
 
-**Common modifiers** ([modifiers](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/reference/modifiers.md)): `width`,
+**Common modifiers** ([modifiers](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/reference/modifiers.md)): `width`,
 `height`, `width_percent`, `height_percent`, `min_*`/`max_*`, `aspect_ratio`,
 `grow`, `padding`, `padding_each(EdgeInsets::symmetric(h, v))`, `margin`,
 `spacing` (containers), `align_items(Align::Center)`,
@@ -195,7 +195,7 @@ neither. Define app colours as `const` values.
 
 ## The `view!` macro
 
-Optional syntax for the same builder calls ([chapter](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/tutorial/08-the-view-macro.md)):
+Optional syntax for the same builder calls ([chapter](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/tutorial/08-the-view-macro.md)):
 
 - `Name(args, k: v, flag)` → `Name::new(args).k(v).flag()`. Constructor
   arguments first; a bare flag only after at least one `k: v`.
@@ -249,9 +249,9 @@ List::new(rows)                       // rows: Arc<Vec<Row>>
 ## Screens, chrome and presentation
 
 ```rust,ignore
-use krabik_ui_dsl::navigation::{Navigation, Route, ScreenTransition};
-use krabik_ui_dsl::presentation::{BottomSheet, Dialog};
-use krabik_ui_dsl::scaffold::{AppBar, Fab, Scaffold, Snackbar};
+use krabik_ui::navigation::{Navigation, Route, ScreenTransition};
+use krabik_ui::presentation::{BottomSheet, Dialog};
+use krabik_ui::scaffold::{AppBar, Fab, Scaffold, Snackbar};
 
 fn navigation(&self) -> Option<Navigation<Msg>> {
     Some(Navigation::new(self.stack.iter().map(|k| Route::new(k.clone())))
@@ -278,8 +278,8 @@ fn dialog(&self) -> Option<Dialog<Msg>> {
   session asks for it again.
 - `Scaffold` also takes `bottom_navigation(BottomNavigation::new([BottomNavItem::new(label, icon)]))`
   and `drawer(Drawer::new([..]))`. See tutorial
-  [5](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/tutorial/05-navigation-and-scaffold.md) and
-  [6](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/tutorial/06-dialogs-sheets-and-more-chrome.md).
+  [5](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/tutorial/05-navigation-and-scaffold.md) and
+  [6](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/tutorial/06-dialogs-sheets-and-more-chrome.md).
 
 ## Background work and timers
 
@@ -292,7 +292,7 @@ fn dialog(&self) -> Option<Dialog<Msg>> {
   `subscriptions()`. Subscriptions are matched by key after every message.
   Ticks are not exact: compute elapsed time from a stored start.
 
-See [tutorial 11](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/tutorial/11-background-work-and-timers.md).
+See [tutorial 11](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/tutorial/11-background-work-and-timers.md).
 
 ## Plugins
 
@@ -302,7 +302,7 @@ See [tutorial 11](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl
   measured: always give them a `height` (and width if not stretched).
 - Run `krabik plugin sync` after changing plugin dependencies (`krabik run`
   does it too). `PluginError::MissingPlugin` means it was not synced.
-- Writing a plugin: [recipe](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/recipes/write-a-plugin.md).
+- Writing a plugin: [recipe](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/recipes/write-a-plugin.md).
 
 ## Testing
 
@@ -318,7 +318,7 @@ There is no tap/find API. Test the state machine:
 Run `cargo test --manifest-path rust/Cargo.toml`, and check that the device
 builds compile with `cargo clippy --manifest-path rust/Cargo.toml --target aarch64-linux-android`
 and `--target aarch64-apple-ios-sim` (a host build skips platform code). See
-[tutorial 9](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/tutorial/09-testing.md) and [write tests](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/recipes/write-tests.md).
+[tutorial 9](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/tutorial/09-testing.md) and [write tests](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/recipes/write-tests.md).
 
 ## Running
 
@@ -328,16 +328,16 @@ and `--target aarch64-apple-ios-sim` (a host build skips platform code). See
 
 ## Not available (do not invent)
 
-From [MISSING.md](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/MISSING.md): key-value storage and state restoration;
+From [MISSING.md](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/MISSING.md): key-value storage and state restoration;
 screen size, insets and orientation; focusing a field or scrolling from code,
 scroll events; `TextField` max length, formatters, validation; explicit
 animations, transforms (rotate/scale/translate), Hero transitions; custom
 painting; tappable text spans; full-screen modals and free overlays; a
 collapsing app bar; RTL. The crate is not published: apps depend on a krabik
-checkout by path. Known rough edges: [TODO.md](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/TODO.md), "Known rough edges".
+checkout by path. Known rough edges: [TODO.md](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/TODO.md), "Known rough edges".
 
 ## More
 
-[Tutorial](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/tutorial/README.md) (builds a Notes app step by step) ·
-[Reference](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/reference/README.md) · [Recipes](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/recipes/README.md) ·
-[How it works](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/docs/internals/README.md)
+[Tutorial](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/tutorial/README.md) (builds a Notes app step by step) ·
+[Reference](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/reference/README.md) · [Recipes](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/recipes/README.md) ·
+[How it works](/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/docs/internals/README.md)

@@ -74,6 +74,6 @@ drawable ic_settings
 mipmap ic_launcher
 mipmap ic_launcher_round
 string app_name
-style Theme_KrabikUiDsl
+style Theme_KrabikUi
 xml backup_rules
 xml data_extraction_rules

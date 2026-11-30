@@ -69,7 +69,7 @@
     <color name="md_theme_light_tertiary">#10B981</color>
     <color name="md_theme_light_tertiary_container">#60FFD1</color>
     <string name="app_name">router-example</string>
-    <style name="Theme.KrabikUiDsl" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.KrabikUi" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/md_theme_light_primary</item>
         <item name="colorOnPrimary">@color/md_theme_light_on_primary</item>
         <item name="colorPrimaryContainer">@color/md_theme_light_primary_container</item>

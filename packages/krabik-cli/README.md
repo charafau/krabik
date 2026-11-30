@@ -8,7 +8,7 @@
   <strong>Scaffold, build, and run cross-platform Rust mobile apps.</strong>
 </p>
 
-`krabik` creates [krabik-ui-dsl](../krabik-ui-dsl) apps, where the whole app,
+`krabik` creates [krabik-ui](../krabik-ui) apps, where the whole app,
 UI included, is written in Rust and drawn with native Android and iOS widgets.
 It then drives the rest of the toolchain for you: installing Rust targets,
 listing and booting devices, building, installing and launching the app, and
@@ -117,14 +117,14 @@ The target directory must not exist yet.
 #### Where the framework comes from
 
 ```sh
-krabik create my-app --dsl-path ~/src/krabik/packages/krabik-ui-dsl
+krabik create my-app --dsl-path ~/src/krabik/packages/krabik-ui
 ```
 
 The framework is not published yet, so the project refers to a local krabik
 checkout by absolute path: the Rust crate (`rust/Cargo.toml`), the Kotlin host
 (`android/settings.gradle.kts`), and the Swift host and build script
 (`ios/project.yml`, `ios/Sources/Bridging.h`). `--dsl-path` names the
-`krabik-ui-dsl` directory of that checkout; by default it is the checkout the
+`krabik-ui` directory of that checkout; by default it is the checkout the
 CLI was built from. The project only builds on a machine that has the checkout
 at that path. If it moves, change those four files.
 
@@ -194,7 +194,7 @@ only supported on Android.
 project:
 
 - **Hot reload**, when `rust/Cargo.toml` enables the `hot-reload` feature of
-  `krabik-ui-dsl` (created projects do).
+  `krabik-ui` (created projects do).
   The crate is rebuilt and the library is handed to the running app, which
   continues with the new code and keeps its state. This takes a second or
   three instead of a reinstall.
@@ -232,7 +232,7 @@ For hot reload:
   restarts the app with the new code.
 - A failing build is reported and the app keeps running the code it has.
 - More about how it works and its limits:
-  [hot-reload.md](../krabik-ui-dsl/docs/design/hot-reload.md).
+  [hot-reload.md](../krabik-ui/docs/design/hot-reload.md).
 
 ### Clean the project
 
@@ -280,7 +280,7 @@ my-app/
 │   ├── src/sample/state.rs        # `SampleState`, the `SampleMsg` messages and `update`: no widgets
 │   ├── src/sample/view.rs         # `SampleView`: the Scaffold and its body, reads the state
 │   ├── src/theme.rs               # The app's light and dark palettes
-│   └── Cargo.toml                 # Depends on krabik-ui-dsl by absolute path
+│   └── Cargo.toml                 # Depends on krabik-ui by absolute path
 ├── android/                       # Gradle app shell
 │   ├── settings.gradle.kts        # Includes the framework's Kotlin library by absolute path
 │   └── app/src/main/
@@ -295,7 +295,7 @@ my-app/
 └── rust-toolchain.toml            # Toolchain and required Rust targets
 ```
 
-The app is one sample screen written with krabik-ui-dsl: a number and two
+The app is one sample screen written with krabik-ui: a number and two
 buttons in a `Scaffold` whose app bar is titled with the project name. Its state
 and its view are in separate files, the pattern to follow for new screens. Gradle and Xcode build the
 Rust library as part of their own build, so there is no `jniLibs` directory and
@@ -303,7 +303,7 @@ no generated bindings. The Xcode project is generated and ignored by git. The
 Gradle wrapper, the manifest and the resources are copied from
 `example-todo-minimal/android` in the checkout. What each file is for is
 explained in
-[the tutorial](../krabik-ui-dsl/docs/tutorial/10-running-on-android-and-ios.md).
+[the tutorial](../krabik-ui/docs/tutorial/10-running-on-android-and-ios.md).
 
 #### Theme
 
@@ -374,7 +374,7 @@ Notes:
 | `no Rust sources found` | Run `watch` from the root of a generated project. |
 | `… already exists` | Choose another name or remove the existing directory. |
 | Gradle cannot find the SDK | Set `ANDROID_HOME` or configure the SDK in the Android CLI. |
-| `krabik-ui-dsl not found at …` or `… is not a krabik-ui-dsl directory` | `create` needs a krabik checkout. Pass its `packages/krabik-ui-dsl` directory with `--dsl-path`. |
+| `krabik-ui not found at …` or `… is not a krabik-ui directory` | `create` needs a krabik checkout. Pass its `packages/krabik-ui` directory with `--dsl-path`. |
 | `the path … contains …, which a project cannot refer to` | The checkout's path has a character that cannot be written into the project's build files. Move the checkout. |
 | `watch`: `the library was not delivered` | The app is not installed or not running on that device. Start it with `krabik run` first. |
 | `watch` says `reloaded` but the app does not change | The app refused the library because its state or message type changed (`adb logcat -s krabik`). Restart it with `krabik run`. |

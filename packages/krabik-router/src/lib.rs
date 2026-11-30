@@ -1,4 +1,4 @@
-//! Typed routes for krabik-ui-dsl apps, in the spirit of Flutter's
+//! Typed routes for krabik-ui apps, in the spirit of Flutter's
 //! go_router: pages are an enum with a path each, and a [`Router`] in the
 //! app's state turns the pages the user opened into the native screen
 //! stack.
@@ -51,7 +51,7 @@ mod routes;
 mod url;
 
 pub use krabik_router_macros::Routes;
-pub use krabik_ui_dsl::navigation::ScreenTransition;
+pub use krabik_ui::navigation::ScreenTransition;
 pub use router::{MAX_REDIRECTS, Router};
 pub use routes::Routes;
 

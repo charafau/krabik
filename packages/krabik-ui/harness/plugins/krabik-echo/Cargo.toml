@@ -1,0 +1,20 @@
+[package]
+name = "krabik-echo"
+version = "0.1.0"
+edition = "2024"
+description = "A test plugin of the harness: sends every kind of value the plugin bridge carries back to Rust."
+publish = false
+
+[dependencies]
+krabik-ui = { path = "../../../rust" }
+
+[dev-dependencies]
+krabik-plugin-codegen = { path = "../../../plugin-codegen" }
+
+# Read by `krabik plugin generate` and `krabik plugin sync`.
+[package.metadata.krabik.plugin]
+android = { package = "dev.krabik.echo", plugin = "EchoPlugin" }
+ios = { plugin = "KrabikEchoPlugin" }
+
+# Not part of any enclosing workspace.
+[workspace]

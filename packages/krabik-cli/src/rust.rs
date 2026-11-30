@@ -112,12 +112,12 @@ pub fn clean_rust(_purge: bool) -> Result<()> {
     Ok(())
 }
 
-/// The name of the krabik-ui-dsl crate, as it appears in a manifest.
-pub(crate) const DSL_CRATE: &str = "krabik-ui-dsl";
+/// The name of the krabik-ui crate, as it appears in a manifest.
+pub(crate) const DSL_CRATE: &str = "krabik-ui";
 
-/// Finds the krabik-ui-dsl dependency in a `Cargo.toml` and returns how it is
-/// declared: the value of `krabik-ui-dsl = ...`, or the body of the
-/// `[dependencies.krabik-ui-dsl]` table.
+/// Finds the krabik-ui dependency in a `Cargo.toml` and returns how it is
+/// declared: the value of `krabik-ui = ...`, or the body of the
+/// `[dependencies.krabik-ui]` table.
 pub(crate) fn dsl_dependency(cargo_toml: &str) -> Option<String> {
     let table = format!("dependencies.{DSL_CRATE}");
 
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn test_dsl_dependency_inline() {
         let toml = "[package]\nname = \"demo\"\n\n[dependencies]\n\
-                    krabik-ui-dsl = { path = \"../dsl/rust\", features = [\"hot-reload\"] }\n\
+                    krabik-ui = { path = \"../dsl/rust\", features = [\"hot-reload\"] }\n\
                     jni = \"0.22\"\n";
         assert_eq!(
             dsl_dependency(toml).as_deref(),
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn test_dsl_dependency_table() {
-        let toml = "[dependencies.krabik-ui-dsl]\npath = \"../dsl/rust\"\n\
+        let toml = "[dependencies.krabik-ui]\npath = \"../dsl/rust\"\n\
                     features = [\"svg\"]\n\n[workspace]\n";
         assert_eq!(
             dsl_dependency(toml).as_deref(),
@@ -243,8 +243,8 @@ mod tests {
             None
         );
         // only a comment, or another section, mentions the crate
-        let toml = "[dependencies]\n# krabik-ui-dsl = \"1\"\njni = \"0.22\"\n\n\
-                    [features]\nkrabik-ui-dsl = []\n";
+        let toml = "[dependencies]\n# krabik-ui = \"1\"\njni = \"0.22\"\n\n\
+                    [features]\nkrabik-ui = []\n";
         assert_eq!(dsl_dependency(toml), None);
     }
 

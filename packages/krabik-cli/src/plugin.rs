@@ -1,4 +1,4 @@
-//! Plugins of krabik-ui-dsl apps: linking them into an app, generating
+//! Plugins of krabik-ui apps: linking them into an app, generating
 //! their Kotlin and Swift sides, and creating new ones.
 //!
 //! A plugin is a Rust crate with `[package.metadata.krabik.plugin]` in its
@@ -344,7 +344,7 @@ pub fn sync(app: &Path) -> Result<Vec<String>> {
     let manifest = app.join("rust/Cargo.toml");
     if !manifest.is_file() {
         return Err(anyhow!(
-            "{} is not a krabik-ui-dsl app: rust/Cargo.toml is missing",
+            "{} is not a krabik-ui app: rust/Cargo.toml is missing",
             app.display()
         ));
     }
@@ -479,7 +479,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-krabik-ui-dsl = {{ path = "{dsl}/rust" }}
+krabik-ui = {{ path = "{dsl}/rust" }}
 
 [dev-dependencies]
 krabik-plugin-codegen = {{ path = "{dsl}/plugin-codegen" }}
@@ -522,7 +522,7 @@ ios = {{ plugin = "{pascal}Plugin" }}
 //! it. Run that again after every change here.
 
 /// Everything the plugin offers.
-#[krabik_ui_dsl::plugin(channel = "{channel}")]
+#[krabik_ui::plugin(channel = "{channel}")]
 pub mod api {{
     /// A greeting from the platform.
     pub struct Greeting {{

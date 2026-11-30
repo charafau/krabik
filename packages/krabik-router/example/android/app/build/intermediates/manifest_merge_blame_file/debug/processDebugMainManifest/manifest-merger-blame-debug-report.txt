@@ -37,7 +37,7 @@
 25-->/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/src/main/AndroidManifest.xml:8:9-54
 26        android:supportsRtl="true"
 26-->/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/src/main/AndroidManifest.xml:9:9-35
-27        android:theme="@style/Theme.KrabikUiDsl" >
+27        android:theme="@style/Theme.KrabikUi" >
 27-->/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/src/main/AndroidManifest.xml:11:9-49
 28
 29        <!--

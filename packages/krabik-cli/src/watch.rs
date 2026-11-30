@@ -1,7 +1,7 @@
 //! Watches the Rust sources of a project and brings the app up to date on
 //! every change.
 //!
-//! A krabik-ui-dsl app with the `hot-reload` feature is hot reloaded: the
+//! A krabik-ui app with the `hot-reload` feature is hot reloaded: the
 //! crate is rebuilt and the library is handed to the running app, which keeps
 //! its state. That takes a few seconds.
 //!
@@ -34,7 +34,7 @@ struct WatchPath {
 }
 
 /// Watches the Rust sources of the project and brings the app up to date on
-/// every change: an app with the `hot-reload` feature of krabik-ui-dsl is hot
+/// every change: an app with the `hot-reload` feature of krabik-ui is hot
 /// reloaded, one without it is rebuilt and reinstalled.
 ///
 /// The project is built once up front, so that the app is up to date when

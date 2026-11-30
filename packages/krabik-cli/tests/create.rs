@@ -1,7 +1,7 @@
 //! End-to-end tests for the `create` command.
 //!
 //! The `xcodegen` executable is replaced by a small shell script and the
-//! krabik-ui-dsl checkout by a fake one, so that the generated project can be
+//! krabik-ui checkout by a fake one, so that the generated project can be
 //! inspected without a full Android/Xcode toolchain being installed.
 
 #![cfg(unix)]
@@ -22,7 +22,7 @@ fn dsl_toolchain() -> FakeToolchain {
     )])
 }
 
-/// Runs `create` with a fake krabik-ui-dsl directory and returns
+/// Runs `create` with a fake krabik-ui directory and returns
 /// the working directory, the project root and the framework's directory.
 fn create_dsl(args: &[&str]) -> (TempDir, PathBuf, PathBuf) {
     let tools = dsl_toolchain();
@@ -51,7 +51,7 @@ fn create_creates_an_app_crate_that_uses_the_framework() {
     assert!(cargo_toml.contains("name = \"my-app\""), "{cargo_toml}");
     assert!(
         cargo_toml.contains(&format!(
-            "krabik-ui-dsl = {{ path = \"{}/rust\", features = [\"hot-reload\"] }}",
+            "krabik-ui = {{ path = \"{}/rust\", features = [\"hot-reload\"] }}",
             dsl.display()
         )),
         "{cargo_toml}"
@@ -73,7 +73,7 @@ fn create_creates_an_app_crate_that_uses_the_framework() {
     let view = fs::read_to_string(project.join("rust/src/sample/view.rs")).unwrap();
     // the screen is a scaffold with a native app bar named after the
     // project, written with the `view!` macro
-    assert!(view.contains("use krabik_ui_dsl::view;"), "{view}");
+    assert!(view.contains("use krabik_ui::prelude::*;"), "{view}");
     assert!(view.contains("view! {"), "{view}");
     assert!(
         view.contains("Scaffold(app_bar: AppBar::new(\"my-app\"))"),
@@ -82,10 +82,7 @@ fn create_creates_an_app_crate_that_uses_the_framework() {
 
     // the framework's guide for coding agents, with links into the checkout
     let agents = fs::read_to_string(project.join("AGENTS.md")).unwrap();
-    assert!(
-        agents.contains("`my-app` is a krabik-ui-dsl app"),
-        "{agents}"
-    );
+    assert!(agents.contains("`my-app` is a krabik-ui app"), "{agents}");
     assert!(
         agents.contains(&format!(
             "[the tutorial]({}/docs/tutorial/README.md)",
@@ -236,7 +233,7 @@ fn create_uses_the_checkout_of_the_cli_by_default() {
     let project = work.path().join("demo");
     let cargo_toml = fs::read_to_string(project.join("rust/Cargo.toml")).unwrap();
     assert!(
-        cargo_toml.contains("/packages/krabik-ui-dsl/rust\""),
+        cargo_toml.contains("/packages/krabik-ui/rust\""),
         "{cargo_toml}"
     );
 
@@ -267,7 +264,7 @@ fn create_fails_for_a_directory_that_is_not_the_framework() {
         .assert()
         .failure()
         .code(1)
-        .stderr(predicate::str::contains("is not a krabik-ui-dsl directory"))
+        .stderr(predicate::str::contains("is not a krabik-ui directory"))
         .stderr(predicate::str::contains("--dsl-path"));
 
     // nothing is left behind, not even the staging directory

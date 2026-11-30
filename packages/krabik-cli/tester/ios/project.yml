@@ -33,13 +33,13 @@ targets:
     sources:
       - path: Sources
       # The framework's Swift host, in a local krabik checkout.
-      - path: "/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/shared/ios"
+      - path: "/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/shared/ios"
     preBuildScripts:
       # Builds ../rust so the app never links a stale library.
       - name: Build Rust library
         basedOnDependencyAnalysis: false
         script: |
-          "/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui-dsl/shared/build-rust-ios.sh"
+          "/Users/rafal_wachol/Projects/oss/krabik/packages/krabik-ui/shared/build-rust-ios.sh"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.tester

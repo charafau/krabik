@@ -63,17 +63,17 @@ exit 0
 #[allow(dead_code)]
 pub const FAKE_GRADLEW: &str = "#!/bin/sh\necho \"gradlew $*\" >> \"$FAKE_LOG\"\nexit 0\n";
 
-/// Creates a directory that looks like the krabik-ui-dsl directory of a
+/// Creates a directory that looks like the krabik-ui directory of a
 /// checkout, as far as `create` reads it, and returns its path.
 ///
 /// The Android project of the template app has a `gradlew` that records its
 /// calls, and files that must not end up in a created project.
 #[allow(dead_code)]
 pub fn fake_dsl(parent: &Path) -> PathBuf {
-    let dsl = parent.join("krabik-ui-dsl");
+    let dsl = parent.join("krabik-ui");
 
     let files = [
-        ("rust/Cargo.toml", "[package]\nname = \"krabik-ui-dsl\"\n"),
+        ("rust/Cargo.toml", "[package]\nname = \"krabik-ui\"\n"),
         ("shared/android/rust.gradle.kts", "// builds ../rust\n"),
         ("shared/ios/KrabikIOS.h", "// the C interface\n"),
         ("shared/build-rust-ios.sh", "#!/bin/sh\n"),
@@ -114,15 +114,15 @@ pub fn fake_dsl(parent: &Path) -> PathBuf {
         // the template's own sources, tests and build output are not boilerplate
         (
             "example-todo-minimal/android/settings.gradle.kts",
-            "rootProject.name = \"krabik-ui-dsl-todo-minimal\"\n",
+            "rootProject.name = \"krabik-ui-todo-minimal\"\n",
         ),
         (
             "example-todo-minimal/android/app/build.gradle.kts",
-            "android { namespace = \"com.example.krabik_ui_dsl\" }\n",
+            "android { namespace = \"com.example.krabik_ui\" }\n",
         ),
         (
-            "example-todo-minimal/android/app/src/main/java/com/example/krabik_ui_dsl/MinimalTodoBridge.kt",
-            "package com.example.krabik_ui_dsl\n",
+            "example-todo-minimal/android/app/src/main/java/com/example/krabik_ui/MinimalTodoBridge.kt",
+            "package com.example.krabik_ui\n",
         ),
         (
             "example-todo-minimal/android/app/src/androidTest/java/MinimalTodoTest.kt",

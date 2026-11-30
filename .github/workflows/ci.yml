@@ -30,45 +30,45 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
       # the UI DSL library is a standalone project, outside the workspace
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --all --check
+      - run: cargo fmt --manifest-path packages/krabik-ui/rust/Cargo.toml --all --check
       # `--workspace` includes the macro crate next to the library
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --workspace --all-targets --all-features -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --workspace --all-features
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/plugin-codegen/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/plugin-codegen/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/plugin-codegen/Cargo.toml
+      - run: cargo clippy --manifest-path packages/krabik-ui/rust/Cargo.toml --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/rust/Cargo.toml --workspace --all-features
+      - run: cargo fmt --manifest-path packages/krabik-ui/plugin-codegen/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/plugin-codegen/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/plugin-codegen/Cargo.toml
       # the layered example app; its tests use a local mock server, no network
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/example-mvvm/rust/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/example-mvvm/rust/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/example-mvvm/rust/Cargo.toml
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/plugins/krabik-permissions/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/plugins/krabik-permissions/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/plugins/krabik-permissions/Cargo.toml
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/plugins/krabik-rating/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/plugins/krabik-rating/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/plugins/krabik-rating/Cargo.toml
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/plugins/krabik-video/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/plugins/krabik-video/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/plugins/krabik-video/Cargo.toml
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/plugins/krabik-webview/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/plugins/krabik-webview/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/plugins/krabik-webview/Cargo.toml
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/harness/plugins/krabik-echo/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/harness/plugins/krabik-echo/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/harness/plugins/krabik-echo/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/example-mvvm/rust/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/example-mvvm/rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/example-mvvm/rust/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/plugins/krabik-permissions/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/plugins/krabik-permissions/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/plugins/krabik-permissions/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/plugins/krabik-rating/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/plugins/krabik-rating/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/plugins/krabik-rating/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/plugins/krabik-video/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/plugins/krabik-video/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/plugins/krabik-video/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/plugins/krabik-webview/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/plugins/krabik-webview/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/plugins/krabik-webview/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/harness/plugins/krabik-echo/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/harness/plugins/krabik-echo/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/harness/plugins/krabik-echo/Cargo.toml
       # each DSL app (the dev harness and the examples) is its own project
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/harness/rust/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/harness/rust/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/harness/rust/Cargo.toml
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/example/rust/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/example/rust/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/example/rust/Cargo.toml
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/example-todo/rust/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/example-todo/rust/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/example-todo/rust/Cargo.toml
-      - run: cargo fmt --manifest-path packages/krabik-ui-dsl/example-todo-minimal/rust/Cargo.toml --check
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/example-todo-minimal/rust/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path packages/krabik-ui-dsl/example-todo-minimal/rust/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/harness/rust/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/harness/rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/harness/rust/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/example/rust/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/example/rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/example/rust/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/example-todo/rust/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/example-todo/rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/example-todo/rust/Cargo.toml
+      - run: cargo fmt --manifest-path packages/krabik-ui/example-todo-minimal/rust/Cargo.toml --check
+      - run: cargo clippy --manifest-path packages/krabik-ui/example-todo-minimal/rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path packages/krabik-ui/example-todo-minimal/rust/Cargo.toml
 
   msrv:
     name: msrv (1.99.1)
@@ -100,11 +100,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            packages/krabik-ui-dsl/rust
-            packages/krabik-ui-dsl/harness/rust
-            packages/krabik-ui-dsl/example/rust
-            packages/krabik-ui-dsl/example-todo/rust
-            packages/krabik-ui-dsl/example-todo-minimal/rust
+            packages/krabik-ui/rust
+            packages/krabik-ui/harness/rust
+            packages/krabik-ui/example/rust
+            packages/krabik-ui/example-todo/rust
+            packages/krabik-ui/example-todo-minimal/rust
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -116,21 +116,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # lints the Android renderer, which the `check` job never compiles
       # because it only builds for the host
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --target aarch64-linux-android -- -D warnings
+      - run: cargo clippy --manifest-path packages/krabik-ui/rust/Cargo.toml --target aarch64-linux-android -- -D warnings
       # arm64 is the production ABI; building it also compiles the Kotlin and JNI code
       - name: Assemble the dev harness debug APK
-        working-directory: packages/krabik-ui-dsl/harness/android
+        working-directory: packages/krabik-ui/harness/android
         run: ./gradlew :app:assembleDebug --no-daemon -PkrabikAbis=arm64-v8a
       # the example shell is a separate Gradle project; building it also proves
       # the example cdylib exports the JNI install entry point the app loads
       - name: Assemble the example debug APK
-        working-directory: packages/krabik-ui-dsl/example/android
+        working-directory: packages/krabik-ui/example/android
         run: ./gradlew :app:assembleDebug --no-daemon -PkrabikAbis=arm64-v8a
       - name: Assemble the todo example debug APK
-        working-directory: packages/krabik-ui-dsl/example-todo/android
+        working-directory: packages/krabik-ui/example-todo/android
         run: ./gradlew :app:assembleDebug --no-daemon -PkrabikAbis=arm64-v8a
       - name: Assemble the minimal todo example debug APK
-        working-directory: packages/krabik-ui-dsl/example-todo-minimal/android
+        working-directory: packages/krabik-ui/example-todo-minimal/android
         run: ./gradlew :app:assembleDebug --no-daemon -PkrabikAbis=arm64-v8a
 
   ios:
@@ -144,29 +144,29 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            packages/krabik-ui-dsl/rust
-            packages/krabik-ui-dsl/harness/rust
-            packages/krabik-ui-dsl/example/rust
-            packages/krabik-ui-dsl/example-todo/rust
-            packages/krabik-ui-dsl/example-todo-minimal/rust
+            packages/krabik-ui/rust
+            packages/krabik-ui/harness/rust
+            packages/krabik-ui/example/rust
+            packages/krabik-ui/example-todo/rust
+            packages/krabik-ui/example-todo-minimal/rust
       # lints the iOS renderer, which the `check` job never compiles because
       # it runs on Linux and macOS hosts, not the iOS target
-      - run: cargo clippy --manifest-path packages/krabik-ui-dsl/rust/Cargo.toml --target aarch64-apple-ios-sim -- -D warnings
+      - run: cargo clippy --manifest-path packages/krabik-ui/rust/Cargo.toml --target aarch64-apple-ios-sim -- -D warnings
       # a real device is a different target from the simulator; keep it building
       - name: Build the example static library for a device
-        working-directory: packages/krabik-ui-dsl/example/rust
+        working-directory: packages/krabik-ui/example/rust
         run: cargo build --target aarch64-apple-ios
       - name: Build the dev harness static library
-        working-directory: packages/krabik-ui-dsl/harness/rust
+        working-directory: packages/krabik-ui/harness/rust
         run: cargo build --target aarch64-apple-ios-sim
       - name: Build the example static library
-        working-directory: packages/krabik-ui-dsl/example/rust
+        working-directory: packages/krabik-ui/example/rust
         run: cargo build --target aarch64-apple-ios-sim
       - name: Build the todo example static library
-        working-directory: packages/krabik-ui-dsl/example-todo/rust
+        working-directory: packages/krabik-ui/example-todo/rust
         run: cargo build --target aarch64-apple-ios-sim
       - name: Build the minimal todo example static library
-        working-directory: packages/krabik-ui-dsl/example-todo-minimal/rust
+        working-directory: packages/krabik-ui/example-todo-minimal/rust
         run: cargo build --target aarch64-apple-ios-sim
 
   # Runs the Espresso suites of every DSL app on an emulator. The emulator is
@@ -183,11 +183,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            packages/krabik-ui-dsl/rust
-            packages/krabik-ui-dsl/harness/rust
-            packages/krabik-ui-dsl/example/rust
-            packages/krabik-ui-dsl/example-todo/rust
-            packages/krabik-ui-dsl/example-todo-minimal/rust
+            packages/krabik-ui/rust
+            packages/krabik-ui/harness/rust
+            packages/krabik-ui/example/rust
+            packages/krabik-ui/example-todo/rust
+            packages/krabik-ui/example-todo-minimal/rust
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -210,16 +210,16 @@ jobs:
           target: google_apis
           disable-animations: false
           script: |
-            cd packages/krabik-ui-dsl/harness/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
-            cd packages/krabik-ui-dsl/example/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
-            cd packages/krabik-ui-dsl/example-todo/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
-            cd packages/krabik-ui-dsl/example-todo-minimal/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
+            cd packages/krabik-ui/harness/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
+            cd packages/krabik-ui/example/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
+            cd packages/krabik-ui/example-todo/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
+            cd packages/krabik-ui/example-todo-minimal/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
       - name: Keep the test reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: android-ui-test-reports
-          path: packages/krabik-ui-dsl/*/android/app/build/reports/androidTests
+          path: packages/krabik-ui/*/android/app/build/reports/androidTests
 
   # Runs the XCUITest suites of every DSL app on a simulator. Each Xcode
   # project builds its Rust library itself in a build phase.
@@ -235,11 +235,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            packages/krabik-ui-dsl/rust
-            packages/krabik-ui-dsl/harness/rust
-            packages/krabik-ui-dsl/example/rust
-            packages/krabik-ui-dsl/example-todo/rust
-            packages/krabik-ui-dsl/example-todo-minimal/rust
+            packages/krabik-ui/rust
+            packages/krabik-ui/harness/rust
+            packages/krabik-ui/example/rust
+            packages/krabik-ui/example-todo/rust
+            packages/krabik-ui/example-todo-minimal/rust
       # the image's simulators change over time, so take the first iPhone it has
       - name: Pick a simulator
         run: |
@@ -247,14 +247,14 @@ jobs:
           test -n "$id"
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
       - name: Test the dev harness
-        working-directory: packages/krabik-ui-dsl/harness/ios
-        run: xcodebuild test -project KrabikUiDsl.xcodeproj -scheme KrabikUiDsl -destination "platform=iOS Simulator,id=$SIMULATOR"
+        working-directory: packages/krabik-ui/harness/ios
+        run: xcodebuild test -project KrabikUi.xcodeproj -scheme KrabikUi -destination "platform=iOS Simulator,id=$SIMULATOR"
       - name: Test the example
-        working-directory: packages/krabik-ui-dsl/example/ios
-        run: xcodebuild test -project KrabikUiDslExample.xcodeproj -scheme KrabikUiDslExample -destination "platform=iOS Simulator,id=$SIMULATOR"
+        working-directory: packages/krabik-ui/example/ios
+        run: xcodebuild test -project KrabikUiExample.xcodeproj -scheme KrabikUiExample -destination "platform=iOS Simulator,id=$SIMULATOR"
       - name: Test the todo example
-        working-directory: packages/krabik-ui-dsl/example-todo/ios
-        run: xcodebuild test -project KrabikUiDslTodo.xcodeproj -scheme KrabikUiDslTodo -destination "platform=iOS Simulator,id=$SIMULATOR"
+        working-directory: packages/krabik-ui/example-todo/ios
+        run: xcodebuild test -project KrabikUiTodo.xcodeproj -scheme KrabikUiTodo -destination "platform=iOS Simulator,id=$SIMULATOR"
       - name: Test the minimal todo example
-        working-directory: packages/krabik-ui-dsl/example-todo-minimal/ios
-        run: xcodebuild test -project KrabikUiDslTodoMinimal.xcodeproj -scheme KrabikUiDslTodoMinimal -destination "platform=iOS Simulator,id=$SIMULATOR"
+        working-directory: packages/krabik-ui/example-todo-minimal/ios
+        run: xcodebuild test -project KrabikUiTodoMinimal.xcodeproj -scheme KrabikUiTodoMinimal -destination "platform=iOS Simulator,id=$SIMULATOR"

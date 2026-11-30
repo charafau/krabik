@@ -2,7 +2,7 @@
 <!-- The app's light theme (values/). Android picks values-night/ when
      the device is in dark mode. The colors are in values/colors.xml. -->
 <resources>
-    <style name="Theme.KrabikUiDsl" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.KrabikUi" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/md_theme_light_primary</item>
         <item name="colorOnPrimary">@color/md_theme_light_on_primary</item>
         <item name="colorPrimaryContainer">@color/md_theme_light_primary_container</item>

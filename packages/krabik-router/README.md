@@ -1,6 +1,6 @@
 # krabik-router
 
-Typed routes for [krabik-ui-dsl](../krabik-ui-dsl) apps, in the spirit of
+Typed routes for [krabik-ui](../krabik-ui) apps, in the spirit of
 Flutter's go_router: the app's pages are an enum with a path each, and a
 `Router` in the app's state turns the pages the user opened into the native
 screen stack. It adds:
@@ -78,7 +78,7 @@ hands it to the framework:
 
 ```rust
 use krabik_router::{Router, Routes};
-use krabik_ui_dsl::navigation::Navigation;
+use krabik_ui::navigation::Navigation;
 
 pub struct Notes {
     router: Router<Page>,
@@ -163,7 +163,7 @@ What follows from it:
 - **A whole section**: `page.is_under(&Page::Account)` covers
   `/settings/account` and everything below it.
 - **Loops.** A replacement is guarded too, up to `MAX_REDIRECTS` (8) times.
-  A longer chain is a loop: it is reported with `krabik_ui_dsl::log::error`
+  A longer chain is a loop: it is reported with `krabik_ui::log::error`
   (`adb logcat -s krabik` on Android) and the last page shows.
 - **Back from the login page** leaves the guarded page, like back from the
   page itself would.

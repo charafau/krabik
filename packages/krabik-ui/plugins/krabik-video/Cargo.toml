@@ -1,0 +1,19 @@
+[package]
+name = "krabik-video"
+version = "0.1.0"
+edition = "2024"
+description = "A krabik-ui plugin: a video from an address, played by each platform."
+
+[dependencies]
+krabik-ui = { path = "../../rust" }
+
+[dev-dependencies]
+krabik-plugin-codegen = { path = "../../plugin-codegen" }
+
+# Read by `krabik plugin generate` and `krabik plugin sync`.
+[package.metadata.krabik.plugin]
+android = { package = "dev.krabik.video", plugin = "VideoPlugin" }
+ios = { plugin = "KrabikVideoPlugin", frameworks = ["AVFoundation"] }
+
+# Not part of any enclosing workspace.
+[workspace]

@@ -1,9 +1,9 @@
-//! Hot reload of a krabik-ui-dsl app.
+//! Hot reload of a krabik-ui app.
 //!
 //! The app's crate is rebuilt and the library is handed to the running app,
 //! which continues with the new code and the state it had. The app looks for
 //! new libraries in a directory of its own storage; see `hot.rs` of
-//! krabik-ui-dsl for that side and for the limits.
+//! krabik-ui for that side and for the limits.
 
 use anyhow::{Context, Result, anyhow};
 
@@ -15,7 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::{android, ios, run_command, rust};
 
-/// The cargo feature of krabik-ui-dsl that makes an app take new libraries.
+/// The cargo feature of krabik-ui that makes an app take new libraries.
 const HOT_RELOAD_FEATURE: &str = "hot-reload";
 
 /// The directory the app watches, below its code cache on Android and below
@@ -27,7 +27,7 @@ const HOT_DIRECTORY: &str = "krabik-hot";
 const ANDROID_STAGING: &str = "/data/local/tmp";
 
 /// Whether the manifest describes an app that can be hot reloaded: it depends
-/// on krabik-ui-dsl with the `hot-reload` feature.
+/// on krabik-ui with the `hot-reload` feature.
 pub fn is_hot_reload_project(cargo_toml: &str) -> bool {
     let Some(dependency) = rust::dsl_dependency(cargo_toml) else {
         return false;
@@ -265,33 +265,33 @@ mod tests {
     #[test]
     fn test_is_hot_reload_project_inline() {
         let toml = "[dependencies]\n\
-                    krabik-ui-dsl = { path = \"../../rust\", features = [\"hot-reload\"] }\n";
+                    krabik-ui = { path = \"../../rust\", features = [\"hot-reload\"] }\n";
         assert!(is_hot_reload_project(toml));
 
         let toml = "[dependencies]\n\
-                    krabik-ui-dsl = { path = \"../../rust\", features = [\"svg\", \"hot-reload\"] }\n";
+                    krabik-ui = { path = \"../../rust\", features = [\"svg\", \"hot-reload\"] }\n";
         assert!(is_hot_reload_project(toml));
     }
 
     #[test]
     fn test_is_hot_reload_project_table() {
-        let toml = "[dependencies.krabik-ui-dsl]\npath = \"../../rust\"\n\
+        let toml = "[dependencies.krabik-ui]\npath = \"../../rust\"\n\
                     features = [\"hot-reload\"]\n";
         assert!(is_hot_reload_project(toml));
     }
 
     #[test]
     fn test_is_hot_reload_project_without_the_feature() {
-        let toml = "[dependencies]\nkrabik-ui-dsl = { path = \"../../rust\" }\n";
+        let toml = "[dependencies]\nkrabik-ui = { path = \"../../rust\" }\n";
         assert!(!is_hot_reload_project(toml));
 
         let toml = "[dependencies]\n\
-                    krabik-ui-dsl = { path = \"../../rust\", features = [\"svg\"] }\n";
+                    krabik-ui = { path = \"../../rust\", features = [\"svg\"] }\n";
         assert!(!is_hot_reload_project(toml));
 
         // a path that happens to contain the name of the feature
         let toml = "[dependencies]\n\
-                    krabik-ui-dsl = { path = \"../hot-reload/rust\", features = [] }\n";
+                    krabik-ui = { path = \"../hot-reload/rust\", features = [] }\n";
         assert!(!is_hot_reload_project(toml));
     }
 
@@ -300,7 +300,7 @@ mod tests {
         let toml = "[dependencies]\nother = { version = \"1\", features = [\"hot-reload\"] }\n";
         assert!(!is_hot_reload_project(toml));
 
-        // a project without krabik-ui-dsl
+        // a project without krabik-ui
         let toml = "[dependencies]\nuniffi = { version = \"1\" }\n";
         assert!(!is_hot_reload_project(toml));
     }

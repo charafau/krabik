@@ -3,10 +3,10 @@ name = "krabik-router"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99.1"
-description = "Typed routes for krabik-ui-dsl apps: a navigation stack, tabs with their own stacks, guards and deep links."
+description = "Typed routes for krabik-ui apps: a navigation stack, tabs with their own stacks, guards and deep links."
 
 [dependencies]
-krabik-ui-dsl = { path = "../krabik-ui-dsl/rust" }
+krabik-ui = { path = "../krabik-ui/rust" }
 krabik-router-macros = { path = "macros" }
 
 # The router and its derive, apart from any other workspace. The example app

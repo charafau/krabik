@@ -199,7 +199,7 @@ pub(crate) fn themes_xml(dark: bool) -> String {
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n\
          <!-- The app's {scheme} theme ({folder}/). Android picks values-night/ when\n     \
          the device is in dark mode. The colors are in values/colors.xml. -->\n\
-         <resources>\n    <style name=\"Theme.KrabikUiDsl\" parent=\"{parent}\">\n"
+         <resources>\n    <style name=\"Theme.KrabikUi\" parent=\"{parent}\">\n"
     );
     for role in &PALETTE {
         xml.push_str(&format!(
@@ -308,7 +308,7 @@ pub(crate) fn theme_rs() -> String {
          //! `TYPOGRAPHY` is the app's type scale: a style per text role, used\n\
          //! with `Text::new(..).style(TextRole::HeadlineLarge)`.\n\
          \n\
-         use krabik_ui_dsl::ui::{FontWeight, Palette, TextStyle, Typography};\n",
+         use krabik_ui::ui::{FontWeight, Palette, TextStyle, Typography};\n",
     );
     for (name, doc, dark) in [
         ("LIGHT", "The app's colors in the light appearance.", false),
