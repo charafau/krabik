@@ -41,6 +41,10 @@ for what it needs), then run this in any directory you like:
 krabik create notes
 ```
 
+Run without a name, `krabik create` asks for one, and for the package prefix of the app id
+(`com.example` unless you type another). Pressing Enter takes the grey suggestion. The answers are
+checked as you type them, with the same rules as the command line.
+
 An app has three parts, each in its own directory:
 
 ```text

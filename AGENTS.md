@@ -89,7 +89,7 @@ every crate you edited.
 | Command | Meaning |
 |---|---|
 | `doctor` | Check the development environment |
-| `create <name> [--package] [--dsl-path]` | New krabik-ui-dsl app |
+| `create [name] [--package] [--dsl-path]` | New krabik-ui-dsl app; in a terminal it asks for the name and package when they are left out |
 | `toolchain` | Install the needed Rust targets |
 | `devices [-a]`, `launch <emulator> <platform>` | List devices, boot an emulator or simulator |
 | `run [device] [--platform ios] [--abi]` | Build, install and start |

@@ -200,6 +200,23 @@ fn create_rejects_names_that_escape_the_working_directory() {
     assert_eq!(std::fs::read_dir(&working_dir).unwrap().count(), 0);
 }
 
+/// Outside a terminal nobody can answer, so a missing name is an error
+/// instead of a question that would wait forever.
+#[test]
+fn create_without_a_name_outside_a_terminal_fails() {
+    let tmp = TempDir::new().unwrap();
+
+    cli()
+        .current_dir(tmp.path())
+        .arg("create")
+        .assert()
+        .failure()
+        .code(1)
+        .stderr(predicate::str::contains("missing app name"));
+
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 0);
+}
+
 #[test]
 fn create_help_documents_package_flag() {
     cli()

@@ -10,6 +10,7 @@ pub mod hot;
 pub mod ios;
 pub mod naming;
 pub mod plugin;
+pub mod prompt;
 pub mod remove;
 pub mod rust;
 pub mod theme;
@@ -161,14 +162,14 @@ pub enum Commands {
     /// Check the development environment
     Doctor,
 
-    /// Create a new krabik-ui-dsl app
+    /// Create a new krabik-ui-dsl app (asks for the name and package when they are left out)
     Create {
-        /// Project name: lowercase letters, digits, '-' and '_' (e.g. `my-app`)
-        name: String,
+        /// Project name: lowercase letters, digits, '-' and '_' (e.g. `my-app`) [asked for when left out]
+        name: Option<String>,
 
-        /// Package prefix for the generated app id (com.example.my_app by default)
-        #[arg(long, default_value = "com.example")]
-        package: String,
+        /// Package prefix for the generated app id, e.g. com.example for com.example.my_app [asked for when left out, com.example outside a terminal]
+        #[arg(long)]
+        package: Option<String>,
 
         /// The krabik-ui-dsl directory of a krabik checkout [default: the checkout this CLI was built from]
         #[arg(long, value_name = "DIR")]
@@ -338,6 +339,10 @@ pub fn run(args: Args) -> Result<()> {
             package,
             dsl_path,
         } => {
+            // Ask for whatever the command line left out, before anything
+            // else happens.
+            let (name, package) =
+                prompt::create_args(name, package, prompt::interactive(), &mut prompt::Terminal)?;
             println!("create: {name}");
 
             naming::validate_package_prefix(&package)?;

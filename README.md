@@ -21,7 +21,7 @@ This repository is a Cargo workspace with the krabik toolchain and libraries:
 cargo install --path packages/krabik-cli
 
 krabik doctor          # check your development environment
-krabik create my-app   # scaffold a new app in ./my-app
+krabik create my-app   # scaffold a new app in ./my-app (plain `krabik create` asks for the name)
 cd my-app
 krabik run             # build, install and launch the app
 krabik watch           # put every change into the running app, state kept
