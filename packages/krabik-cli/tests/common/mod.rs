@@ -49,6 +49,16 @@ pub fn write_executable(path: &Path, script: &str) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
+/// A fake `xcrun` whose `simctl` knows no simulators, so a test does not
+/// depend on the simulators booted on the machine it runs on.
+#[allow(dead_code)]
+pub const FAKE_XCRUN_WITHOUT_SIMULATORS: &str = "#!/bin/sh
+if [ \"$1\" = simctl ] && [ \"$2\" = list ]; then
+    printf '== Devices ==\\n'
+fi
+exit 0
+";
+
 /// A fake `gradlew` that records its arguments in `FAKE_LOG`.
 #[allow(dead_code)]
 pub const FAKE_GRADLEW: &str = "#!/bin/sh\necho \"gradlew $*\" >> \"$FAKE_LOG\"\nexit 0\n";

@@ -55,10 +55,15 @@ pub fn watch(device: &str, platforms: Platforms) -> Result<()> {
         return watch_hot(device, platforms, &paths);
     }
 
-    // The device is resolved once, so that the watch does not ask for it
-    // again on every build.
+    // The devices are resolved once, so that the watch does not ask for
+    // them again on every build.
     let serial = if platforms.includes_android() {
         Some(android::resolve_device(device)?)
+    } else {
+        None
+    };
+    let udid = if platforms.includes_ios() {
+        Some(ios::resolve_simulator_for(device)?)
     } else {
         None
     };
@@ -74,12 +79,12 @@ pub fn watch(device: &str, platforms: Platforms) -> Result<()> {
     // The first build, so that the app is up to date right away. A failure is
     // reported, but the watch continues: the project may simply not compile
     // yet.
-    rebuild(device, platforms, serial.as_deref());
+    rebuild(device, platforms, serial.as_deref(), udid.as_deref());
 
     loop {
         wait_for_change(&events)?;
         println!("\nChange detected, rebuilding...");
-        rebuild(device, platforms, serial.as_deref());
+        rebuild(device, platforms, serial.as_deref(), udid.as_deref());
     }
 }
 
@@ -145,7 +150,7 @@ fn hot_reload(targets: &[HotTarget]) {
 }
 
 /// Builds the project for the watched platforms.
-fn rebuild(device: &str, platforms: Platforms, serial: Option<&str>) {
+fn rebuild(device: &str, platforms: Platforms, serial: Option<&str>, udid: Option<&str>) {
     if platforms.includes_android() {
         let device = serial.unwrap_or(device);
         if let Err(err) = android::build_android_debug(device, None) {
@@ -154,7 +159,7 @@ fn rebuild(device: &str, platforms: Platforms, serial: Option<&str>) {
     }
 
     if platforms.includes_ios()
-        && let Err(err) = ios::build_ios_debug(device)
+        && let Err(err) = ios::build_ios_debug(udid.unwrap_or(device))
     {
         eprintln!("iOS build failed: {err:#}");
     }

@@ -4,7 +4,6 @@ use anyhow::{Context, Result, anyhow};
 use clap::ValueEnum;
 
 use std::fs;
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -469,82 +468,23 @@ pub fn launch_android_emulator(name: &str) -> Result<()> {
     run_command(&mut cmd, "android emulator start")
 }
 
-/// Resolves the serial of the device to work on.
+/// Resolves the serial of the Android device to work on.
 ///
 /// Matches by model/AVD name or serial when `wanted` is given, otherwise the
-/// only online device is used, or the user is asked when several are online.
+/// only online device is used, the user picks among several, or picks an
+/// emulator to boot when none is online. See [`crate::device::choose`].
 pub fn resolve_device(wanted: &str) -> Result<String> {
-    let wanted = if wanted.is_empty() {
-        None
-    } else {
-        Some(wanted)
-    };
-    resolve_android_device(wanted)
+    crate::device::resolve(wanted, Some(crate::Platform::Android)).map(|device| device.id)
 }
 
-/// Resolve the adb serial of the device to run on.
-/// Matches by model/AVD name or serial when `wanted` is given; otherwise picks the
-/// only online device, or prompts interactively when several are online.
-fn resolve_android_device(wanted: Option<&str>) -> Result<String> {
-    let devices: Vec<(String, String)> = get_online_android_devices()
-        .into_iter()
-        .filter(|d| d.state == "online")
-        .map(|d| {
-            let serial = d.id.clone().unwrap_or_else(|| d.name.clone());
-            (d.name, serial)
-        })
-        .collect();
-
-    let index = select_device_index(&devices, wanted)?;
-    Ok(devices[index].1.clone())
+/// The Android devices and emulators that `adb` reports, online or not.
+pub(crate) fn online_devices() -> Vec<AndroidDevice> {
+    get_online_android_devices()
 }
 
-/// Selects a device from the list, prompting the user interactively if multiple devices are available.
-fn select_device_index(devices: &[(String, String)], wanted: Option<&str>) -> Result<usize> {
-    if let Some(wanted) = wanted {
-        return devices
-            .iter()
-            .position(|(name, serial)| name == wanted || serial == wanted)
-            .ok_or_else(|| anyhow!("no online Android device named {wanted}"));
-    }
-
-    match devices.len() {
-        0 => Err(anyhow!(
-            "no online Android devices found; connect a device or start an emulator"
-        )),
-        1 => Ok(0),
-        _ => {
-            println!("More than one Android device is online:");
-            for (i, (name, serial)) in devices.iter().enumerate() {
-                println!("  {}. {name} ({serial})", i + 1);
-            }
-            print!("\nSelect a device [1-{}]: ", devices.len());
-            io::stdout()
-                .flush()
-                .context("failed to flush device prompt")?;
-
-            let mut input = String::new();
-            io::stdin()
-                .read_line(&mut input)
-                .context("failed to read device selection")?;
-            let index = parse_device_selection(&input, devices.len())?;
-            Ok(index - 1)
-        }
-    }
-}
-
-/// Parses a 1-based numerical device selection string from user input.
-fn parse_device_selection(input: &str, count: usize) -> Result<usize> {
-    let selection: usize = input
-        .trim()
-        .parse()
-        .map_err(|_| anyhow!("invalid device selection: {}", input.trim()))?;
-    if selection == 0 || selection > count {
-        return Err(anyhow!(
-            "device selection {selection} is out of range 1-{count}"
-        ));
-    }
-    Ok(selection)
+/// The names of the emulators (AVDs) that exist, running or not.
+pub(crate) fn emulator_names() -> Vec<String> {
+    get_offline_android_emulators()
 }
 
 const ANDROID_API_LEVEL: u32 = 24;
@@ -704,12 +644,7 @@ fn launch_android_app(serial: &str) -> Result<()> {
 pub fn build_android_debug(device: &str, abi: Option<Abi>) -> Result<()> {
     println!("\nBuilding android...");
 
-    let wanted = if device.is_empty() {
-        None
-    } else {
-        Some(device)
-    };
-    let serial = resolve_android_device(wanted)?;
+    let serial = resolve_device(device)?;
 
     // The library has to be built for the architecture of the device it is
     // installed on, otherwise the app cannot load it.
@@ -1042,37 +977,6 @@ dependencies {
             format_android_devices(&[], true),
             "  No Android devices found"
         );
-    }
-
-    #[test]
-    fn test_parse_device_selection() {
-        assert_eq!(parse_device_selection("1\n", 3).unwrap(), 1);
-        assert_eq!(parse_device_selection("3", 3).unwrap(), 3);
-        assert!(parse_device_selection("0", 3).is_err());
-        assert!(parse_device_selection("4", 3).is_err());
-        assert!(parse_device_selection("abc", 3).is_err());
-        assert!(parse_device_selection("", 3).is_err());
-    }
-
-    #[test]
-    fn test_select_device_index_by_name_or_serial() {
-        let devices = vec![
-            ("Pixel_7".to_string(), "SERIAL1".to_string()),
-            ("emulator".to_string(), "emulator-5554".to_string()),
-        ];
-        assert_eq!(select_device_index(&devices, Some("Pixel_7")).unwrap(), 0);
-        assert_eq!(
-            select_device_index(&devices, Some("emulator-5554")).unwrap(),
-            1
-        );
-        assert!(select_device_index(&devices, Some("Nope")).is_err());
-    }
-
-    #[test]
-    fn test_select_device_index_defaults_to_single_device() {
-        let devices = vec![("only".to_string(), "SERIAL".to_string())];
-        assert_eq!(select_device_index(&devices, None).unwrap(), 0);
-        assert!(select_device_index(&[], None).is_err());
     }
 
     #[test]

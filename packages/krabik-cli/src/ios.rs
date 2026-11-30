@@ -99,6 +99,18 @@ pub fn list_ios_devices(all: bool) {
     println!("{}", format_ios_devices(&devices, all));
 }
 
+/// The available iOS simulators, booted and shut down, or none when
+/// `simctl` cannot be run (on a machine without Xcode, for example).
+pub(crate) fn simulators() -> Vec<IosDevice> {
+    Command::new("xcrun")
+        .args(["simctl", "list", "devices", "available"])
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| parse_ios_devices(&String::from_utf8_lossy(&output.stdout), true))
+        .unwrap_or_default()
+}
+
 /// Parses device lines from `xcrun simctl list devices` output into a list of [`IosDevice`].
 fn parse_ios_devices(listing: &str, all: bool) -> Vec<IosDevice> {
     let mut devices = Vec::new();
@@ -179,22 +191,23 @@ pub fn launch_ios_emulator(name: &str) -> Result<()> {
 /// `simctl boot` only starts the boot, so an app installed right after it
 /// would fail with "Invalid device state". `bootstatus -b` boots the device
 /// if needed and returns once it is ready.
-fn boot_simulator(udid: &str) -> Result<()> {
+pub(crate) fn boot_simulator(udid: &str) -> Result<()> {
     let mut cmd = Command::new("xcrun");
     cmd.args(["simctl", "bootstatus", udid, "-b"]);
     run_command(&mut cmd, "xcrun simctl bootstatus")
 }
 
-/// Resolves the simulator to work on.
+/// Resolves the UDID of the simulator to work on.
 ///
-/// Matches by name or UDID when `preferred` is given, otherwise a booted
-/// simulator is used, falling back to the first available one.
+/// Matches by name or UDID when `preferred` is given, otherwise the only
+/// booted simulator is used, the user picks among several, or picks one to
+/// boot when none is booted. See [`crate::device::choose`].
 pub fn resolve_simulator_for(preferred: &str) -> Result<String> {
-    resolve_simulator(preferred)
+    crate::device::resolve(preferred, Some(crate::Platform::Ios)).map(|device| device.id)
 }
 
 /// Locates and opens macOS `Simulator.app`.
-fn open_simulator_app() {
+pub(crate) fn open_simulator_app() {
     let developer_dir = Command::new("xcode-select")
         .arg("-p")
         .output()
@@ -333,7 +346,7 @@ pub fn build_ios_debug(device: &str) -> Result<()> {
 
     let project = get_project_name()?;
     let bundle_id = get_bundle_id()?;
-    let simulator = resolve_simulator(device)?;
+    let simulator = resolve_simulator_for(device)?;
 
     crate::plugin::sync(Path::new("."))?;
 

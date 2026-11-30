@@ -7,7 +7,7 @@
 
 mod common;
 
-use common::{FakeToolchain, cli, fake_dsl};
+use common::{FAKE_XCRUN_WITHOUT_SIMULATORS, FakeToolchain, cli, fake_dsl};
 use predicates::prelude::*;
 use std::fs;
 use std::path::Path;
@@ -62,6 +62,7 @@ fn toolchain() -> FakeToolchain {
     FakeToolchain::new(&[
         ("cargo", FAKE_CARGO),
         ("adb", FAKE_ADB),
+        ("xcrun", FAKE_XCRUN_WITHOUT_SIMULATORS),
         ("xcodegen", FAKE_XCODEGEN),
     ])
 }
@@ -285,6 +286,7 @@ impl HotWatch {
         let tools = FakeToolchain::new(&[
             ("cargo", FAKE_CARGO_DSL),
             ("adb", FAKE_ADB_LOGGING),
+            ("xcrun", FAKE_XCRUN_WITHOUT_SIMULATORS),
             ("xcodegen", FAKE_XCODEGEN),
         ]);
         let work = TempDir::new().unwrap();

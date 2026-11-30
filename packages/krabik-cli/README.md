@@ -144,21 +144,28 @@ krabik launch Pixel_10                  # Android emulator
 krabik launch "iPhone 16 Pro" --platform ios
 ```
 
-`run` and `watch` pick a device automatically:
+`run` and `watch` pick the device the same way, on both platforms:
 
-- **Android:** the only online device is used. If several are online, you are
-  asked to choose. Pass a model name, AVD name, or `adb` serial to select one
-  explicitly.
-- **iOS:** the booted simulator is used, falling back to the first available
-  one. Pass a simulator name or UDID to select one explicitly.
+- **One device running** (an online Android device or emulator, or a booted
+  iOS simulator, as `krabik devices` lists them): it is used, and its platform
+  decides what is built. No `--platform` needed.
+- **Several running:** you pick one from a list. Typing filters it.
+- **None running:** you pick an emulator or simulator to boot. The list has
+  every Android emulator but only the simulators of the newest iOS; its last
+  entry, "More iOS simulators…", shows all of them.
+- **Outside a terminal** (scripts, CI) nobody can pick, so several running
+  devices, or none, is an error that names them.
+
+Pass a model name, AVD name, `adb` serial, simulator name or UDID to choose
+one directly, and `--platform` to consider only one platform.
 
 ### Run a debug build
 
 ```sh
-krabik run
+krabik run                     # the running device, or pick one
 krabik run Pixel_7
-krabik run --platform ios
-krabik run "iPhone 16 Pro" --platform ios
+krabik run --platform ios      # only iOS simulators
+krabik run "iPhone 16 Pro"
 ```
 
 Gradle and Xcode build the Rust library as part of their own build. `run`
@@ -195,9 +202,9 @@ project:
   relaunches on every change.
 
 ```sh
-krabik watch                       # Android (the default)
-krabik watch --platform ios        # iOS simulator
-krabik watch --platform both       # Android and iOS
+krabik watch                       # the running device, or pick one
+krabik watch --platform ios        # an iOS simulator
+krabik watch --platform both       # one Android device and one iOS simulator
 ```
 
 - Watched paths: `rust/src`, `rust/Cargo.toml` and `rust/build.rs`. Paths that

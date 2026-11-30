@@ -7,7 +7,7 @@
 
 mod common;
 
-use common::{FakeToolchain, cli, fake_dsl};
+use common::{FAKE_XCRUN_WITHOUT_SIMULATORS, FakeToolchain, cli, fake_dsl};
 use predicates::prelude::*;
 use tempfile::TempDir;
 
@@ -51,7 +51,7 @@ exit 0
 
 /// The CLI under test with a fake `adb`, and a working directory.
 fn cli_with_abi() -> (FakeToolchain, TempDir) {
-    let tools = FakeToolchain::new(&[("adb", FAKE_ADB)]);
+    let tools = FakeToolchain::new(&[("adb", FAKE_ADB), ("xcrun", FAKE_XCRUN_WITHOUT_SIMULATORS)]);
     let work = TempDir::new().unwrap();
     (tools, work)
 }
@@ -108,7 +108,10 @@ fn run_uses_the_abi_flag_instead_of_the_abi_of_the_device() {
 
 #[test]
 fn run_fails_when_the_abi_of_the_device_is_unknown() {
-    let tools = FakeToolchain::new(&[("adb", FAKE_ADB_WITHOUT_ABI)]);
+    let tools = FakeToolchain::new(&[
+        ("adb", FAKE_ADB_WITHOUT_ABI),
+        ("xcrun", FAKE_XCRUN_WITHOUT_SIMULATORS),
+    ]);
     let work = TempDir::new().unwrap();
 
     cli(&tools)
@@ -134,6 +137,36 @@ fn run_rejects_the_abi_flag_for_ios() {
         .stderr(predicate::str::contains(
             "--abi is only supported for Android",
         ));
+}
+
+/// A fake `xcrun` whose `simctl` reports one booted iPhone.
+const FAKE_XCRUN_WITH_BOOTED_IPHONE: &str = r#"#!/bin/sh
+if [ "$1" = simctl ] && [ "$2" = list ]; then
+    printf '== Devices ==\n-- iOS 27.2 --\n    iPhone 17 (EC1AB375-83C3-4763-95FC-A48C0827B315) (Booted) \n'
+fi
+exit 0
+"#;
+
+/// With an Android device and an iOS simulator both running, nobody outside
+/// a terminal can pick one, so `run` names them instead of guessing.
+#[test]
+fn run_without_a_device_fails_when_several_are_running_outside_a_terminal() {
+    let tools = FakeToolchain::new(&[("adb", FAKE_ADB), ("xcrun", FAKE_XCRUN_WITH_BOOTED_IPHONE)]);
+    let work = TempDir::new().unwrap();
+
+    cli(&tools)
+        .current_dir(work.path())
+        .arg("run")
+        .assert()
+        .failure()
+        .code(1)
+        .stderr(predicate::str::contains("several devices are running"))
+        .stderr(predicate::str::contains("Pixel_7, iPhone 17"));
+
+    // a platform narrows it down to the one Android device
+    let output = run(&tools, &work, &["x86_64", "run", "--platform", "android"]);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("x86_64-linux-android"), "{stdout}");
 }
 
 #[test]
@@ -171,6 +204,7 @@ exit 0
 fn dsl_tools() -> FakeToolchain {
     FakeToolchain::new(&[
         ("adb", FAKE_ADB_LOGGING),
+        ("xcrun", FAKE_XCRUN_WITHOUT_SIMULATORS),
         (
             "cargo",
             // `cargo metadata` lists the app's dependencies, here none that is

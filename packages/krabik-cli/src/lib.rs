@@ -5,6 +5,7 @@
 //! without spawning a process.
 
 pub mod android;
+pub mod device;
 pub mod dsl;
 pub mod hot;
 pub mod ios;
@@ -125,7 +126,7 @@ pub struct Args {
 }
 
 /// The mobile platform a command applies to.
-#[derive(Clone, Copy, ValueEnum)]
+#[derive(Clone, Copy, ValueEnum, Debug, PartialEq, Eq)]
 pub enum Platform {
     /// Android, using Gradle and the Android NDK.
     Android,
@@ -197,12 +198,12 @@ pub enum Commands {
 
     /// Run on given device (build and launch)
     Run {
-        /// The device to run on. The only online device is used when omitted.
+        /// The device to run on, by name, serial or UDID. When omitted, the only running device is used, or you pick one
         #[arg(default_value = "")]
         device: String,
-        /// The platform of the device.
-        #[arg(long, value_enum, default_value_t = Platform::Android)]
-        platform: Platform,
+        /// The platform of the device [default: the platform of the chosen device]
+        #[arg(long, value_enum)]
+        platform: Option<Platform>,
         /// Build for this ABI instead of the one of the device (Android only)
         #[arg(long, value_enum)]
         abi: Option<android::Abi>,
@@ -210,12 +211,12 @@ pub enum Commands {
 
     /// Watch the Rust sources: hot reload the app, or rebuild it without the hot-reload feature
     Watch {
-        /// The device to run on (Android) or the simulator to use (iOS)
+        /// The device to run on (Android) or the simulator to use (iOS). When omitted, the only running device is used, or you pick one
         #[arg(default_value = "")]
         device: String,
-        /// The platform to build for
-        #[arg(long, value_enum, default_value = "android")]
-        platform: Platforms,
+        /// The platform to build for [default: the platform of the chosen device]
+        #[arg(long, value_enum)]
+        platform: Option<Platforms>,
     },
 
     /// Create, generate and link plugins of krabik-ui-dsl apps
@@ -393,16 +394,38 @@ pub fn run(args: Args) -> Result<()> {
             device,
             platform,
             abi,
-        } => match platform {
-            Platform::Android => android::build_android_debug(&device, abi)?,
-            Platform::Ios => {
-                if abi.is_some() {
-                    return Err(anyhow!("--abi is only supported for Android"));
-                }
-                ios::build_ios_debug(&device)?
+        } => {
+            if platform == Some(Platform::Ios) && abi.is_some() {
+                return Err(anyhow!("--abi is only supported for Android"));
             }
-        },
-        Commands::Watch { device, platform } => watch::watch(&device, platform)?,
+            // The device decides the platform when none was given.
+            let chosen = device::resolve(&device, platform)?;
+            match chosen.platform {
+                Platform::Android => android::build_android_debug(&chosen.id, abi)?,
+                Platform::Ios => {
+                    if abi.is_some() {
+                        return Err(anyhow!("--abi is only supported for Android"));
+                    }
+                    ios::build_ios_debug(&chosen.id)?
+                }
+            }
+        }
+        Commands::Watch { device, platform } => {
+            // Without a platform the chosen device decides it; with one (or
+            // both), the watch resolves a device for each platform.
+            let (device, platforms) = match platform {
+                Some(platforms) => (device, platforms),
+                None => {
+                    let chosen = device::resolve(&device, None)?;
+                    let platforms = match chosen.platform {
+                        Platform::Android => Platforms::Android,
+                        Platform::Ios => Platforms::Ios,
+                    };
+                    (chosen.id, platforms)
+                }
+            };
+            watch::watch(&device, platforms)?
+        }
         Commands::Plugin(command) => match command {
             PluginCommand::New {
                 name,

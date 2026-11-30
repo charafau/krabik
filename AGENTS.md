@@ -92,8 +92,8 @@ every crate you edited.
 | `create [name] [--package] [--dsl-path]` | New krabik-ui-dsl app; in a terminal it asks for the name and package when they are left out |
 | `toolchain` | Install the needed Rust targets |
 | `devices [-a]`, `launch <emulator> <platform>` | List devices, boot an emulator or simulator |
-| `run [device] [--platform ios] [--abi]` | Build, install and start |
-| `watch` | Hot reload the app (rebuild it without the `hot-reload` feature) |
+| `run [device] [--platform] [--abi]` | Build, install and start; uses the only running device, or asks (a list of running ones, or of ones to boot) |
+| `watch [device] [--platform]` | Hot reload the app (rebuild it without the `hot-reload` feature); picks the device like `run` |
 | `plugin new <name> [--view]` | New plugin crate with Kotlin and Swift sides |
 | `plugin generate [--check]` | Regenerate a plugin's Kotlin and Swift from its Rust API |
 | `plugin sync` | Link an app's plugins into its Android and iOS projects |

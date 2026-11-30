@@ -28,12 +28,16 @@ krabik run
 This builds the Rust library and the Kotlin shell, installs the app on the emulator and starts
 it. The first build compiles the framework and takes a few minutes; later ones are quick.
 
-iOS is the same with one more argument:
+iOS is the same: with a simulator booted, `krabik run` builds for it.
 
 ```sh
 krabik launch "iPhone 17" --platform ios
-krabik run --platform ios
+krabik run
 ```
+
+`krabik run` uses the one device that is running. With an emulator and a simulator both running
+it asks which one, and with nothing running it offers to boot one. `krabik run --platform ios`
+considers only simulators.
 
 `krabik doctor` checks the tools both builds need and says which one is missing.
 
@@ -42,7 +46,7 @@ krabik run --platform ios
 Leave the app running and start, in the project's directory:
 
 ```sh
-krabik watch                  # or: krabik watch --platform ios
+krabik watch                  # on the running device, like krabik run
 ```
 
 Now change something in `rust/src/lib.rs`, a label for example, and save. A second or so later
