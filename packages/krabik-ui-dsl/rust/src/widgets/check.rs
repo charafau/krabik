@@ -68,6 +68,16 @@ impl CheckProps {
 /// # let wifi = false;
 /// let check: Widget<Msg> = Checkbox::new("Wi-Fi", wifi).on_toggle(Msg::Wifi).into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Wifi(bool) }
+/// # let wifi = false;
+/// let check: Widget<Msg> = view! { Checkbox("Wi-Fi", wifi, on_toggle: Msg::Wifi) };
+/// ```
 pub struct Checkbox<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Checkbox<M> {
@@ -129,6 +139,21 @@ impl<M> From<Checkbox<M>> for Widget<M> {
 ///     .child(RadioButton::new("Small", choice == 0).on_toggle(|_| Msg::Size(0)))
 ///     .child(RadioButton::new("Large", choice == 1).on_toggle(|_| Msg::Size(1)))
 ///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Size(usize) }
+/// # let choice = 0;
+/// let sizes: Widget<Msg> = view! {
+///     Column {
+///         RadioButton("Small", choice == 0, on_toggle: |_| Msg::Size(0))
+///         RadioButton("Large", choice == 1, on_toggle: |_| Msg::Size(1))
+///     }
+/// };
 /// ```
 pub struct RadioButton<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 

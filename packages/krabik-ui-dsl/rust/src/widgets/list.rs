@@ -147,6 +147,31 @@ type StickyTest<T> = Box<dyn Fn(&T) -> bool + Send + Sync>;
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # use std::sync::Arc;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Open(u32) }
+/// # struct Contact { id: u32, name: String }
+/// # let contacts: Arc<Vec<Contact>> = Arc::new(Vec::new());
+/// let list: Widget<Msg> = view! {
+///     Column(height: 400) {
+///         List(
+///             contacts.clone(),
+///             item_height: 48,
+///             key: |contact| contact.id.to_string(),
+///             row: |contact| view! {
+///                 Container(padding: 12, on_tap: Msg::Open(contact.id)) {
+///                     Text(&contact.name)
+///                 }
+///             },
+///         )
+///     }
+/// };
+/// ```
+///
 /// Keys must be unique among the items; they keep a row's native view alive
 /// while it scrolls through the window. [`key`](Self::key) and
 /// [`row`](Self::row) must be set; converting the list into a [`Widget`]

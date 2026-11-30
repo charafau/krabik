@@ -31,6 +31,22 @@ use crate::widgets::ContainerProps;
 ///     .child(Text::new(&note.summary).color(Color::SECONDARY_TEXT))
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Open(u32) }
+/// # struct Note { id: u32, title: String, summary: String }
+/// # let note = Note { id: 1, title: "Groceries".into(), summary: "Milk, eggs".into() };
+/// let card: Widget<Msg> = view! {
+///     Card(spacing: 4, on_tap: Msg::Open(note.id)) {
+///         Text(&note.title, .bold)
+///         Text(&note.summary, color: Color::SECONDARY_TEXT)
+///     }
+/// };
+/// ```
 pub struct Card<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Card<M> {

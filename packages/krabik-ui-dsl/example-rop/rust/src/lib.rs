@@ -31,6 +31,7 @@ use krabik_ui_dsl::ui::{
     Align, Button, Color, Column, Row, ScrollView, Spacer, Switch, Text, TextField, TextRole,
     Theme, ThemeMode, Widget,
 };
+use krabik_ui_dsl::view;
 
 use signup::{Created, FakeServices, Field, SignupError, SignupForm};
 
@@ -104,106 +105,102 @@ impl RopExample {
         field: Field,
         message: fn(String) -> Msg,
     ) -> Widget<Msg> {
-        let mut input = TextField::new(value)
-            .placeholder(label)
-            .accessibility_label(label)
-            .on_change(message)
-            .width_percent(1.0);
-        if field == Field::Password {
-            input = input.secure(true);
+        view! {
+            Column(spacing: 4) {
+                TextField(
+                    value,
+                    placeholder: label,
+                    accessibility_label: label,
+                    on_change: message,
+                    .fill_width,
+                    secure: field == Field::Password,
+                )
+                if let Some(error) = self.field_error(field) {
+                    Text(error, style: TextRole::BodySmall, color: Color::ERROR)
+                }
+            }
         }
-        let mut column = Column::new().spacing(4).child(input);
-        if let Some(error) = self.field_error(field) {
-            column = column.child(
-                Text::new(error)
-                    .style(TextRole::BodySmall)
-                    .color(Color::ERROR),
-            );
-        }
-        column.into()
     }
 
     /// The end of the railway: a welcome on the success track, a banner on
     /// the failure track. Field errors are shown at their fields instead.
     fn outcome(&self) -> Option<Widget<Msg>> {
-        let card = |title: String, color: Color| {
-            Column::new()
-                .padding(16)
-                .spacing(8)
-                .corner_radius(12)
-                .background(Color::SURFACE_CONTAINER)
-                .child(Text::new(title).style(TextRole::TitleMedium).color(color))
-        };
-        match self.outcome.as_ref()? {
-            Ok(created) => {
-                let mut column = card(
-                    format!("Welcome, {}!", created.account.username.as_str()),
-                    Color::PRIMARY,
-                )
-                .child(Text::new(format!(
-                    "Account #{} for {}",
-                    created.account.id,
-                    created.account.email.as_str()
-                )));
-                for warning in &created.warnings {
-                    column = column.child(
-                        Text::new(warning.clone())
-                            .style(TextRole::BodySmall)
-                            .color(Color::ON_SURFACE_VARIANT),
-                    );
-                }
-                Some(
-                    column
-                        .child(Button::outlined("Start over").on_click(Msg::StartOver))
-                        .into(),
-                )
-            }
-            Err(SignupError::Invalid(_)) => None,
-            Err(error) => {
-                let mut column = card(error.to_string(), Color::ERROR);
-                // Only a network error is worth repeating as it is.
-                if matches!(error, SignupError::Network(_)) {
-                    column = column.child(Button::outlined("Retry").on_click(Msg::Submit));
-                }
-                Some(column.into())
-            }
+        let outcome = self.outcome.as_ref()?;
+        if matches!(outcome, Err(SignupError::Invalid(_))) {
+            return None;
         }
+        Some(view! {
+            match outcome {
+                Ok(created) => Column(
+                    padding: 16,
+                    spacing: 8,
+                    corner_radius: 12,
+                    background: Color::SURFACE_CONTAINER,
+                ) {
+                    Text(
+                        format!("Welcome, {}!", created.account.username.as_str()),
+                        style: TextRole::TitleMedium,
+                        color: Color::PRIMARY,
+                    )
+                    Text(format!(
+                        "Account #{} for {}",
+                        created.account.id,
+                        created.account.email.as_str()
+                    ))
+                    for warning in &created.warnings {
+                        Text(warning.clone(), style: TextRole::BodySmall, color: Color::ON_SURFACE_VARIANT)
+                    }
+                    Button::outlined("Start over", on_click: Msg::StartOver)
+                },
+                Err(error) => Column(
+                    padding: 16,
+                    spacing: 8,
+                    corner_radius: 12,
+                    background: Color::SURFACE_CONTAINER,
+                ) {
+                    Text(error.to_string(), style: TextRole::TitleMedium, color: Color::ERROR)
+                    // Only a network error is worth repeating as it is.
+                    if matches!(error, SignupError::Network(_)) {
+                        Button::outlined("Retry", on_click: Msg::Submit)
+                    }
+                },
+            }
+        })
     }
 
     fn simulate(&self) -> Widget<Msg> {
-        let row = |label: &str, failure: Failure, on: bool| {
-            Row::new()
-                .align_items(Align::Center)
-                .child(Text::new(label))
-                .child(Spacer::new())
-                .child(
-                    Switch::new(on)
-                        .on_toggle(move |on| Msg::Simulate(failure, on))
-                        .accessibility_label(label),
-                )
-        };
         let services = &self.services;
-        Column::new()
-            .spacing(4)
-            .child(Text::new("Simulate").style(TextRole::TitleSmall))
-            .child(
-                Text::new("Make the pretend server fail, to see each track of the railway.")
-                    .style(TextRole::BodySmall)
-                    .color(Color::ON_SURFACE_VARIANT),
-            )
-            .child(row(
-                "Name is taken",
-                Failure::NameTaken,
-                services.name_taken,
-            ))
-            .child(row("Server offline", Failure::Offline, services.offline))
-            .child(row(
+        let switches = [
+            ("Name is taken", Failure::NameTaken, services.name_taken),
+            ("Server offline", Failure::Offline, services.offline),
+            (
                 "Store crashes",
                 Failure::StoreCrashes,
                 services.store_crashes,
-            ))
-            .child(row("Mail fails", Failure::MailFails, services.mail_fails))
-            .into()
+            ),
+            ("Mail fails", Failure::MailFails, services.mail_fails),
+        ];
+        view! {
+            Column(spacing: 4) {
+                Text("Simulate", style: TextRole::TitleSmall)
+                Text(
+                    "Make the pretend server fail, to see each track of the railway.",
+                    style: TextRole::BodySmall,
+                    color: Color::ON_SURFACE_VARIANT,
+                )
+                for (label, failure, on) in switches {
+                    Row(align_items: Align::Center) {
+                        Text(label)
+                        Spacer
+                        Switch(
+                            on,
+                            on_toggle: move |on| Msg::Simulate(failure, on),
+                            accessibility_label: label,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -256,36 +253,26 @@ impl Component for RopExample {
     }
 
     fn view(&self) -> Widget<Msg> {
-        let mut column = Column::new()
-            .padding(16)
-            .spacing(12)
-            .child(self.field(
-                "User name",
-                &self.form.username,
-                Field::Username,
-                Msg::Username,
-            ))
-            .child(self.field("E-mail", &self.form.email, Field::Email, Msg::Email))
-            .child(self.field(
-                "Password",
-                &self.form.password,
-                Field::Password,
-                Msg::Password,
-            ))
-            .child(if self.submitting {
-                Widget::from(Text::new("Creating the account…").color(Color::ON_SURFACE_VARIANT))
-            } else {
-                Button::filled("Create account")
-                    .on_click(Msg::Submit)
-                    .into()
-            });
-        if let Some(outcome) = self.outcome() {
-            column = column.child(outcome);
+        view! {
+            Scaffold(app_bar: AppBar::new("Create an account")) {
+                ScrollView {
+                    Column(padding: 16, spacing: 12) {
+                        self.field("User name", &self.form.username, Field::Username, Msg::Username)
+                        self.field("E-mail", &self.form.email, Field::Email, Msg::Email)
+                        self.field("Password", &self.form.password, Field::Password, Msg::Password)
+                        if self.submitting {
+                            Text("Creating the account…", color: Color::ON_SURFACE_VARIANT)
+                        } else {
+                            Button::filled("Create account", on_click: Msg::Submit)
+                        }
+                        if let Some(outcome) = self.outcome() {
+                            outcome
+                        }
+                        self.simulate()
+                    }
+                }
+            }
         }
-        Scaffold::new()
-            .app_bar(AppBar::new("Create an account"))
-            .body(ScrollView::new().child(column.child(self.simulate())))
-            .into()
     }
 }
 

@@ -141,8 +141,18 @@ A method without arguments is written as a bare name, **after at least one `name
 
 The restriction exists because a bare name before any setting is indistinguishable from a
 constructor argument: in `Text("Hello", bold)` the macro has to assume `bold` is a variable you
-are passing to `new`. If a flag is the only setting, use a method call instead (next rule):
-`Text("Hello").bold()`.
+are passing to `new`.
+
+To put a flag first, or to make it the only setting, write it with a leading dot. The dot says
+"this is a method", so there is nothing to guess:
+
+| You write | It becomes |
+| --------- | ---------- |
+| `Text("Hello", .bold)` | `Text::new("Hello").bold()` |
+| `Column(.fill, .center)` | `Column::new().fill().center()` |
+| `Column(.fill_width, spacing: 8)` | `Column::new().fill_width().spacing(8)` |
+
+A dotted flag counts as a setting, so constructor arguments still have to come before it.
 
 Once the settings have started, a constructor argument is an error, with the message
 "constructor arguments must come before `name: value` settings".
@@ -157,8 +167,8 @@ Button("Add", on_click: Msg::Add).enabled(false)
 Row(spacing: 8).border(1, palette::CARD_EDGE) { ... }
 ```
 
-This is the way out for methods that do not fit `name: value`: a method with two arguments
-(`border`), or a flag on a node with no other settings.
+This is the way out for methods that do not fit `name: value`, such as a method with two
+arguments (`border`).
 
 ### Another constructor
 
@@ -251,9 +261,56 @@ Compare the `for` with chapter 2, where the same loop needed a `let mut` and a r
 a `match`, an arm's body is one child, or a `{ ... }` block of any number of children; `{}` means
 "nothing in this case".
 
-Control flow is only allowed *inside* a container. The root of `view!` must be a single node or
-expression. Two roots, or an `if` at the top, are errors with messages that say what to do:
-"view! takes one root node; wrap several in a `Column { ... }` or `Row { ... }`".
+### `let` in a block
+
+A block may also hold `let` statements. They are copied as they are, so a name is in scope for
+the rest of the block, as in Rust:
+
+```rust,ignore
+Column(spacing: 8) {
+    let count = self.notes.len();
+    Text(format!("{count} notes"))
+    if count > 10 {
+        caption("That is a lot of notes.")
+    }
+}
+```
+
+### A choice at the root
+
+Many screens are one of several trees: a spinner while loading, an error, or the content. The
+root of `view!` may be a `match`, or an `if` with an `else`, as long as each branch is one node
+or expression (with any `let`s before it):
+
+```rust,ignore
+view! {
+    match &self.load {
+        Load::Loading => Column(.fill, .center) { Spinner },
+        Load::Failed(error) => error_card(error),
+        Load::Ready(notes) => {
+            let count = notes.len();
+            Column(.fill) { Text(format!("{count} notes")) }
+        }
+    }
+}
+```
+
+Each branch is turned into a `Widget` on its own, so the branches may be different builders. An
+`if` without an `else` is an error here, because a root always has to produce a widget; so are a
+`for` at the root and a branch with no node or with several. Two roots are an error too: "view!
+takes one root node; wrap several in a `Column { ... }` or `Row { ... }`".
+
+### Layout shorthands
+
+Some settings come in pairs that almost every screen writes. Every widget has a shorter name for
+them. They are ordinary builder methods, so they work outside the macro as well:
+
+| Shorthand | Stands for |
+| --------- | ---------- |
+| `fill_width` | `width_percent(1.0)` |
+| `fill_height` | `height_percent(1.0)` |
+| `fill` | `width_percent(1.0)` and `height_percent(1.0)` |
+| `center` | `align_items(Align::Center)` and `justify_content(Justify::Center)` |
 
 ### The result
 
@@ -276,9 +333,10 @@ the hand-written form. A misspelt setting, `Text("x", sise: 20)`, is "no method 
 found for struct `Text`". A wrong argument type is a type mismatch on that argument. Read the
 error as if you had written `.sise(20)`.
 
-The macro's own errors are few and are about shape: no root, two roots, a constructor argument
-after a setting, a dangling block, or a `.name` without parentheses ("expected a method call such
-as `.bold()`"). Each is tested at the bottom of `view.rs`.
+The macro's own errors are few and are about shape: no root, two roots, a root `if` without an
+`else`, a root branch without exactly one node, a constructor argument after a setting, a
+dangling block, or a `.name` without parentheses after a node ("expected a method call such as
+`.bold()`"). Each is tested at the bottom of `view.rs`.
 
 ## Which form to use
 
@@ -300,8 +358,10 @@ Some practical differences to weigh:
 - **Tooling.** A builder chain is ordinary Rust: `rustfmt` formats it and an editor completes
   method names after the dot. The inside of `view!` is custom syntax; expect `rustfmt` to leave
   it as you typed it and completion to be weaker. The showcase (`example/rust/src/examples/`, some
-  1,300 lines of views) is written entirely with builders, and the minimal todo example entirely
-  with the macro, so you can judge both at size.
+  1,300 lines of views) is written with builders, apart from its two "The view! macro" pages
+  (`macro_basics.rs` and `macro_states.rs`). The other examples (`example-todo`,
+  `example-todo-minimal`, `example-rop`, `example-mvvm` and the router's example) use the macro,
+  so you can judge both at size.
 - **Methods with several arguments** need the `.method(a, b)` escape in the macro and are natural
   in a chain.
 - **Compile time.** `view!` is a procedural macro and runs at every build of the crate. For the

@@ -73,6 +73,16 @@ impl Default for SpinnerProps {
 /// let bar: Widget = ProgressIndicator::new(downloaded).into();
 /// let spinner: Widget = ProgressIndicator::indeterminate().into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # let downloaded = 0.4_f32;
+/// let bar: Widget = view! { ProgressIndicator(downloaded) };
+/// let spinner: Widget = view! { ProgressIndicator::indeterminate() };
+/// ```
 pub struct ProgressIndicator<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> ProgressIndicator<M> {

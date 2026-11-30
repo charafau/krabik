@@ -27,6 +27,17 @@ use crate::widgets::{Container, Image, ImageScale, ImageSource, Text};
 /// let photo: Widget = Avatar::image(ImageSource::url(&user.photo)).into();
 /// let small: Widget = Avatar::initials("RW").radius(16).into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # struct User { photo: String }
+/// # let user = User { photo: "https://example.com/me.png".into() };
+/// let photo: Widget = view! { Avatar::image(ImageSource::url(&user.photo)) };
+/// let small: Widget = view! { Avatar::initials("RW", radius: 16) };
+/// ```
 pub struct Avatar<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

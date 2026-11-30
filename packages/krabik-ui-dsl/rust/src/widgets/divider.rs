@@ -25,6 +25,20 @@ use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 ///     .child(Text::new("Archive"))
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// let list: Widget = view! {
+///     Column {
+///         Text("Inbox")
+///         Divider(indent: 16)
+///         Text("Archive")
+///     }
+/// };
+/// ```
 pub struct Divider<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Divider<M> {

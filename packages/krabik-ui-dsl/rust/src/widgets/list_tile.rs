@@ -32,6 +32,24 @@ use crate::widgets::{Column, Container, Row, Text};
 ///     .on_tap(Msg::OpenWifi)
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Wifi(bool), OpenWifi }
+/// # let wifi = true;
+/// let tile: Widget<Msg> = view! {
+///     ListTile(
+///         "Wi-Fi",
+///         subtitle: "Home network",
+///         leading: Image::icon(Icon::new().drawable("ic_wifi").sf("wifi")),
+///         trailing: Switch::new(wifi).on_toggle(Msg::Wifi),
+///         on_tap: Msg::OpenWifi,
+///     )
+/// };
+/// ```
 pub struct ListTile<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

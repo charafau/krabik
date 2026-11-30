@@ -393,15 +393,18 @@ registering anything.
 
 ### Grammar
 
-Inside `view! { ... }` there is exactly one root, which must be a node or an ordinary expression.
-A **child** is one of five things (`enum Child` in `rust/macros/src/view.rs`):
+Inside `view! { ... }` there is exactly one root: a node, an ordinary expression, an `if` with an
+`else`, or a `match`. In a root `if` or `match` each branch is any `let`s and then exactly one
+node or expression, and is converted to a `Widget` on its own. A **child** is one of six things
+(`enum Child` in `rust/macros/src/view.rs`):
 
 ```text
-child      :=  node | embedded | if | for | match
+child      :=  node | embedded | if | for | match | let
 node       :=  Path [ "(" arguments ")" ]
                { "." method "(" args ")" }
                [ "{" children "}" ]
-arguments  :=  positional... , then  name ":" expr  or  bare-name ...
+arguments  :=  positional... , then  name ":" expr  or  "." name  or  bare-name ...
+let        :=  "let" pattern [ ":" type ] [ "=" expr ] ";"
 embedded   :=  any Rust expression that produces an element
 if         :=  "if" expr "{" children "}" [ "else" (if | "{" children "}") ]
 for        :=  "for" pattern "in" expr "{" children "}"
@@ -606,7 +609,8 @@ Things to notice:
 ### Errors
 
 `view!` reports structural mistakes itself: an empty macro, more than one root, a root that is
-`if`/`for`/`match`, a constructor argument after a setting, a bare block as a child, and
+`for` or `let`, a root `if` without `else`, a root branch without exactly one node, a constructor
+argument after a setting, a bare block as a child, and
 `.name` without a call after a node.
 
 ## How the macros are tested without a compiler in the loop
@@ -648,8 +652,8 @@ bad input and checks the error text.
 These tests run in milliseconds with `cargo test --workspace` in `rust/`, on the host, with no
 target toolchain. What they do not prove is that an expansion *compiles*. That is covered
 elsewhere: seven widgets in the framework use the derive, a test in `rust/src/ui.rs` builds the
-same tree with `view!` and with builders and compares them, and `example-todo-minimal` is written
-with `view!`. There are no compile-fail tests (the `trybuild` kind), so the wording of errors
+same tree with `view!` and with builders and compares them, and the example apps other than the
+showcase are written with `view!`. There are no compile-fail tests (the `trybuild` kind), so the wording of errors
 that come from the *compiler* after expansion is not pinned down.
 
 ## What the macros deliberately do not generate

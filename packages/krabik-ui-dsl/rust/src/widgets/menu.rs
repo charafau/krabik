@@ -66,6 +66,26 @@ impl MenuProps {
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Rename(u32), Share(u32), Delete(u32) }
+/// # let id = 7;
+/// # let menu = Menu::new()
+/// #     .item("Rename", Msg::Rename(id))
+/// #     .item_with_icon("Share", Icon::new().drawable("ic_share").sf("square.and.arrow.up"), Msg::Share(id))
+/// #     .destructive("Delete", Msg::Delete(id));
+/// // A menu is a value, not a node: build it as above, then give it
+/// // to the container as a setting.
+/// let row: Widget<Msg> = view! {
+///     Container(padding: 16, context_menu: menu) {
+///         Text("Hold for actions")
+///     }
+/// };
+/// ```
+///
 /// An icon is an Android drawable name or an SF Symbol name; Android
 /// shows icons only from Android 10. A destructive line is drawn in red.
 pub struct Menu<M = ()> {
@@ -198,6 +218,23 @@ impl<M> Container<M> {
 ///         .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { ByName, ByDate, Archive }
+/// let sort: Widget<Msg> = view! {
+///     MenuButton(
+///         "Sort",
+///         Menu::new().item("By name", Msg::ByName).item("By date", Msg::ByDate),
+///     )
+/// };
+/// let more: Widget<Msg> = view! {
+///     MenuButton::icon(Icon::more(), "More actions", Menu::new().item("Archive", Msg::Archive))
+/// };
+/// ```
+///
 /// The first form shows the text and a small arrow. The second shows only
 /// the icon; its text says what the button is for and is announced by a
 /// screen reader, as with [`IconButton`](crate::ui::IconButton).
@@ -304,6 +341,24 @@ style_builder!(MenuButton);
 ///     .on_select(Msg::Country)
 ///     .width(220)
 ///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Country(usize) }
+/// # let country: Option<usize> = None;
+/// let field: Widget<Msg> = view! {
+///     Dropdown(
+///         ["Poland", "Japan", "Norway"],
+///         selected: country,
+///         placeholder: "Country",
+///         on_select: Msg::Country,
+///         width: 220,
+///     )
+/// };
 /// ```
 ///
 /// The choice is the application's state: `on_select` reports the index

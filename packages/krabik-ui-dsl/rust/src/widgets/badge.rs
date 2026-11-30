@@ -31,6 +31,17 @@ use crate::widgets::{Container, Stack, Text};
 ///     .count(unread)
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # let unread = 3;
+/// let inbox: Widget = view! {
+///     Badge(Image::icon(Icon::new().drawable("ic_inbox").sf("tray")), count: unread)
+/// };
+/// ```
 pub struct Badge<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

@@ -17,6 +17,7 @@ use krabik_ui_dsl::ui::{
     Align, Button, Checkbox, Color, Column, EdgeInsets, List, ProgressIndicator, RadioButton, Row,
     Slider, Spacer, Switch, Text, TextField, Widget,
 };
+use krabik_ui_dsl::view;
 
 const COLOR_TEXT: Color = Color::adaptive(0xFF20_2125, 0xFFE8_EAED);
 const COLOR_MUTED: Color = Color::adaptive(0xFF66_6666, 0xFFA0_A4A8);
@@ -259,107 +260,60 @@ impl Component for TodoApp {
         let rows = self.visible_rows();
         let done = self.todos.iter().filter(|todo| todo.done).count();
 
-        let mut column = Column::new()
-            .padding(24)
-            .spacing(12)
-            .width_percent(1.0)
-            .height_percent(1.0)
-            .align_items(Align::Start)
-            .child(Text::new("Todo").size(30).bold().color(COLOR_TEXT))
-            .child(caption(&self.summary()))
-            .child(
-                ProgressIndicator::new(self.progress())
-                    .color(COLOR_ACCENT)
-                    .width_percent(1.0),
-            )
-            .child(
-                Row::new()
-                    .width_percent(1.0)
-                    .spacing(8)
-                    .align_items(Align::Center)
-                    .child(
-                        RadioButton::new("All", self.filter == Filter::All)
-                            .on_toggle(|_| Msg::ShowOnly(Filter::All)),
+        view! {
+            Column(.fill, padding: 24, spacing: 12, align_items: Align::Start) {
+                Text("Todo", size: 30, bold, color: COLOR_TEXT)
+                caption(&self.summary())
+                ProgressIndicator(self.progress(), color: COLOR_ACCENT, .fill_width)
+                Row(.fill_width, spacing: 8, align_items: Align::Center) {
+                    for (filter, label) in [
+                        (Filter::All, "All"),
+                        (Filter::Active, "Active"),
+                        (Filter::Done, "Done"),
+                    ] {
+                        RadioButton(label, self.filter == filter, on_toggle: move |_| Msg::ShowOnly(filter))
+                    }
+                }
+                Row(.fill_width, spacing: 8, align_items: Align::Center) {
+                    TextField(
+                        self.draft.clone(),
+                        placeholder: "What needs doing?",
+                        on_change: Msg::Draft,
+                        on_submit: Msg::Add,
+                        grow: 1.0,
                     )
-                    .child(
-                        RadioButton::new("Active", self.filter == Filter::Active)
-                            .on_toggle(|_| Msg::ShowOnly(Filter::Active)),
+                    Button("Add", on_click: Msg::Add)
+                }
+                Row(.fill_width, spacing: 8, align_items: Align::Center) {
+                    Text(format!("Priority: {:.0}", self.priority), size: 14, color: COLOR_MUTED)
+                    Slider(self.priority, min: 1.0, max: 5.0, on_change: Msg::Priority, grow: 1.0)
+                }
+                Row(.fill_width, align_items: Align::Center) {
+                    Text("Sort by priority", size: 14, color: COLOR_MUTED)
+                    Spacer
+                    Switch(
+                        self.sort_by_priority,
+                        on_toggle: Msg::SortByPriority,
+                        accessibility_label: "Sort by priority",
                     )
-                    .child(
-                        RadioButton::new("Done", self.filter == Filter::Done)
-                            .on_toggle(|_| Msg::ShowOnly(Filter::Done)),
-                    ),
-            )
-            .child(
-                Row::new()
-                    .width_percent(1.0)
-                    .spacing(8)
-                    .align_items(Align::Center)
-                    .child(
-                        TextField::new(self.draft.clone())
-                            .placeholder("What needs doing?")
-                            .on_change(Msg::Draft)
-                            .on_submit(Msg::Add)
-                            .grow(1.0),
-                    )
-                    .child(Button::new("Add").on_click(Msg::Add)),
-            )
-            .child(
-                Row::new()
-                    .width_percent(1.0)
-                    .spacing(8)
-                    .align_items(Align::Center)
-                    .child(
-                        Text::new(format!("Priority: {:.0}", self.priority))
-                            .size(14)
-                            .color(COLOR_MUTED),
-                    )
-                    .child(
-                        Slider::new(self.priority)
-                            .min(1.0)
-                            .max(5.0)
-                            .on_change(Msg::Priority)
-                            .grow(1.0),
-                    ),
-            )
-            .child(
-                Row::new()
-                    .width_percent(1.0)
-                    .align_items(Align::Center)
-                    .child(Text::new("Sort by priority").size(14).color(COLOR_MUTED))
-                    .child(Spacer::new())
-                    .child(
-                        Switch::new(self.sort_by_priority)
-                            .on_toggle(Msg::SortByPriority)
-                            .accessibility_label("Sort by priority"),
-                    ),
-            )
-            .child(
-                Row::new()
-                    .width_percent(1.0)
-                    .align_items(Align::Center)
-                    .child(Spacer::new())
-                    .child(
-                        Button::new("Clear completed")
-                            .on_click(Msg::ClearCompleted)
-                            .enabled(done > 0),
-                    ),
-            );
-
-        if rows.is_empty() {
-            column = column.child(caption("Nothing here yet."));
+                }
+                Row(.fill_width, align_items: Align::Center) {
+                    Spacer
+                    Button("Clear completed", on_click: Msg::ClearCompleted, enabled: done > 0)
+                }
+                if rows.is_empty() {
+                    caption("Nothing here yet.")
+                }
+                List(
+                    rows,
+                    .recycled,
+                    item_height: ROW_HEIGHT,
+                    buffer: 3,
+                    key: |row| row.id.to_string(),
+                    row: todo_row,
+                )
+            }
         }
-
-        column
-            .child(
-                List::new(rows)
-                    .item_height(ROW_HEIGHT)
-                    .buffer(3)
-                    .recycled()
-                    .key(|row| row.id.to_string())
-                    .row(todo_row),
-            )
-            .into()
     }
 }
 
@@ -368,31 +322,31 @@ impl App for TodoApp {}
 /// One recycled row: a checkbox, a priority chip and a delete button.
 fn todo_row(row: &TodoRow) -> Widget<Msg> {
     let id = row.id;
-    Row::new()
-        .width_percent(1.0)
-        .height(ROW_HEIGHT)
-        .padding_each(EdgeInsets::symmetric(10, 6))
-        .spacing(8)
-        .align_items(Align::Center)
-        .background(if row.done { COLOR_DONE } else { COLOR_SURFACE })
-        .corner_radius(10)
-        .child(
-            Checkbox::new(row.title.clone(), row.done)
-                .on_toggle(move |done| Msg::SetDone(id, done))
-                .size(15)
-                .grow(1.0),
-        )
-        .child(
-            Text::new(format!("P{}", row.priority))
-                .size(12)
-                .color(COLOR_ACCENT),
-        )
-        .child(
-            Button::new("Delete")
-                .on_click(Msg::Delete(id))
-                .accessibility_label(format!("Delete {}", row.title)),
-        )
-        .into()
+    view! {
+        Row(
+            .fill_width,
+            height: ROW_HEIGHT,
+            padding_each: EdgeInsets::symmetric(10, 6),
+            spacing: 8,
+            align_items: Align::Center,
+            background: if row.done { COLOR_DONE } else { COLOR_SURFACE },
+            corner_radius: 10,
+        ) {
+            Checkbox(
+                row.title.clone(),
+                row.done,
+                on_toggle: move |done| Msg::SetDone(id, done),
+                size: 15,
+                grow: 1.0,
+            )
+            Text(format!("P{}", row.priority), size: 12, color: COLOR_ACCENT)
+            Button(
+                "Delete",
+                on_click: Msg::Delete(id),
+                accessibility_label: format!("Delete {}", row.title),
+            )
+        }
+    }
 }
 
 /// A muted secondary line of copy.

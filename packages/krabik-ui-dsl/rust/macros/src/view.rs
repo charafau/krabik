@@ -5,10 +5,11 @@
 //! registered here, including ones an application defines itself.
 
 use proc_macro2::TokenStream;
+use quote::ToTokens;
 use quote::quote;
 use syn::parse::{Parse, ParseStream, Parser};
 use syn::punctuated::Punctuated;
-use syn::{Expr, Ident, Pat, Path, Token, braced, parenthesized, token};
+use syn::{Expr, Ident, Local, Pat, Path, Stmt, Token, braced, parenthesized, token};
 
 /// One thing that can appear where a child is expected.
 enum Child {
@@ -26,6 +27,8 @@ enum Child {
         subject: Expr,
         arms: Vec<Arm>,
     },
+    /// `let name = value;`, in scope for the rest of the block.
+    Let(Box<Local>),
 }
 
 struct Node {
@@ -82,15 +85,88 @@ pub(crate) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
     let root = match root {
         Child::Node(node) => node_expression(&node),
         Child::Embedded(expression) => quote! { #expression },
-        Child::If(_) | Child::For { .. } | Child::Match { .. } => {
+        Child::If(conditional) => root_conditional(&conditional)?,
+        Child::Match { subject, arms } => root_match(&subject, &arms)?,
+        Child::For { .. } | Child::Let(_) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
-                "the root of view! must be a node; put `if`, `for` and `match` inside a \
-                 container such as `Column { ... }`",
+                "the root of view! must be a node, an `if` with an `else`, or a `match`; \
+                 put `for` and `let` inside a container such as `Column { ... }`",
             ));
         }
     };
     Ok(quote! { ::krabik_ui_dsl::ui::Widget::from(#root) })
+}
+
+/// A root `if`: an expression whose every branch is one widget.
+///
+/// Each branch is converted to a `Widget` on its own, so the branches may be
+/// different builders, such as a `Column` in one and a `Text` in the other.
+fn root_conditional(conditional: &Conditional) -> syn::Result<TokenStream> {
+    let condition = &conditional.condition;
+    let then = branch_expression(&conditional.then, condition)?;
+    let otherwise = match &conditional.otherwise {
+        None => {
+            return Err(syn::Error::new_spanned(
+                condition,
+                "an `if` at the root of view! needs an `else`, because view! must always \
+                 produce a widget",
+            ));
+        }
+        Some(Otherwise::If(next)) => root_conditional(next)?,
+        Some(Otherwise::Block(children)) => {
+            let body = branch_expression(children, condition)?;
+            quote! { { #body } }
+        }
+    };
+    Ok(quote! { if #condition { #then } else #otherwise })
+}
+
+/// A root `match`: an expression whose every arm is one widget.
+fn root_match(subject: &Expr, arms: &[Arm]) -> syn::Result<TokenStream> {
+    let arms = arms
+        .iter()
+        .map(|arm| {
+            let pattern = &arm.pattern;
+            let guard = arm.guard.iter();
+            let body = branch_expression(&arm.body, pattern)?;
+            Ok(quote! { #pattern #(if #guard)* => { #body } })
+        })
+        .collect::<syn::Result<Vec<_>>>()?;
+    Ok(quote! { match #subject { #(#arms)* } })
+}
+
+/// One branch of a root `if` or `match`: any `let` statements, then exactly
+/// one widget.
+fn branch_expression(children: &[Child], at: &dyn ToTokens) -> syn::Result<TokenStream> {
+    let (lets, rest): (Vec<&Child>, Vec<&Child>) = children
+        .iter()
+        .partition(|child| matches!(child, Child::Let(_)));
+    let lets = lets.into_iter().map(|child| match child {
+        Child::Let(local) => quote! { #local },
+        _ => unreachable!("partitioned on Child::Let"),
+    });
+    let [widget] = rest.as_slice() else {
+        return Err(syn::Error::new_spanned(
+            at,
+            "every branch at the root of view! needs exactly one node; wrap several in a \
+             `Column { ... }` or `Row { ... }`",
+        ));
+    };
+    let widget = match widget {
+        Child::Node(node) => node_expression(node),
+        Child::Embedded(expression) => quote! { #expression },
+        Child::If(conditional) => root_conditional(conditional)?,
+        Child::Match { subject, arms } => root_match(subject, arms)?,
+        Child::For { .. } | Child::Let(_) => {
+            return Err(syn::Error::new_spanned(
+                at,
+                "a branch at the root of view! must be one node, not a `for`; put the loop \
+                 inside a container such as `Column { ... }`",
+            ));
+        }
+    };
+    Ok(quote! { #(#lets)* ::krabik_ui_dsl::ui::Widget::from(#widget) })
 }
 
 fn parse_children(input: ParseStream) -> syn::Result<Vec<Child>> {
@@ -119,7 +195,15 @@ fn parse_block(input: ParseStream) -> syn::Result<Vec<Child>> {
 
 impl Parse for Child {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        if input.peek(Token![if]) {
+        if input.peek(Token![let]) {
+            match input.parse::<Stmt>()? {
+                Stmt::Local(local) => Ok(Self::Let(Box::new(local))),
+                other => Err(syn::Error::new_spanned(
+                    other,
+                    "expected `let name = value;`",
+                )),
+            }
+        } else if input.peek(Token![if]) {
             Ok(Self::If(input.parse()?))
         } else if input.peek(Token![for]) {
             input.parse::<Token![for]>()?;
@@ -234,9 +318,15 @@ impl Parse for Node {
             let content;
             parenthesized!(content in input);
             while !content.is_empty() {
+                // `.name` is a setting without an argument, written where a
+                // bare name would be read as a constructor argument.
+                let dotted = content.peek(Token![.]) && !content.peek(Token![..]);
                 let named =
                     content.peek(Ident) && content.peek2(Token![:]) && !content.peek2(Token![::]);
-                if named {
+                if dotted {
+                    content.parse::<Token![.]>()?;
+                    settings.push(Setting::Flag(content.parse()?));
+                } else if named {
                     let name = content.parse()?;
                     content.parse::<Token![:]>()?;
                     settings.push(Setting::Value(name, content.parse()?));
@@ -364,6 +454,7 @@ fn child_statements(children: &[Child]) -> TokenStream {
             });
             quote! { match #subject { #(#arms)* } }
         }
+        Child::Let(local) => quote! { #local },
     });
     quote! { #(#statements)* }
 }
@@ -519,6 +610,83 @@ mod tests {
     }
 
     #[test]
+    fn a_dot_marks_a_flag_anywhere_after_the_arguments() {
+        same(
+            quote! { Column(.fill, spacing: 8, .center) },
+            quote! { Column::new().fill().spacing(8).center() },
+        );
+        same(
+            quote! { Text(title, .bold) },
+            quote! { Text::new(title).bold() },
+        );
+        same(quote! { Text(0..2) }, quote! { Text::new(0..2) });
+        assert!(
+            error(quote! { Text(.bold, "Hello") })
+                .contains("constructor arguments must come before")
+        );
+    }
+
+    #[test]
+    fn a_let_in_a_block_stays_a_let() {
+        same(
+            quote! {
+                Column {
+                    let title = item.title.to_uppercase();
+                    Text(title)
+                }
+            },
+            quote! {
+                {
+                    let mut __node = Column::new();
+                    let title = item.title.to_uppercase();
+                    __node = __node.child(Text::new(title));
+                    __node
+                }
+            },
+        );
+    }
+
+    #[test]
+    fn the_root_can_be_a_match_or_an_if() {
+        same(
+            quote! {
+                match &self.load {
+                    Load::Loading => Spinner,
+                    Load::Failed(error) if error.fatal => self.fatal(),
+                    Load::Ready(items) => {
+                        let count = items.len();
+                        Column { Text(count) }
+                    }
+                }
+            },
+            quote! {
+                match &self.load {
+                    Load::Loading => { ::krabik_ui_dsl::ui::Widget::from(Spinner::new()) }
+                    Load::Failed(error) if error.fatal => {
+                        ::krabik_ui_dsl::ui::Widget::from(self.fatal())
+                    }
+                    Load::Ready(items) => {
+                        let count = items.len();
+                        ::krabik_ui_dsl::ui::Widget::from({
+                            let mut __node = Column::new();
+                            __node = __node.child(Text::new(count));
+                            __node
+                        })
+                    }
+                }
+            },
+        );
+        same(
+            quote! { if a { Text("A") } else if b { Text("B") } else { Spinner } },
+            quote! {
+                if a { ::krabik_ui_dsl::ui::Widget::from(Text::new("A")) }
+                else if b { ::krabik_ui_dsl::ui::Widget::from(Text::new("B")) }
+                else { ::krabik_ui_dsl::ui::Widget::from(Spinner::new()) }
+            },
+        );
+    }
+
+    #[test]
     fn the_root_can_be_an_embedded_expression() {
         same(quote! { self.page() }, quote! { self.page() });
     }
@@ -527,7 +695,14 @@ mod tests {
     fn mistakes_are_reported_in_plain_words() {
         assert!(error(quote! {}).contains("needs one root node"));
         assert!(error(quote! { Text("A") Text("B") }).contains("takes one root node"));
-        assert!(error(quote! { if x { Text("A") } }).contains("root of view! must be a node"));
+        assert!(error(quote! { if x { Text("A") } }).contains("needs an `else`"));
+        assert!(error(quote! { for x in y { Text(x) } }).contains("root of view! must be a node"));
+        assert!(error(quote! { let x = 1; }).contains("root of view! must be a node"));
+        assert!(
+            error(quote! { if x { Text("A") Text("B") } else { Text("C") } })
+                .contains("needs exactly one node")
+        );
+        assert!(error(quote! { match x { _ => {} } }).contains("needs exactly one node"));
         assert!(
             error(quote! { Text(size: 20, "Hello") })
                 .contains("constructor arguments must come before")

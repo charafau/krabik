@@ -40,6 +40,21 @@ const SELECTED: Color = Color::SECONDARY_CONTAINER;
 ///     .child(Chip::new("draft").on_delete(Msg::RemoveTag(3)))
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { ToggleRust, RemoveTag(usize) }
+/// # let rust = true;
+/// let chips: Widget<Msg> = view! {
+///     Wrap(spacing: 8, run_spacing: 8) {
+///         Chip("Rust", selected: rust, on_tap: Msg::ToggleRust)
+///         Chip("draft", on_delete: Msg::RemoveTag(3))
+///     }
+/// };
+/// ```
 pub struct Chip<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

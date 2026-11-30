@@ -136,7 +136,9 @@ settings.
 `justify_content(Justify::SpaceBetween)`, `background`,
 `gradient(Gradient::vertical(a, b))`, `corner_radius`, `border(w, color)`,
 `opacity`, `elevation`, `animate(ms)`, `animate_enter`, `animate_exit`,
-`enabled`, `accessibility_label`, `key`. Text widgets add `size`, `color`,
+`enabled`, `accessibility_label`, `key`. Shorthands: `fill_width`,
+`fill_height`, `fill` (both), `center` (`align_items` + `justify_content`
+centred). Text widgets add `size`, `color`,
 `bold`, `weight`. `List` and `Tabs` take no modifiers; `Grid` only `width`,
 `height`, `padding`.
 
@@ -182,14 +184,16 @@ role (`display_*`, `headline_*`, `title_*`, `body_*`, `label_*`);
 Optional syntax for the same builder calls ([chapter](./tutorial/08-the-view-macro.md)):
 
 - `Name(args, k: v, flag)` → `Name::new(args).k(v).flag()`. Constructor
-  arguments first; a bare flag only after at least one `k: v`.
+  arguments first; a bare flag only after at least one `k: v`. `.flag` works
+  anywhere after the arguments: `Column(.fill, spacing: 8)`.
 - `{ ... }` after a node adds each item with `.child()`.
 - A lowercase call inside a block is plain Rust: `caption("x")`,
   `self.child.view().map(Msg::Child)`. A lowercase last path segment is called
   as written: `ScrollView::horizontal()`.
-- `if`, `if let`, `for`, `match` work inside blocks; in a `match`, `{}` means
-  nothing.
-- Exactly one root. `Dialog`, `BottomSheet` and `AppBar` cannot be roots; build
+- `if`, `if let`, `for`, `match` and `let x = ...;` work inside blocks; in a
+  `match`, `{}` means nothing.
+- Exactly one root. It may be a `match` or an `if`/`else` whose every branch
+  is one node: the usual loading / error / content screen. `Dialog`, `BottomSheet` and `AppBar` cannot be roots; build
   them with builders.
 - A capitalised constant used as a child is read as a node (`FOOTER` becomes
   `FOOTER::new()`); call a function instead.
@@ -197,7 +201,7 @@ Optional syntax for the same builder calls ([chapter](./tutorial/08-the-view-mac
 ```rust,ignore
 view! {
     Scaffold(app_bar: AppBar::new("Todo")) {
-        Column(padding: 24, spacing: 12, width_percent: 1.0, height_percent: 1.0) {
+        Column(.fill, padding: 24, spacing: 12) {
             Row(spacing: 8, align_items: Align::Center) {
                 TextField(self.draft.clone(), placeholder: "What needs doing?",
                           on_change: Msg::Draft, on_submit: Msg::Add, grow: 1.0)

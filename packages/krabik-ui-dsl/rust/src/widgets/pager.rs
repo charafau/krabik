@@ -48,6 +48,22 @@ pub struct PagerProps {
 ///     .child(Text::new("Three"))
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Page(usize) }
+/// # let page = 0;
+/// let pager: Widget<Msg> = view! {
+///     Pager(selected: page, on_select: Msg::Page, height: 320) {
+///         Text("One")
+///         Text("Two")
+///         Text("Three")
+///     }
+/// };
+/// ```
 pub struct Pager<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Pager<M> {
@@ -116,6 +132,21 @@ impl<M> From<Pager<M>> for Widget<M> {
 ///     .child(Text::new("Overview page"))
 ///     .child(Text::new("Details page"))
 ///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Tab(usize) }
+/// # let tab = 0;
+/// let view: Widget<Msg> = view! {
+///     TabsView(["Overview", "Details"], selected: tab, on_select: Msg::Tab, height: 360) {
+///         Text("Overview page")
+///         Text("Details page")
+///     }
+/// };
 /// ```
 pub struct TabsView<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 

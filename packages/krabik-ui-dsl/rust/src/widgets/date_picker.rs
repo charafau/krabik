@@ -239,6 +239,18 @@ impl DatePickerProps {
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Date(DatePickerValue) }
+/// let picker: Widget<Msg> = view! {
+///     DatePicker(DateValue::new(2026, 5, 14), on_change: Msg::Date)
+///         .range(DateValue::new(2026, 1, 1), DateValue::new(2026, 12, 31))
+/// };
+/// ```
+///
 /// The text styling methods change the compact field on Android only (and
 /// only regular or bold); iOS draws the system's own field.
 pub struct DatePicker<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);

@@ -37,6 +37,22 @@ use crate::widgets::{Column, Container, Divider, Image, Row, Text};
 ///     .step("Confirm", Text::new("All done."))
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { GoTo(usize) }
+/// # let step = 1;
+/// // `step` takes two arguments, so it is a method call after the node.
+/// let checkout: Widget<Msg> = view! {
+///     Stepper(current: step, on_step: Msg::GoTo)
+///         .step("Address", Text::new("Where should it go?"))
+///         .step("Payment", Button::filled("Pay").on_click(Msg::GoTo(2)))
+///         .step("Confirm", Text::new("All done."))
+/// };
+/// ```
 pub struct Stepper<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

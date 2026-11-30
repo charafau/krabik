@@ -30,6 +30,24 @@ use crate::widgets::{Container, IconButton, Image, ImeAction, Row, TextField};
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Query(String), Search }
+/// # let query = String::new();
+/// let bar: Widget<Msg> = view! {
+///     SearchBar(
+///         query,
+///         .fill_width,
+///         placeholder: "Search notes",
+///         on_change: Msg::Query,
+///         on_submit: Msg::Search,
+///     )
+/// };
+/// ```
+///
 /// The clear button reports an empty text through `on_change`, and is
 /// only shown when `on_change` is set. The keyboard's action key is
 /// "Search".

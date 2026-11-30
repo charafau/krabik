@@ -29,6 +29,19 @@ use crate::widgets::{Column, Container, Divider, Text, TextField};
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { City(String) }
+/// # let city = String::from("Ky");
+/// const CITIES: [&str; 3] = ["Kraków", "Kyoto", "Oslo"];
+/// let field: Widget<Msg> = view! {
+///     Autocomplete(city, CITIES, placeholder: "City", on_change: Msg::City, .fill_width)
+/// };
+/// ```
+///
 /// An option is offered while it contains the text, ignoring case, and is
 /// not the text itself; at most five are shown. Tapping one reports it
 /// through `on_select`, or through `on_change` when `on_select` is not set.

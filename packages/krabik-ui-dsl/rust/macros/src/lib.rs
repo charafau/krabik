@@ -36,7 +36,8 @@ use proc_macro::TokenStream;
 ///
 /// * `Name(...)` calls `Name::new(...)`. Arguments written as plain
 ///   expressions go to `new`; `name: value` calls `.name(value)` on the
-///   result; a bare name after the first `name: value` calls `.name()`.
+///   result; `.name` calls `.name()`, and so does a bare name after the
+///   first `name: value`.
 /// * `Name::constructor(...)` uses another constructor, for example
 ///   `DatePicker::time(self.time)`.
 /// * Any chain of method calls may follow: `Text("Hello").bold()`.
@@ -45,7 +46,9 @@ use proc_macro::TokenStream;
 ///   `self.footer()` or `row(item)`, is ordinary Rust that produces an
 ///   widget and is added as a child too.
 /// * `if`, `if let`, `for` and `match` work as in Rust, with nodes in their
-///   bodies.
+///   bodies. `let name = value;` in a block works as in Rust too.
+/// * The root is one node, or an `if` with an `else`, or a `match`, where
+///   each branch is one node (after any `let`s).
 ///
 /// The result is a `Widget`.
 #[proc_macro]

@@ -26,6 +26,7 @@ Lengths are logical points (dp on Android, points on iOS). Every length paramete
 |---|---|---|
 | `width` / `height` | points | A fixed size. |
 | `width_percent` / `height_percent` | fraction, `1.0` = all of it | A share of the parent's size. `height_percent` needs a parent whose height is known. |
+| `fill_width` / `fill_height` / `fill` | none | All of the parent's width, height, or both: short for `width_percent(1.0)` and `height_percent(1.0)`. |
 | `min_width` / `max_width` / `min_height` / `max_height` | points | Bounds on whatever size the node would otherwise get. A long text with `max_width` wraps early. |
 | `aspect_ratio` | `f32`, width ÷ height | Derives the missing side from the given one. |
 | `grow` | factor | Takes a share of the space left on the parent's main axis (`Spacer` is a node with `grow(1)`). |
@@ -50,6 +51,7 @@ they have no effect.
 |---|---|---|
 | `align_items` | `Align::{Start, Center, End, Stretch}` | Where children sit on the cross axis. |
 | `justify_content` | `Justify::{Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly}` | How children share the main axis. |
+| `center` | none | Children in the middle on both axes: short for `align_items(Align::Center)` and `justify_content(Justify::Center)`. |
 | `positioned` | `Inset` | Only for a child of a [`Stack`](layout.md#stack): holds the child at distances from the stack's edges (`Inset::new().top(8).right(8)`), on top of the other children and outside the stack's own sizing. |
 
 ## Look

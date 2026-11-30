@@ -29,6 +29,19 @@ use crate::widget::{RawWidget, Widget, WidgetKind, style_builder};
 ///     .child(Text::new("Use the account you made on the website."))
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// let form: Widget = view! {
+///     Column(spacing: 12, padding: 16) {
+///         Text("Sign in", size: 22, bold)
+///         Text("Use the account you made on the website.")
+///     }
+/// };
+/// ```
 pub struct Column<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Column<M> {
@@ -85,6 +98,20 @@ impl<M> From<Column<M>> for Widget<M> {
 ///     .child(Text::new("12.50").bold())
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// let row: Widget = view! {
+///     Row(spacing: 8, align_items: Align::Center) {
+///         Text("Total")
+///         Spacer
+///         Text("12.50", .bold)
+///     }
+/// };
+/// ```
 pub struct Row<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> Row<M> {
@@ -138,6 +165,20 @@ impl<M> From<Row<M>> for Widget<M> {
 ///     .child(Chip::new("Kotlin"))
 ///     .child(Chip::new("Swift"))
 ///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// let tags: Widget = view! {
+///     Wrap(spacing: 8, run_spacing: 8) {
+///         Chip("Rust")
+///         Chip("Kotlin")
+///         Chip("Swift")
+///     }
+/// };
 /// ```
 pub struct Wrap<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
@@ -212,6 +253,22 @@ impl<M> From<Wrap<M>> for Widget<M> {
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// let cover: Widget = view! {
+///     Stack {
+///         Image(ImageSource::asset("cover.webp"))
+///         Column(padding: 12) {
+///             Spacer
+///             Text("Caption", color: Color::fixed(0xFFFF_FFFF))
+///         }
+///     }
+/// };
+/// ```
+///
 /// A dot held at the top right corner of an avatar:
 ///
 /// ```rust
@@ -227,6 +284,25 @@ impl<M> From<Wrap<M>> for Widget<M> {
 ///             .positioned(Inset::new().top(0).right(0)),
 ///     )
 ///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// let avatar: Widget = view! {
+///     Stack {
+///         Avatar::initials("RW")
+///         Container(
+///             width: 10,
+///             height: 10,
+///             corner_radius: 5,
+///             background: 0xFF2E_7D32,
+///             positioned: Inset::new().top(0).right(0),
+///         )
+///     }
+/// };
 /// ```
 pub struct Stack<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
@@ -275,6 +351,20 @@ impl<M> From<Stack<M>> for Widget<M> {
 ///     .child(Spacer::new())
 ///     .child(Text::new("3 unread"))
 ///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// let toolbar: Widget = view! {
+///     Row {
+///         Text("Inbox", .bold)
+///         Spacer
+///         Text("3 unread")
+///     }
+/// };
 /// ```
 pub struct Spacer<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
@@ -354,6 +444,29 @@ impl ContainerProps {
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Open(u32) }
+/// # struct Note { id: u32, title: String }
+/// # let note = Note { id: 1, title: "Shopping".into() };
+/// let card: Widget<Msg> = view! {
+///     Container(
+///         padding: 16,
+///         background: Color::SURFACE,
+///         corner_radius: 12,
+///         on_tap: Msg::Open(note.id),
+///     ) {
+///         Row {
+///             Text(&note.title)
+///             Spacer
+///         }
+///     }
+/// };
+/// ```
+///
 /// It usually has one child. More than one are laid out as in a
 /// [`Column`], and the container is as large as they need. A control inside
 /// it, such as a [`Button`](crate::ui::Button), keeps its own taps; the
@@ -382,6 +495,25 @@ impl ContainerProps {
 ///     .on_double_tap(Msg::Reset)
 ///     .child(Text::new("Swipe me"))
 ///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)]
+/// # enum Msg { Dragged(Drag), Pinched(Pinch), Reset }
+/// let card: Widget<Msg> = view! {
+///     Container(
+///         on_drag: Msg::Dragged,
+///         drag_axis: Axis::Horizontal,
+///         on_pinch: Msg::Pinched,
+///         on_double_tap: Msg::Reset,
+///     ) {
+///         Text("Swipe me")
+///     }
+/// };
 /// ```
 ///
 /// A drag with an axis lets a scroll view around the container keep the

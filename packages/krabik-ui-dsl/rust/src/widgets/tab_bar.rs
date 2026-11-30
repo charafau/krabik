@@ -73,6 +73,18 @@ impl TabBarProps {
 ///     .on_select(Msg::Period)
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Period(usize) }
+/// # let period = 0;
+/// let bar: Widget<Msg> = view! {
+///     TabBar(["Day", "Week", "Month"], selected: period, on_select: Msg::Period)
+/// };
+/// ```
 pub struct TabBar<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> TabBar<M> {
@@ -129,6 +141,21 @@ impl<M> From<TabBar<M>> for Widget<M> {
 ///     .on_select(Msg::Tab)
 ///     .child(Text::new(content).padding(16))
 ///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Tab(usize) }
+/// # let tab = 1;
+/// let content = ["Overview", "Details", "Settings"][tab];
+/// let tabs: Widget<Msg> = view! {
+///     Tabs(["Overview", "Details", "Settings"], selected: tab, on_select: Msg::Tab) {
+///         Text(content, padding: 16)
+///     }
+/// };
 /// ```
 pub struct Tabs<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 

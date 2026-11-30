@@ -475,6 +475,62 @@ mod tests {
         assert_eq!(from_macro.into_raw(), by_hand.into_raw());
     }
 
+    /// A screen's root is often a choice between whole trees, and its rows
+    /// often need a value worked out first; the layout shorthands are the
+    /// longer calls they stand for.
+    #[test]
+    fn the_view_macro_takes_a_root_match_lets_and_shorthands() {
+        enum Load {
+            Loading,
+            Ready(Vec<&'static str>),
+        }
+        fn screen(load: &Load) -> Widget<()> {
+            crate::view! {
+                match load {
+                    Load::Loading => Column(.fill, .center) { Spacer },
+                    Load::Ready(items) => {
+                        let count = items.len();
+                        Column(.fill_width, spacing: 8) {
+                            let title = format!("{count} items");
+                            Text(title)
+                            for item in items {
+                                Text(*item)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let loading: Widget<()> = Column::new()
+            .width_percent(1.0)
+            .height_percent(1.0)
+            .align_items(Align::Center)
+            .justify_content(Justify::Center)
+            .child(Spacer::new())
+            .into();
+        assert_eq!(screen(&Load::Loading).into_raw(), loading.into_raw());
+
+        let ready: Widget<()> = Column::new()
+            .width_percent(1.0)
+            .spacing(8)
+            .child(Text::new("2 items"))
+            .child(Text::new("a"))
+            .child(Text::new("b"))
+            .into();
+        assert_eq!(
+            screen(&Load::Ready(vec!["a", "b"])).into_raw(),
+            ready.into_raw()
+        );
+
+        let shown = true;
+        let from_if: Widget<()> = crate::view! {
+            if shown { Text("Shown") } else { Spacer }
+        };
+        let text: Widget<()> = Text::new("Shown").into();
+        assert_eq!(from_if.into_raw(), text.into_raw());
+    }
+
     #[test]
     fn colors_follow_the_color_scheme() {
         const CARD: Color = Color::adaptive(0xFFF4_F4F4, 0xFF1E_1E1E);

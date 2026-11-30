@@ -29,6 +29,7 @@ use krabik_ui_dsl::ui::{
     Button, Color, Column, Icon, ListTile, ScrollView, Text, TextField, TextRole, Theme, ThemeMode,
     Widget,
 };
+use krabik_ui_dsl::view;
 
 /// Every page of the app, at its path.
 #[derive(Clone, Debug, PartialEq, Routes)]
@@ -158,25 +159,91 @@ impl RouterExample {
 
     /// The screen of one page.
     fn page(&self, page: &Page) -> Option<Widget<Msg>> {
-        let (title, body) = match page {
+        let title = match page {
             Page::Splash => return Some(splash()),
-            Page::Login => ("Sign in", self.login()),
-            Page::Notes => ("Notes", self.notes()),
-            Page::Note { id } => {
-                let note = self.note(*id)?;
-                (note.title.as_str(), self.note_page(note))
+            Page::Login => "Sign in",
+            Page::Notes => "Notes",
+            Page::Note { id } => self.note(*id)?.title.as_str(),
+            Page::Edit { id } => {
+                // Like the note page, an editor needs its note.
+                self.note(*id)?;
+                "Edit"
             }
-            Page::Edit { id } => ("Edit", self.editor(self.note(*id)?)),
-            Page::Settings => ("Settings", self.settings()),
-            Page::Account => ("Account", self.account()),
-            Page::Profile => ("Profile", self.profile()),
+            Page::Settings => "Settings",
+            Page::Account => "Account",
+            Page::Profile => "Profile",
         };
-        let scaffold = Scaffold::new().app_bar(AppBar::new(title)).body(
-            ScrollView::new().child(
-                body.into_iter()
-                    .fold(Column::new().padding(16).spacing(12), Column::child),
-            ),
-        );
+        let body = view! {
+            ScrollView {
+                Column(padding: 16, spacing: 12) {
+                    match page {
+                        Page::Splash => {}
+                        Page::Login => {
+                            Text("This page needs a signed-in user.", style: TextRole::TitleMedium)
+                            hint("After signing in, the page you asked for opens by itself.")
+                            if self.signing_in {
+                                Text("Signing in…")
+                            } else {
+                                Button::filled("Sign in", on_click: Msg::SignIn)
+                            }
+                        }
+                        Page::Notes => {
+                            for note in &self.notes {
+                                ListTile(
+                                    note.title.clone(),
+                                    subtitle: note.body.clone(),
+                                    on_tap: Msg::Open(Page::Note { id: note.id }),
+                                )
+                            }
+                            hint("Open router-example://notes/2/edit to come straight to an editor.")
+                        }
+                        Page::Note { id } => {
+                            let note = self.note(*id)?;
+                            Text(note.body.clone())
+                            hint(&format!("This page is at {}.", page.path()))
+                            Button::outlined("Edit", on_click: Msg::Open(Page::Edit { id: note.id }))
+                        }
+                        Page::Edit { id } => {
+                            let id = *id;
+                            let text = match &self.draft {
+                                Some((draft_id, text)) if *draft_id == id => text.clone(),
+                                _ => self.note(id)?.body.clone(),
+                            };
+                            TextField(
+                                text,
+                                on_change: move |text| Msg::Draft(id, text),
+                                .fill_width,
+                                accessibility_label: "Note text",
+                            )
+                            Button::filled("Save", on_click: Msg::Save(id))
+                        }
+                        Page::Settings => {
+                            Text(match &self.auth {
+                                Auth::SignedIn(name) => format!("Signed in as {name}"),
+                                _ => "Signed out".to_owned(),
+                            })
+                            Button::outlined("Account", on_click: Msg::Open(Page::Account))
+                            if matches!(self.auth, Auth::SignedIn(_)) {
+                                Button::outlined("Sign out", on_click: Msg::SignOut)
+                            }
+                        }
+                        Page::Account => {
+                            hint("Every page under /settings/account needs a signed-in user.")
+                            Button::outlined("Profile", on_click: Msg::Open(Page::Profile))
+                        }
+                        Page::Profile => {
+                            let name = match &self.auth {
+                                Auth::SignedIn(name) => name.clone(),
+                                _ => String::new(),
+                            };
+                            Text(name, style: TextRole::HeadlineSmall)
+                            Button::outlined("Sign out", on_click: Msg::SignOut)
+                        }
+                    }
+                }
+            }
+        };
+        let scaffold = Scaffold::new().app_bar(AppBar::new(title)).body(body);
         // Every page of a tab shows the tabs; the login page does not.
         let scaffold = if *page == Page::Login {
             scaffold
@@ -198,103 +265,6 @@ impl RouterExample {
         };
         Some(scaffold.into())
     }
-
-    fn login(&self) -> Vec<Widget<Msg>> {
-        vec![
-            Text::new("This page needs a signed-in user.")
-                .style(TextRole::TitleMedium)
-                .into(),
-            hint("After signing in, the page you asked for opens by itself."),
-            if self.signing_in {
-                Text::new("Signing in…").into()
-            } else {
-                Button::filled("Sign in").on_click(Msg::SignIn).into()
-            },
-        ]
-    }
-
-    fn notes(&self) -> Vec<Widget<Msg>> {
-        let mut children: Vec<Widget<Msg>> = self
-            .notes
-            .iter()
-            .map(|note| {
-                ListTile::new(note.title.clone())
-                    .subtitle(note.body.clone())
-                    .on_tap(Msg::Open(Page::Note { id: note.id }))
-                    .into()
-            })
-            .collect();
-        children.push(hint(
-            "Open router-example://notes/2/edit to come straight to an editor.",
-        ));
-        children
-    }
-
-    fn note_page(&self, note: &Note) -> Vec<Widget<Msg>> {
-        vec![
-            Text::new(note.body.clone()).into(),
-            hint(&format!(
-                "This page is at {}.",
-                Page::Note { id: note.id }.path()
-            )),
-            Button::outlined("Edit")
-                .on_click(Msg::Open(Page::Edit { id: note.id }))
-                .into(),
-        ]
-    }
-
-    fn editor(&self, note: &Note) -> Vec<Widget<Msg>> {
-        let id = note.id;
-        let text = match &self.draft {
-            Some((draft_id, text)) if *draft_id == id => text.clone(),
-            _ => note.body.clone(),
-        };
-        vec![
-            TextField::new(text)
-                .on_change(move |text| Msg::Draft(id, text))
-                .width_percent(1.0)
-                .accessibility_label("Note text")
-                .into(),
-            Button::filled("Save").on_click(Msg::Save(id)).into(),
-        ]
-    }
-
-    fn settings(&self) -> Vec<Widget<Msg>> {
-        let mut children = vec![
-            Text::new(match &self.auth {
-                Auth::SignedIn(name) => format!("Signed in as {name}"),
-                _ => "Signed out".to_owned(),
-            })
-            .into(),
-            Button::outlined("Account")
-                .on_click(Msg::Open(Page::Account))
-                .into(),
-        ];
-        if matches!(self.auth, Auth::SignedIn(_)) {
-            children.push(Button::outlined("Sign out").on_click(Msg::SignOut).into());
-        }
-        children
-    }
-
-    fn account(&self) -> Vec<Widget<Msg>> {
-        vec![
-            hint("Every page under /settings/account needs a signed-in user."),
-            Button::outlined("Profile")
-                .on_click(Msg::Open(Page::Profile))
-                .into(),
-        ]
-    }
-
-    fn profile(&self) -> Vec<Widget<Msg>> {
-        let name = match &self.auth {
-            Auth::SignedIn(name) => name.clone(),
-            _ => String::new(),
-        };
-        vec![
-            Text::new(name).style(TextRole::HeadlineSmall).into(),
-            Button::outlined("Sign out").on_click(Msg::SignOut).into(),
-        ]
-    }
 }
 
 impl Default for RouterExample {
@@ -305,13 +275,13 @@ impl Default for RouterExample {
 
 /// The page shown while the saved session loads.
 fn splash() -> Widget<Msg> {
-    Scaffold::new()
-        .body(
-            Column::new()
-                .padding(24)
-                .child(Text::new("Loading…").style(TextRole::HeadlineSmall)),
-        )
-        .into()
+    view! {
+        Scaffold {
+            Column(padding: 24) {
+                Text("Loading…", style: TextRole::HeadlineSmall)
+            }
+        }
+    }
 }
 
 /// A line of secondary text.

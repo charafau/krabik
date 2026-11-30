@@ -71,9 +71,14 @@ fn create_creates_an_app_crate_that_uses_the_framework() {
     assert!(state.contains("pub struct SampleState"), "{state}");
     assert!(state.contains("pub enum SampleMsg"), "{state}");
     let view = fs::read_to_string(project.join("rust/src/sample/view.rs")).unwrap();
-    // the screen is a scaffold with a native app bar named after the project
-    assert!(view.contains("Scaffold::new()"), "{view}");
-    assert!(view.contains("AppBar::new(\"my-app\")"), "{view}");
+    // the screen is a scaffold with a native app bar named after the
+    // project, written with the `view!` macro
+    assert!(view.contains("use krabik_ui_dsl::view;"), "{view}");
+    assert!(view.contains("view! {"), "{view}");
+    assert!(
+        view.contains("Scaffold(app_bar: AppBar::new(\"my-app\"))"),
+        "{view}"
+    );
 
     // the framework's guide for coding agents, with links into the checkout
     let agents = fs::read_to_string(project.join("AGENTS.md")).unwrap();
@@ -389,12 +394,15 @@ fn create_writes_a_light_and_dark_theme() {
     assert!(lib.contains(".typography(theme::TYPOGRAPHY)"), "{lib}");
     assert!(lib.contains(".mode(ThemeMode::System)"), "{lib}");
     let view = read("rust/src/sample/view.rs");
-    assert!(view.contains(".style(TextRole::HeadlineMedium)"), "{view}");
+    assert!(view.contains("style: TextRole::HeadlineMedium"), "{view}");
     assert!(
         theme.contains("pub const TYPOGRAPHY: Typography = Typography {"),
         "{theme}"
     );
-    assert!(view.contains("Button::filled(\"+1\")"), "{view}");
+    assert!(
+        view.contains("Button::filled(\"+1\", on_click: SampleMsg::Increment)"),
+        "{view}"
+    );
 
     // iOS: the accent color, named in project.yml
     let accent = read("ios/Sources/Assets.xcassets/AccentColor.colorset/Contents.json");

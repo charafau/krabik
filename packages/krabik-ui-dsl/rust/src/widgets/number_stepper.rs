@@ -26,6 +26,23 @@ use crate::widgets::{IconButton, Row, Text};
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Quantity(u32) }
+/// # let quantity: u32 = 2;
+/// let stepper: Widget<Msg> = view! {
+///     NumberStepper(
+///         quantity as f32,
+///         min: 1,
+///         max: 10,
+///         on_change: |value| Msg::Quantity(value as u32),
+///     )
+/// };
+/// ```
+///
 /// The value is the application's state. A button that would leave the
 /// range is dimmed and does nothing. A value outside the range is shown as
 /// it is; the next press reports a value inside it.

@@ -347,6 +347,37 @@ macro_rules! __style_builder {
                 self
             }
 
+            /// Takes the parent's full width.
+            ///
+            /// Short for `width_percent(1.0)`, which almost every screen
+            /// writes many times.
+            pub fn fill_width(self) -> Self {
+                self.width_percent(1.0)
+            }
+
+            /// Takes the parent's full height.
+            ///
+            /// Short for `height_percent(1.0)`.
+            pub fn fill_height(self) -> Self {
+                self.height_percent(1.0)
+            }
+
+            /// Takes the parent's full width and height, the usual size of
+            /// a screen's root.
+            pub fn fill(self) -> Self {
+                self.fill_width().fill_height()
+            }
+
+            /// Puts the node's children in its middle, on both axes.
+            ///
+            /// Short for `align_items(Align::Center)` together with
+            /// `justify_content(Justify::Center)`, the pair a spinner or an
+            /// empty state needs.
+            pub fn center(self) -> Self {
+                self.align_items($crate::style::Align::Center)
+                    .justify_content($crate::style::Justify::Center)
+            }
+
             /// Sets the background color: an ARGB number or a [`Color`]($crate::style::Color).
             pub fn background(mut self, color: impl Into<$crate::style::Color>) -> Self {
                 self.0.__style_mut().background = Some(color.into());

@@ -16,7 +16,7 @@ use crate::widgets::LeafWidget;
 #[widget(
     name = Text,
     text,
-    about = "A run of text: a label, a heading, a paragraph.\n\nOn Android it is a `TextView`; on iOS a `UILabel` inside a `UIView`. A [`selectable`](Self::selectable) text can be copied: Android lets the user select any part of it, iOS offers \"Copy\" for the whole text on a long press. Parts in their own style are made with [`Text::rich`].\n\nIt is as large as the platform measures it at the width it is given. A long text wraps onto more lines, and a text may shrink to the width its siblings leave and wrap there. It is 16 points in [`Color::TEXT`](crate::ui::Color::TEXT) in the system font unless [`size`](Self::size), [`color`](Self::color) and [`font`](Self::font) say otherwise.\n\n```rust\n# use krabik_ui_dsl::ui::*;\nlet title: Widget = Text::new(\"Settings\").size(22).bold().into();\nlet hint: Widget = Text::new(\"Changes are saved as you make them.\")\n    .size(14)\n    .color(Color::SECONDARY_TEXT)\n    .max_lines(2)\n    .ellipsis()\n    .into();\n```",
+    about = "A run of text: a label, a heading, a paragraph.\n\nOn Android it is a `TextView`; on iOS a `UILabel` inside a `UIView`. A [`selectable`](Self::selectable) text can be copied: Android lets the user select any part of it, iOS offers \"Copy\" for the whole text on a long press. Parts in their own style are made with [`Text::rich`].\n\nIt is as large as the platform measures it at the width it is given. A long text wraps onto more lines, and a text may shrink to the width its siblings leave and wrap there. It is 16 points in [`Color::TEXT`](crate::ui::Color::TEXT) in the system font unless [`size`](Self::size), [`color`](Self::color) and [`font`](Self::font) say otherwise.\n\n```rust\n# use krabik_ui_dsl::ui::*;\nlet title: Widget = Text::new(\"Settings\").size(22).bold().into();\nlet hint: Widget = Text::new(\"Changes are saved as you make them.\")\n    .size(14)\n    .color(Color::SECONDARY_TEXT)\n    .max_lines(2)\n    .ellipsis()\n    .into();\n```\n\nThe same with [`view!`](crate::view):\n\n```rust\n# use krabik_ui_dsl::ui::*;\n# use krabik_ui_dsl::view;\nlet title: Widget = view! { Text(\"Settings\", size: 22, bold) };\nlet hint: Widget = view! {\n    Text(\n        \"Changes are saved as you make them.\",\n        size: 14,\n        color: Color::SECONDARY_TEXT,\n        max_lines: 2,\n        ellipsis,\n    )\n};\n```",
     new = "Creates text with the default size and color."
 )]
 pub struct TextProps {
@@ -252,6 +252,14 @@ impl<M> Text<M> {
     /// ```rust
     /// # use krabik_ui_dsl::ui::*;
     /// let total: Widget = Text::rich(["Total: ".into(), Span::new("12.50").bold()]).into();
+    /// ```
+    ///
+    /// The same with [`view!`](crate::view):
+    ///
+    /// ```rust
+    /// # use krabik_ui_dsl::ui::*;
+    /// # use krabik_ui_dsl::view;
+    /// let total: Widget = view! { Text::rich(["Total: ".into(), Span::new("12.50").bold()]) };
     /// ```
     pub fn rich(spans: impl IntoIterator<Item = Span>) -> Self {
         let spans: Vec<Span> = spans

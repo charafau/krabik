@@ -29,6 +29,8 @@ pub mod layout_extras;
 pub mod layouts;
 pub mod list;
 pub mod list_gestures;
+pub mod macro_basics;
+pub mod macro_states;
 pub mod menus;
 pub mod pager;
 pub mod pieces;
@@ -85,6 +87,8 @@ pub struct Examples {
     layout_extras: layout_extras::LayoutExtrasState,
     list: list::ListState,
     list_gestures: list_gestures::ListGesturesState,
+    macro_basics: macro_basics::MacroBasicsState,
+    macro_states: macro_states::MacroStatesState,
     menus: menus::MenusState,
     pager: pager::PagerState,
     pieces: pieces::PiecesState,
@@ -124,6 +128,8 @@ pub enum ExampleMsg {
     Gestures(gestures::GesturesMsg),
     LayoutExtras(layout_extras::LayoutExtrasMsg),
     ListGestures(list_gestures::ListGesturesMsg),
+    MacroBasics(macro_basics::MacroBasicsMsg),
+    MacroStates(macro_states::MacroStatesMsg),
     Menus(menus::MenusMsg),
     Pager(pager::PagerMsg),
     Pieces(pieces::PiecesMsg),
@@ -180,6 +186,8 @@ impl Examples {
             M::Gestures(msg) => self.gestures.update(msg).map(M::Gestures),
             M::LayoutExtras(msg) => self.layout_extras.update(msg).map(M::LayoutExtras),
             M::ListGestures(msg) => self.list_gestures.update(msg).map(M::ListGestures),
+            M::MacroBasics(msg) => self.macro_basics.update(msg).map(M::MacroBasics),
+            M::MacroStates(msg) => self.macro_states.update(msg).map(M::MacroStates),
             M::Menus(msg) => self.menus.update(msg).map(M::Menus),
             M::Pager(msg) => self.pager.update(msg).map(M::Pager),
             M::Pieces(msg) => self.pieces.update(msg).map(M::Pieces),
@@ -238,6 +246,8 @@ impl Examples {
             "layouts" => layouts::view(),
             "list" => list::view(&self.list),
             "list-gestures" => list_gestures::view(&self.list_gestures).map(M::ListGestures),
+            "macro-basics" => macro_basics::view(&self.macro_basics).map(M::MacroBasics),
+            "macro-states" => macro_states::view(&self.macro_states).map(M::MacroStates),
             "menus" => menus::view(&self.menus).map(M::Menus),
             "pager" => pager::view(&self.pager).map(M::Pager),
             "pieces" => pieces::view(&self.pieces).map(M::Pieces),

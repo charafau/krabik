@@ -33,6 +33,21 @@ use crate::widgets::{Container, Image, Row, Text};
 /// .on_tap(Msg::Share)
 /// .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Share }
+/// let share: Widget<Msg> = view! {
+///     IconButton(
+///         Icon::new().drawable("ic_share").sf("square.and.arrow.up"),
+///         "Share",
+///         on_tap: Msg::Share,
+///     )
+/// };
+/// ```
 pub struct IconButton<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

@@ -28,6 +28,18 @@ use crate::widgets::{Container, Row, Text};
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Range(usize) }
+/// # let range = 0;
+/// let control: Widget<Msg> = view! {
+///     SegmentedControl(["Day", "Week", "Month"], selected: range, on_select: Msg::Range, .fill_width)
+/// };
+/// ```
+///
 /// The choice is the application's state. Tapping the picked segment
 /// reports nothing. For views that are swiped between, use
 /// [`TabsView`](crate::ui::TabsView); this is for a setting.

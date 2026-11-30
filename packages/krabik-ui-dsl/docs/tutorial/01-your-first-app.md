@@ -192,6 +192,7 @@ The view, `notes/rust/src/sample/view.rs`:
 ```rust,ignore
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
 use krabik_ui_dsl::ui::{Button, Color, Column, Text, TextRole, Widget};
+use krabik_ui_dsl::view;
 
 use super::{SampleMsg, SampleState};
 
@@ -200,26 +201,49 @@ pub struct SampleView;
 
 impl SampleView {
     pub fn render(state: &SampleState) -> Widget<SampleMsg> {
-        Scaffold::new()
-            .app_bar(AppBar::new("notes"))
-            .body(
-                Column::new()
-                    .padding(24)
-                    .spacing(12)
-                    .child(
-                        Text::new(format!("Count: {}", state.count()))
-                            .style(TextRole::HeadlineMedium)
-                            .color(Color::PRIMARY),
+        view! {
+            Scaffold(app_bar: AppBar::new("notes")) {
+                Column(padding: 24, spacing: 12) {
+                    Text(
+                        format!("Count: {}", state.count()),
+                        style: TextRole::HeadlineMedium,
+                        color: Color::PRIMARY,
                     )
-                    .child(Button::filled("+1").on_click(SampleMsg::Increment))
-                    .child(Button::outlined("Reset").on_click(SampleMsg::Reset)),
-            )
-            .into()
+                    Button::filled("+1", on_click: SampleMsg::Increment)
+                    Button::outlined("Reset", on_click: SampleMsg::Reset)
+                }
+            }
+        }
     }
 }
 ```
 
 `render` takes `&SampleState`: like `view` it can only describe, never change.
+
+`view!` is a macro, and it is only syntax: a node's settings go in its parentheses and its
+children in its braces. It expands to plain builder calls. This is the same `render` written with
+them, and the form the next chapters use until [chapter 8](08-the-view-macro.md) comes back to the
+macro:
+
+```rust,ignore
+pub fn render(state: &SampleState) -> Widget<SampleMsg> {
+    Scaffold::new()
+        .app_bar(AppBar::new("notes"))
+        .body(
+            Column::new()
+                .padding(24)
+                .spacing(12)
+                .child(
+                    Text::new(format!("Count: {}", state.count()))
+                        .style(TextRole::HeadlineMedium)
+                        .color(Color::PRIMARY),
+                )
+                .child(Button::filled("+1").on_click(SampleMsg::Increment))
+                .child(Button::outlined("Reset").on_click(SampleMsg::Reset)),
+        )
+        .into()
+}
+```
 
 And `notes/rust/src/lib.rs`, which joins them (the generated file also imports two `jni` types for
 the install functions):
@@ -275,7 +299,8 @@ impl App for SampleApp {
 types. `mod theme;` brings in the theme from `rust/src/theme.rs`. A bigger app adds one module like
 `sample` per screen; chapter 4 shows how a parent passes messages to child components.
 
-Read `SampleView::render` slowly, because every screen in this tutorial is written the same way.
+Read the builder form of `SampleView::render` slowly, because every screen in this tutorial is
+written the same way.
 
 - `Scaffold::new()` is the screen. Its app bar is native: the platform draws the bar and its
   title, and the scaffold's `body` is the content under it. A scaffold has more slots (a floating
@@ -544,6 +569,7 @@ impl SampleState {
 // file: rust/src/sample/view.rs
 use krabik_ui_dsl::scaffold::{AppBar, Scaffold};
 use krabik_ui_dsl::ui::{Button, Color, Column, Text, TextRole, Widget};
+use krabik_ui_dsl::view;
 
 use super::{SampleMsg, SampleState};
 
@@ -552,21 +578,19 @@ pub struct SampleView;
 
 impl SampleView {
     pub fn render(state: &SampleState) -> Widget<SampleMsg> {
-        Scaffold::new()
-            .app_bar(AppBar::new("notes"))
-            .body(
-                Column::new()
-                    .padding(24)
-                    .spacing(12)
-                    .child(
-                        Text::new(format!("Count: {}", state.count()))
-                            .style(TextRole::HeadlineMedium)
-                            .color(Color::PRIMARY),
+        view! {
+            Scaffold(app_bar: AppBar::new("notes")) {
+                Column(padding: 24, spacing: 12) {
+                    Text(
+                        format!("Count: {}", state.count()),
+                        style: TextRole::HeadlineMedium,
+                        color: Color::PRIMARY,
                     )
-                    .child(Button::filled("+1").on_click(SampleMsg::Increment))
-                    .child(Button::outlined("Reset").on_click(SampleMsg::Reset)),
-            )
-            .into()
+                    Button::filled("+1", on_click: SampleMsg::Increment)
+                    Button::outlined("Reset", on_click: SampleMsg::Reset)
+                }
+            }
+        }
     }
 }
 # }

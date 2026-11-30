@@ -124,6 +124,13 @@ pub const CATALOG: &[(&str, &[Entry])] = &[
             open("Async", "async"),
         ],
     ),
+    (
+        "The view! macro",
+        &[
+            open("view! basics", "macro-basics"),
+            open("Loading states", "macro-states"),
+        ],
+    ),
 ];
 
 /// The titles of the screens that are not in the catalog: the catalog

@@ -34,6 +34,20 @@ use crate::widgets::{Column, Container, Image, Row, Text};
 ///     .child(Switch::new(verbose).on_toggle(Msg::Verbose))
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { ToggleAdvanced, Verbose(bool) }
+/// # let (advanced_open, verbose) = (true, false);
+/// let advanced: Widget<Msg> = view! {
+///     ExpansionTile("Advanced", expanded: advanced_open, on_toggle: Msg::ToggleAdvanced) {
+///         Switch(verbose, on_toggle: Msg::Verbose)
+///     }
+/// };
+/// ```
 pub struct ExpansionTile<M = ()>(
     pub(crate) RawWidget,
     pub(crate) PhantomData<fn() -> M>,

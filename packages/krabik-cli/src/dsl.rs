@@ -473,6 +473,7 @@ fn sample_view_rs(name: &ProjectName) -> String {
 
 use krabik_ui_dsl::scaffold::{{AppBar, Scaffold}};
 use krabik_ui_dsl::ui::{{Button, Color, Column, Text, TextRole, Widget}};
+use krabik_ui_dsl::view;
 
 use super::{{SampleMsg, SampleState}};
 
@@ -482,29 +483,31 @@ pub struct SampleView;
 impl SampleView {{
     /// Describes the screen for `state`. It runs again after every message.
     pub fn render(state: &SampleState) -> Widget<SampleMsg> {{
-        // The scaffold is the screen: the platform draws its app bar, and
-        // the column is its body. It also has slots for a floating action
-        // button, a drawer, a bottom navigation bar and a snackbar.
-        Scaffold::new()
-            .app_bar(AppBar::new("{title}"))
-            .body(
+        // `view!` writes the tree as it nests: a node's settings go in its
+        // parentheses (`padding: 24` calls `.padding(24)`) and its children
+        // in its braces. It expands to the builder calls, so
+        // `Column::new().padding(24).child(...)` works too.
+        view! {{
+            // The scaffold is the screen: the platform draws its app bar, and
+            // the column is its body. It also has slots for a floating action
+            // button, a drawer, a bottom navigation bar and a snackbar.
+            Scaffold(app_bar: AppBar::new("{title}")) {{
                 // Every color and text style here comes from the theme
                 // `App::theme` returns: the page, the text and the buttons.
                 // `Color::PRIMARY` and `TextRole::HeadlineMedium` name roles
                 // of the theme; the color comes from the light or the dark
                 // palette, whichever is on screen.
-                Column::new()
-                    .padding(24)
-                    .spacing(12)
-                    .child(
-                        Text::new(format!("Count: {{}}", state.count()))
-                            .style(TextRole::HeadlineMedium)
-                            .color(Color::PRIMARY),
+                Column(padding: 24, spacing: 12) {{
+                    Text(
+                        format!("Count: {{}}", state.count()),
+                        style: TextRole::HeadlineMedium,
+                        color: Color::PRIMARY,
                     )
-                    .child(Button::filled("+1").on_click(SampleMsg::Increment))
-                    .child(Button::outlined("Reset").on_click(SampleMsg::Reset)),
-            )
-            .into()
+                    Button::filled("+1", on_click: SampleMsg::Increment)
+                    Button::outlined("Reset", on_click: SampleMsg::Reset)
+                }}
+            }}
+        }}
     }}
 }}
 "#

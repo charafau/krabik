@@ -41,6 +41,27 @@ type CellBuilder<T> = Arc<dyn Fn(&T) -> RawWidget + Send + Sync>;
 ///     .into();
 /// ```
 ///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// # use std::sync::Arc;
+/// # struct Photo { id: u32, thumb: String }
+/// # let photos: Arc<Vec<Photo>> = Arc::new(Vec::new());
+/// let grid: Widget = view! {
+///     Grid(
+///         photos.clone(),
+///         columns: 3,
+///         spacing: 4,
+///         key: |photo| photo.id.to_string(),
+///         cell: |photo| view! {
+///             Image(ImageSource::url(&photo.thumb), aspect_ratio: 1.0, scale: ImageScale::Fill)
+///         },
+///     )
+/// };
+/// ```
+///
 /// Everything a list does holds: only the lines near the viewport exist,
 /// and a line is as tall as its tallest cell unless
 /// [`cell_height`](Self::cell_height) fixes it. The grid is as wide as its

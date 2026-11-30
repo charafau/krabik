@@ -76,6 +76,22 @@ pub struct ScrollProps {
 ///     .child(rows)
 ///     .into();
 /// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::view;
+/// let scroll: Widget = view! {
+///     ScrollView(.fill_width, height: 220) {
+///         Column(spacing: 8) {
+///             for index in 1..=20 {
+///                 Text(format!("Row {index}"))
+///             }
+///         }
+///     }
+/// };
+/// ```
 pub struct ScrollView<M = ()>(pub(crate) RawWidget, pub(crate) PhantomData<fn() -> M>);
 
 impl<M> ScrollView<M> {

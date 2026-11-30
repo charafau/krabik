@@ -28,6 +28,44 @@ use crate::widgets::Column;
 pub use crate::navigation::{BottomNavItem, BottomNavigation};
 
 /// One screen: a body and the native chrome around it.
+///
+/// The chrome pieces are settings and the body is the child:
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Compose }
+/// # let unread = 0;
+/// let inbox: Widget<Msg> = Scaffold::new()
+///     .app_bar(AppBar::new("Inbox"))
+///     .floating_action_button(Fab::new("Compose").on_click(Msg::Compose))
+///     .body(
+///         Column::new()
+///             .padding(16)
+///             .child(Text::new(format!("{unread} unread"))),
+///     )
+///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Compose }
+/// # let unread = 0;
+/// let inbox: Widget<Msg> = view! {
+///     Scaffold(
+///         app_bar: AppBar::new("Inbox"),
+///         floating_action_button: Fab::new("Compose").on_click(Msg::Compose),
+///     ) {
+///         Column(padding: 16) {
+///             Text(format!("{unread} unread"))
+///         }
+///     }
+/// };
+/// ```
 pub struct Scaffold<M = ()> {
     /// The native bar at the top, if the screen has one.
     pub app_bar: Option<AppBar<M>>,
@@ -230,6 +268,42 @@ pub(crate) fn menu_mask(actions: &[AppBarAction]) -> u64 {
 }
 
 /// The native bar at the top of a screen.
+///
+/// It is a setting of a [`Scaffold`]:
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { New, Settings }
+/// let notes: Widget<Msg> = Scaffold::new()
+///     .app_bar(
+///         AppBar::new("Notes")
+///             .subtitle("3 notes")
+///             .action("New", Msg::New)
+///             .menu_item("Settings", Msg::Settings),
+///     )
+///     .body(Text::new("Groceries"))
+///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { New, Settings }
+/// let notes: Widget<Msg> = view! {
+///     Scaffold(
+///         app_bar: AppBar::new("Notes")
+///             .subtitle("3 notes")
+///             .action("New", Msg::New)
+///             .menu_item("Settings", Msg::Settings),
+///     ) {
+///         Text("Groceries")
+///     }
+/// };
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AppBar<M = ()> {
     /// The title.
@@ -315,6 +389,32 @@ impl<M: Clone + Send + Sync + 'static> AppBar<M> {
 ///
 /// Android shows a Material extended floating action button. iOS has no
 /// such control, so it shows a filled capsule button in the same place.
+///
+/// It is a setting of a [`Scaffold`]:
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Add }
+/// let list: Widget<Msg> = Scaffold::new()
+///     .floating_action_button(Fab::new("Add").on_click(Msg::Add))
+///     .body(Text::new("Nothing here yet."))
+///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Add }
+/// let list: Widget<Msg> = view! {
+///     Scaffold(floating_action_button: Fab::new("Add").on_click(Msg::Add)) {
+///         Text("Nothing here yet.")
+///     }
+/// };
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Fab<M = ()> {
     /// The text on the button, also its accessibility label.
@@ -396,6 +496,48 @@ impl DrawerItem {
 /// The application owns whether the drawer is open: set [`Drawer::open`]
 /// from state, and update that state in the `on_open` and `on_close`
 /// messages, which are sent when the user opens or closes it natively.
+///
+/// It is a setting of a [`Scaffold`], built from the state:
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Section(usize), Opened, Closed }
+/// # let (open, section) = (false, 0);
+/// let mail: Widget<Msg> = Scaffold::new()
+///     .drawer(
+///         Drawer::new([DrawerItem::new("Inbox"), DrawerItem::new("Archive")])
+///             .selected(section)
+///             .open(open)
+///             .on_select(Msg::Section)
+///             .on_open(Msg::Opened)
+///             .on_close(Msg::Closed),
+///     )
+///     .body(Text::new("Inbox"))
+///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Section(usize), Opened, Closed }
+/// # let (open, section) = (false, 0);
+/// let mail: Widget<Msg> = view! {
+///     Scaffold(
+///         drawer: Drawer::new([DrawerItem::new("Inbox"), DrawerItem::new("Archive")])
+///             .selected(section)
+///             .open(open)
+///             .on_select(Msg::Section)
+///             .on_open(Msg::Opened)
+///             .on_close(Msg::Closed),
+///     ) {
+///         Text("Inbox")
+///     }
+/// };
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Drawer<M = ()> {
     /// The destinations in display order.
@@ -485,6 +627,44 @@ impl<M> Drawer<M> {
 /// a small banner with the same behaviour. Both dismiss it after a few
 /// seconds and report that through `on_dismiss`; the application then stops
 /// returning the snackbar.
+///
+/// It is a setting of a [`Scaffold`], present while the state says so:
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Undo, Dismissed }
+/// # let archived = true;
+/// let inbox: Widget<Msg> = Scaffold::new()
+///     .snackbar(archived.then(|| {
+///         Snackbar::new("Message archived")
+///             .action("Undo", Msg::Undo)
+///             .on_dismiss(Msg::Dismissed)
+///     }))
+///     .body(Text::new("Inbox"))
+///     .into();
+/// ```
+///
+/// The same with [`view!`](crate::view):
+///
+/// ```rust
+/// # use krabik_ui_dsl::ui::*;
+/// # use krabik_ui_dsl::scaffold::*;
+/// # use krabik_ui_dsl::view;
+/// # #[derive(Clone, Debug, PartialEq)] enum Msg { Undo, Dismissed }
+/// # let archived = true;
+/// let inbox: Widget<Msg> = view! {
+///     Scaffold(
+///         snackbar: archived.then(|| {
+///             Snackbar::new("Message archived")
+///                 .action("Undo", Msg::Undo)
+///                 .on_dismiss(Msg::Dismissed)
+///         }),
+///     ) {
+///         Text("Inbox")
+///     }
+/// };
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Snackbar<M = ()> {
     /// The message.
