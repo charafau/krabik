@@ -1,6 +1,0 @@
-dev.krabik.router_example.test.app-tracing-1.2.0-0 /Users/rafal_wachol/.gradle/caches/9.1.0/transforms/5cbd2266178047b7cb75b3f81317a063/transformed/tracing-1.2.0/res
-dev.krabik.router_example.test.app-core-1.7.0-1 /Users/rafal_wachol/.gradle/caches/9.1.0/transforms/a857897bc182ce2dfe4a6bdb772dd00e/transformed/core-1.7.0/res
-dev.krabik.router_example.test.app-updated_navigation_xml-2 /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/generated/updated_navigation_xml/debugAndroidTest
-dev.krabik.router_example.test.app-packageDebugAndroidTestResources-3 /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/intermediates/incremental/debugAndroidTest/packageDebugAndroidTestResources/merged.dir
-dev.krabik.router_example.test.app-packageDebugAndroidTestResources-4 /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/intermediates/incremental/debugAndroidTest/packageDebugAndroidTestResources/stripped.dir
-dev.krabik.router_example.test.app-debugAndroidTest-5 /Users/rafal_wachol/Projects/oss/krabik/packages/krabik-router/example/android/app/build/intermediates/merged_res/debugAndroidTest/mergeDebugAndroidTestResources

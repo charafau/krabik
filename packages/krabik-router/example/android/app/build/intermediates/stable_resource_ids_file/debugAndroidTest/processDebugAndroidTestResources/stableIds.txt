@@ -1,2 +1,0 @@
-dev.krabik.router_example.test:style/WhiteBackgroundTheme = 0x7f010001
-dev.krabik.router_example.test:style/WhiteBackgroundDialogTheme = 0x7f010000
