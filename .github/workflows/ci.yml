@@ -216,7 +216,7 @@ jobs:
             cd packages/krabik-ui/example-todo-minimal/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon -PkrabikAbis=x86_64
       - name: Keep the test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-ui-test-reports
           path: packages/krabik-ui/*/android/app/build/reports/androidTests
